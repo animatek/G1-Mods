@@ -1121,3 +1121,16 @@ recording (it stays set after In's first edge, as it should). `check_mark` canno
 the build as `os =`: the stored preset is there after closing and opening it again), and **on Javier's real G1**
 (2026-11-14: `os-303b-all.bin` through NME's Update Synth OS; "it worked perfectly").
 
+## The panel's Edit mode: +$2C (2026-11-14, issue #6)
+
+A type's `+$2C` points to **its parameters in the order a G1's panel walks them in Edit mode**, one
+byte each, as many as `+$18` says (read in a RAM dump of all 127: OscA `00 01 .. 09`, Mixer (3)
+`00 01 02`, the Phaser `00 09 03 05 07 06 0A 01 02 04 08`, an order of its own; types with no module
+share `$145DB6`, `00 0A`). `control_type` copies the ClkDiv's entry (type 69), which has that shared
+default, so every control type of ours showed only its parameters 0 and 10 on the panel (8Steps:
+Step 1 and Reverse; TuringMachine: Prob). `Build.add_type` now puts a list `0 .. n-1` for every type
+whose count it sets. Checked in G1-Emu (`g1patchtest`, `G1_PRESS=1.2,1.6,1.7,...`: Edit, Down to the
+module, Right): an 8Steps alone in a patch walks all twelve and wraps. The panel shows each value as
+the raw number plus one (Step 1 at 0 reads `1`, Level at 100 reads `101`): Clavia's types format
+theirs; ours do not yet.
+

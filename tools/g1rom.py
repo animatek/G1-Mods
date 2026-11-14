@@ -194,6 +194,11 @@ class Build:
     def add_type(self, new_type, donor, fields):
         """new_type gets donor's 48-byte entry with some fields replaced {offset: long}."""
         assert new_type in FREE_TYPES and new_type not in self.types, f"type {new_type} is not free"
+        # +$2C: the parameters in the order the panel's Edit mode shows them, one byte each. Taken from
+        # the donor it was its list (the ClkDiv's donor default is 0 and 10), so a G1's own panel showed
+        # only those of ours (issue #6): every type with its own count gets 0, 1, 2... of its own.
+        if 0x18 in fields:
+            fields[0x2C] = self.put(bytes(range(fields[0x18] >> 24)) or b"\0")
         e = entry(new_type)
         code = ("3f3c" f"{new_type:04x}"     # move.w #type,-(sp)
                 "4eb9 0010dc42"              # jsr $10DC42          mark it registered

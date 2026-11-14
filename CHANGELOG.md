@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-14
 
+- [Tools] Claude: **every parameter of our modules can be edited from a G1's own panel** (#6,
+  Nocticore: 8Steps showed only Step 1 and Reverse, TuringMachine only Prob). A type's `+$2C` is the
+  list of its parameters in the order the panel's Edit mode walks them, one byte each (OscA `00..09`,
+  Mixer (3) `00 01 02`); ours took the donor's, the ClkDiv's default `00 0A`: parameters 0 and 10.
+  `Build.add_type` now gives every type with its own count the list 0, 1, 2... Checked: in G1-Emu on
+  the 3.03b, Edit and Right through an 8Steps walk all twelve (Step 1-8, Steps, Start, Reverse, Level)
+  and wrap; after boot every one of the 14 types has its own full list; the whole battery passes.
+  Not yet on the real G1 (the image needs installing again: `Roms/os-303b-all.bin`).
+
 - [Tools] Claude: **the modules build on Clavia's 3.03b update, the OS a real G1 runs** (Javier: his G1
   with modules started with "Empty patch" whatever Shift+Store kept). Every rack build was on the ROM's
   factory OS, which never reads the stored synth settings back at power-on. `patch_rom.py all
