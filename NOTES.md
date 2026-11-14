@@ -1085,3 +1085,39 @@ fault, so the tests missed them (every Scope test had it last in the patch).
 Ruled out on the way, each by building it and running another module's test: the X word count
 (31 and 45 both fine), the code length (130 words of nops fine), where the output write sits, and
 the cycles in the descriptor.
+
+
+## The 3.03b update as the base (2026-11-14)
+
+**Why.** Javier's G1 with the modules started every time with "Empty patch" in every slot, Shift+Store
+or not. Every rack build so far was on the **ROM's factory OS** (`g1update.py fromrom`), and that OS
+never reads back the synth settings Shift+Store writes (G1-Emu/NOTES.md, "The ROM's factory OS is not
+the OS a G1 runs": the 3.03b's boot calls the routine that loads them, and the factory OS has no such
+call). On Clavia's 3.03b the same G1 came back with its patch (checked on Javier's G1, 2026-10-04).
+This was step 1 of "Before a real G1", never done for the rack.
+
+**The 3.03b is the factory OS moved `$20` up.** Lined up as the Micro was (24-byte runs in both once,
+156,117 of them in order): every OS address the builds name is `$20` higher with the same code there
+(23 of 23: the 20 of `MICRO_ADDR` and Note Out's main-loop call `$100E6E` and routine `$1156BE`); so is
+the RAM: the type table `$1C3B20` (31 of 31 uses), the slots `$1AB9A8` (94 of 94), the MIDI OUT queue
+`$15E2F2` (4 of 4), with the same offsets inside them (`$467A`, `$4C66` and `$6000` counted alike). The
+image is 385,024 bytes and ends at `$15E000`, so the package is stored there (8,108 bytes of room;
+packed, every module takes 6,454).
+
+**How.** `G1MODS_TARGET=rack303b` (`patch_rom.py` sets it when what is brought is the 3.03b image, or
+the rack's updater `.exe`): `osa()` adds `$20` to the addresses it knows and refuses others; the
+type table and the package's place follow the target; `chain_call`/`redirect_call` translate the
+call they take, and `relocate_code()` moves the OS addresses inside the assembled routines
+(`noteout_poll.m68k`, `ctrlsend_poll.m68k`: OS_FIRST, READ_X, the queue, SLOTS + COMMON). As for the
+Micro, the image goes into a ROM-shaped buffer and `g1update.from_rom` gives the OS image back.
+
+**Checked in G1-Emu** (the battery with `G1_OS` set to the build, which every check passes on to
+g1patchtest): 14 types made, 12 module checks pass as on the factory base, Note Out's MIDI is right.
+Ctrl Send ("Send", 2 rising edges where 3 are wanted) and FlipFlop ("RS, Clk unplugged") fail on
+timing only: on the 3.03b the test LFO is in its low half when recording starts (In at -320,337 where
+the factory OS gives +427,473), so the window holds one edge less, and the FlipFlop was set before the
+recording (it stays set after In's first edge, as it should). `check_mark` cannot run that way (its
+"Clavia's" case gets the build too). **Shift+Store survives a restart** (Javier, in G1-Emu with
+the build as `os =`: the stored preset is there after closing and opening it again), and **on Javier's real G1**
+(2026-11-14: `os-303b-all.bin` through NME's Update Synth OS; "it worked perfectly").
+

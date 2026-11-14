@@ -4,6 +4,7 @@
     tools/patch_rom.py all ../G1-Emu/Roms/NORD-MODULAR-RACK-VER-3.03.BIN Roms/rom-all.bin
     tools/patch_rom.py flipflop,mux8 <rom> Roms/rom-mine.bin     # just these modules
     tools/patch_rom.py all <Micro updater .exe, or its extracted image> Roms/os-micro.bin   # the Micro Modular's OS
+    tools/patch_rom.py all <rack 3.03b updater .exe, or its extracted image> Roms/os-303b-all.bin   # on Clavia's 3.03b
     tools/patch_rom.py --list
 
 Each module is a folder in modules/ (its module.json, its build.py, its DSP code and its tests);
@@ -86,7 +87,7 @@ EXPERIMENTS = {
 
 def _all():
     """Every module, or on the Micro the ones that are on it (a module's "micro": false in its module.json)."""
-    mods = [m for m in modules() if G.TARGET == "rack" or m.meta.get("micro", True)]
+    mods = [m for m in modules() if G.TARGET != "micro" or m.meta.get("micro", True)]
     EXPERIMENTS["all"] = ("every module in modules/" + (" that is on the Micro" if G.TARGET == "micro" else "") + ": " +
                           ", ".join(f"{m.type} ({m.meta['name']})" for m in mods), [m.add for m in mods], [])
 
@@ -119,15 +120,15 @@ def identify(src):
             model, major, minor, image = g1update.extract_updater(data)
         except ValueError as e:
             raise BuildError(f"that program has no Clavia OS update in it ({e})")
-        if "micro" not in model.lower():
-            raise BuildError(f"that is the updater of the {model}'s OS: for a rack the builder takes the 3.03 ROM, "
-                             "for a Micro Modular its updater")
-        data = image
+        data = image                                       # the rack's 3.03b or the Micro's, told apart below
     if len(data) == G.ROM_SIZE and hashlib.sha256(data).hexdigest().startswith(G.ROM_SHA256):
         return "rack", data
     if len(data) == G.MICRO_OS_SIZE and hashlib.sha256(data).hexdigest().startswith(G.MICRO_OS_SHA256):
         return "micro", data
-    raise BuildError("not the rack OS 3.03 ROM, nor the Micro Modular's 3.03b OS (its updater, or the image)")
+    if len(data) == G.RACK303B_OS_SIZE and hashlib.sha256(data).hexdigest().startswith(G.RACK303B_OS_SHA256):
+        return "rack303b", data
+    raise BuildError("not the rack OS 3.03 ROM, the rack's 3.03b OS, nor the Micro Modular's 3.03b OS "
+                     "(Clavia's updater, or the image)")
 
 
 def patch(src, types, in_place=()):
@@ -136,7 +137,7 @@ def patch(src, types, in_place=()):
     What the command line and the web builder (web/) both call."""
     target, data = identify(src)
     G.set_target(target)
-    if target == "micro":
+    if target != "rack":
         # Put where the rack ROM keeps its OS, so every address below works as it does for the rack.
         rom = bytearray(b"\xff" * G.ROM_SIZE)
         rom[ram_to_rom(0x100000):ram_to_rom(0x100000) + len(data)] = data
@@ -205,9 +206,9 @@ def main():
         rom = patch(brought, *EXPERIMENTS[name][1:])
     except BuildError as e:
         sys.exit(str(e))
-    if target == "micro":
+    if target != "rack":
         try:
-            rom = g1update.from_rom(rom)     # the OS image, the Micro's modules in it
+            rom = g1update.from_rom(rom)     # the OS image (the 3.03b's or the Micro's), the modules in it
         except SystemExit as e:
             sys.exit(str(e))
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

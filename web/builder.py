@@ -1,11 +1,13 @@
 """What the web page calls, inside Pyodide: the same patch_rom.patch() the command line runs, so
 a ROM built on the page is byte for byte the one tools/patch_rom.py writes.
 
-    identify(file) -> "rack" or "micro" (what the file is), or raises patch_rom.BuildError saying what is wrong with it
-    build(file, ["flipflop", "mux8"]) -> {"target": "rack" or "micro", "rom": bytes or None, "os": bytes or None,
+    identify(file) -> "rack", "rack303b" or "micro" (what the file is), or raises patch_rom.BuildError saying what is wrong with it
+    build(file, ["flipflop", "mux8"]) -> {"target": "rack", "rack303b" or "micro", "rom": bytes or None, "os": bytes or None,
                                           "no_os": why not, "bytes": n, "room": n, "types": [...], "log": str}
 
-The file is the rack's 3.03 ROM, or what the Micro Modular has in place of one: its OS (Clavia's updater, the
+The file is Clavia's 3.03b updater for the rack (the .exe, a zip with it, or the extracted image: the OS a real G1
+runs, and the one to build on), the rack's 3.03 ROM (whose factory OS never reads Shift+Store's settings back),
+or what the Micro Modular has in place of one: its OS (Clavia's updater, the
 .exe or a zip with it, or the extracted image). A Micro has no ROM to give back, so its "rom" is None: the OS
 update is the only file. The modules always go in in the registry's build order, whatever order they were
 ticked in, so the same list gives the same OS.

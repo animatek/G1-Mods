@@ -3,6 +3,25 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-11-14
+
+- [Tools] Claude: **the modules build on Clavia's 3.03b update, the OS a real G1 runs** (Javier: his G1
+  with modules started with "Empty patch" whatever Shift+Store kept). Every rack build was on the ROM's
+  factory OS, which never reads the stored synth settings back at power-on. `patch_rom.py all
+  <3.03b updater or image> out.bin` now builds into the 3.03b (`G1MODS_TARGET=rack303b`): it is the
+  factory OS moved `$20` up, code and RAM, so every known address moves `$20` and the assembled
+  routines are relocated (NOTES.md, "The 3.03b update as the base"). Checked in G1-Emu: 14 types, it
+  fits an update (6,454 bytes packed), 12 module checks pass as on the factory base and Note Out's
+  MIDI is right; Ctrl Send and FlipFlop fail on the test LFO's starting phase only. Javier, in G1-Emu
+  with this build as `os =`: Shift+Store, closed and opened again, the preset comes back; and **on Javier's real G1**: installed with
+  NME's Update Synth OS, the modules play and Shift+Store keeps the preset across a power cycle.
+- [Web] Claude: **the web builder asks for Clavia's 3.03b updater** (the `.exe`, its zip or the image)
+  and gives the OS update built on it; the 3.03 ROM still works, with a note that its OS starts with
+  "Empty patch" (no ROM is offered for a 3.03b build). English and Spanish texts, README. Checked:
+  `web/builder.py` with the `.exe`, the zip and the image gives the same OS, byte for byte the one
+  installed on Javier's G1; the ROM still builds; `node --check` on app.js; the whole battery passes
+  on the default base (rack and Micro). Not driven in a browser here.
+
 ## 2026-11-06
 
 - [Roadmap] Claude: **Euclid, a Euclidean rhythm module**, written down as an idea in ROADMAP.md at

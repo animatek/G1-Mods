@@ -87,8 +87,11 @@ Close your usual G1-Emu first: both take the same MIDI ports. Your usual flash i
 
 ## The web builder
 
-`web/` is the builder as a web page: you pick your ROM, tick the modules, and it gives you the
-OS update, which both G1-Emu and a real G1 take through update mode, and a ROM, for G1-Emu alone. It runs **in your browser** (the same Python
+`web/` is the builder as a web page: you pick **Clavia's 3.03b updater for the rack** (the `.exe`, the
+zip with it, or the extracted image), tick the modules, and it gives you the OS update, which both
+G1-Emu and a real G1 take through update mode. The rack's 3.03 ROM still works and also gives a ROM
+for G1-Emu, but its OS is the ROM's factory OS, which never reads back what Shift + Store keeps: a G1
+with it starts with "Empty patch" in every slot (`NOTES.md`, "The 3.03b update as the base"). It runs **in your browser** (the same Python
 as `tools/patch_rom.py`, through Pyodide), so nothing is uploaded and the result is byte for byte
 the command line's.
 
@@ -119,6 +122,7 @@ holds Clavia's code), so it is never uploaded: it lives only on your computer.
 | File | What it is | What it is for |
 | --- | --- | --- |
 | `Roms/rom-all.bin` | The G1's whole ROM (512 KB) with **every** new module (all the types in the table above). | Booting G1-Emu with the modules: `./run-g1emu.sh` does it. |
+| `Roms/os-303b-all.bin` | Every module on **Clavia's 3.03b**, the OS a real G1 runs, as an update image: `tools/patch_rom.py all <the 3.03b updater or image> Roms/os-303b-all.bin`. Shift + Store keeps the slots across a power cycle (on Javier's G1, 2026-11-14). | **What to install on a real G1**: NME's *Device > Update Synth OS*. In G1-Emu, `os =` in its settings file. |
 | `Roms/os-all.bin` | The same OS alone, as an update image (393,184 bytes, what an update has room for; the modules go packed). Made only when it fits (`NOTES.md`, "The first real G1"). | Putting it into a G1's flash like an OS update: NME's *Device > Update Synth OS*. |
 | `Roms/flash-all.bin` | The flash G1-Emu uses with that ROM: the patches you save there. | Kept apart from your usual G1-Emu flash, which is never touched. |
 | `Roms/clavia-original/` | Clavia's 3.03b OS: `clavia-3.03b-os.bin`, the image (`g1update.py unpack` of the `.syx` beside it, recorded from G1-Emu on 2026-10-25). | The way back: Shift + Store at power-on, then NME's *Update Synth OS* with `clavia-3.03b-os.bin`, Safe. It brought a real G1 back on 2026-10-26. |
@@ -134,6 +138,8 @@ step. Another selection gets its own names: `./run-g1emu.sh flipflop` writes `ro
 ```sh
 tools/patch_rom.py all ../G1-Emu/Roms/NORD-MODULAR-RACK-VER-3.03.BIN Roms/rom-all.bin
 tools/g1update.py fromrom Roms/rom-all.bin Roms/os-all.bin
+# for a real G1, on Clavia's 3.03b (the updater, its zip or the image): the OS update alone
+tools/patch_rom.py all "../G1-Emu/Roms/Nord Modular OS v3.03b Update.exe" Roms/os-303b-all.bin
 ```
 
 **The Micro Modular is not offered.** Its OS builds and runs in G1-Emu's Micro model (`NOTES.md`, "The

@@ -62,7 +62,7 @@ async function refresh() {
     meterBox.hidden = true;
     $("meter").style.width = "0";
     const waiting = !sel.length ? tx("Tick at least one module.")
-      : !rom ? tx("Give your ROM (step 1) and this shows how much room the OS has left.")
+      : !rom ? tx("Give Clavia's updater or the ROM (step 1) and this shows how much room the OS has left.")
       : tx("Loading the builder…");
     status($("roomText"), "%0 of %1 modules ticked. %2", "wait", sel.length, bundle.modules.length, waiting);
     return;
@@ -129,13 +129,14 @@ async function pickRom(file) {
   }
   if (kind === "micro" && !MICRO_ENABLED) {
     rom = null; romKind = null;
-    status($("romStatus"), "%0: that is the Micro Modular's OS. The Micro Modular is not supported yet: give the rack's 3.03 ROM.", "bad", file.name);
+    status($("romStatus"), "%0: that is the Micro Modular's OS. The Micro Modular is not supported yet: give the rack's 3.03b updater.", "bad", file.name);
     applyTarget();
     refresh();
     return;
   }
   rom = bytes; romKind = kind;
-  status($("romStatus"), kind === "micro" ? "%0: the Micro Modular's 3.03b OS. Good." : "%0: the rack's 3.03 ROM. Good.", "ok", file.name);
+  status($("romStatus"), kind === "micro" ? "%0: the Micro Modular's 3.03b OS. Good."
+    : kind === "rack303b" ? "%0: Clavia's 3.03b OS for the rack. Good." : "%0: the rack's 3.03 ROM. It builds, but its OS starts with \"Empty patch\" in every slot (Shift + Store is not read back): for a real G1, Clavia's 3.03b updater is better.", "ok", file.name);
   applyTarget();
   refresh();
 }
@@ -163,14 +164,14 @@ function offer(link, bytes, name) {
 
 // What the two download boxes say depends on whether there is an update image: with one, the ROM is
 // the spare for G1-Emu; without (too many modules, or a module only G1-Emu has) it is all there is.
-let lastBuild = { os: true, emuOnly: [], noOs: "", micro: false };
+let lastBuild = { os: true, rom: true, emuOnly: [], noOs: "", micro: false };
 function paintDownloads() {
   const b = lastBuild;
   $("osTitle").textContent = tx(b.micro ? "Micro OS update: for G1-Emu's Micro model" : "OS update: for G1-Emu and for a real G1");
   $("osWhy").innerHTML = b.micro
     ? tx("The Micro Modular's OS with the modules, as an update image. <b>Experimental</b>: try it in G1-Emu, <i>Settings &gt; Micro OS &gt; Choose...</i> (the Micro model), or with NME's <i>Update Synth OS</i> while G1-Emu's <i>Update mode (test)</i> shows <code>Ud</code> (press a patch button at <code>St</code>). Nobody has tried it on a real Micro: do not install it on one.")
     : tx("The OS alone, as an update image. It loads <b>only through update mode</b>, the same on both: NME's <i>Device &gt; Update Synth OS</i>, with the G1 in update mode (G1-Emu: <i>Settings &gt; OS... &gt; Update mode</i>; a real G1: Shift + Store held at power-on).");
-  $("romBox").hidden = b.micro;       // a Micro has no ROM to give back
+  $("romBox").hidden = !b.rom;        // the 3.03b and the Micro have no ROM to give back: the OS update is all
   $("romTitle").textContent = tx("ROM: for G1-Emu only");
   $("romWhy").innerHTML = b.os
     ? tx("The same OS inside a whole 512 KB ROM. It loads in G1-Emu alone, from <i>Settings &gt; ROM &gt; Choose...</i> (it restarts with it); a real G1 cannot take it, and NME's Update Synth OS refuses it.")
@@ -194,7 +195,7 @@ function doBuild() {
     // mode, on G1-Emu and on a real G1; the ROM is G1-Emu's alone. Without an update image (too many
     // modules, or a module only G1-Emu has) the ROM is all there is, and the page says why.
     $("osBox").hidden = !os;
-    lastBuild = { os: !!os, emuOnly, noOs: r.noOs, micro: r.target === "micro" };
+    lastBuild = { os: !!os, rom: !!r.rom, emuOnly, noOs: r.noOs, micro: r.target === "micro" };
     paintDownloads();
     $("downloads").classList.add("show");
     status($("buildStatus"), "Built: types %0. Version 3.09 on connecting.", "ok", r.types.join(", "));

@@ -398,7 +398,7 @@ details.sec .in { padding: 0 18px 16px; }
   <h2>Where to start</h2>
   <div class="cols">
     <a class="tile" href="#/modules"><div class="k">Library</div><h3>See what is there</h3><p>Every module with its type number, what it does and its source.</p></a>
-    <a class="tile" href="#/builder"><div class="k">Builder</div><h3>Make your OS</h3><p>Drop your own ROM, tick modules, get an OS update for G1-Emu and a real G1 (and a ROM for the emulator).</p></a>
+    <a class="tile" href="#/builder"><div class="k">Builder</div><h3>Make your OS</h3><p>Bring Clavia's 3.03b updater, tick modules, get an OS update for G1-Emu and a real G1.</p></a>
     <a class="tile" href="#/install"><div class="k">Guide</div><h3>Install it, safely</h3><p>First in G1-Emu, then on a real rack, step by step.</p></a>
     <a class="tile" href="#/recovery"><div class="k">Guide</div><h3>The way back</h3><p>Return to Clavia's OS, and what to do when something goes wrong.</p></a>
     <a class="tile" href="#/modular"><div class="k">Learn</div><h3>The Nord Modular G1</h3><p>What it is, why it still matters, and how a module type becomes a module.</p></a>
@@ -409,7 +409,7 @@ details.sec .in { padding: 0 18px 16px; }
   <p class="lead">Each new module is written from scratch (never copied from Clavia) and added to the OS with its
     registration, its parameters and lights, and its DSP56300 code. The OS then runs it as it runs Clavia's own.</p>
   <ol>
-    <li>You give the builder <b>your own</b> 3.03 ROM. We never distribute Clavia's firmware.</li>
+    <li>You give the builder <b>your own</b> copy of Clavia's 3.03b updater (or the 3.03 ROM). We never distribute Clavia's firmware.</li>
     <li>It adds the modules you tick, on your computer. Nothing is uploaded.</li>
     <li>The result says <b>version 3.09</b>, so Animatek NME (<b>0.25 or later</b>) knows that synth has the new modules and offers them only to it.</li>
     <li>A G1 with Clavia's OS keeps working exactly as before.</li>
@@ -450,18 +450,17 @@ details.sec .in { padding: 0 18px 16px; }
   <p class="lead" id="gateHint">Tick it to unlock the steps below.</p>
 
   <div class="gate locked" id="gate" inert>
-  <h2 class="step"><span class="n">1</span>Your ROM</h2>
-  <p class="lead">The rack's 3.03 ROM, the one G1-Emu boots (<code>NORD-MODULAR-RACK-VER-3.03.BIN</code>, 512 KB).
-    We do not give it: it is Clavia's.</p>
+  <h2 class="step"><span class="n">1</span>Clavia's OS</h2>
+  <p class="lead">Clavia's 3.03b OS updater for the rack (<code>Nord Modular OS v3.03b Update.exe</code>, or the zip that holds it): the OS a real G1 runs. We do not give it: it is Clavia's. The rack's 3.03 ROM (<code>NORD-MODULAR-RACK-VER-3.03.BIN</code>, 512 KB) still works, but an OS built on it starts with "Empty patch" in every slot: it never reads back what Shift + Store keeps. For a real G1, bring the updater.</p>
   <!-- The Micro Modular is not offered (app.js, MICRO_ENABLED), so its lead stays out of the page:
   <p class="lead">For a <b>Micro Modular</b>, which has no ROM to give, its OS: Clavia's updater (<code>Nord Micro Modular OS v3.03b Update.exe</code>, or the zip that holds it).
     This is <b>experimental</b>: it runs in G1-Emu's Micro model, and nobody has tried it on a real Micro.</p>
   -->
   <label class="drop" id="drop">
     <input type="file" id="file">
-    <span>Drop the ROM here, or click to pick it</span>
+    <span>Drop the updater (or the ROM) here, or click to pick it</span>
   </label>
-  <div class="status wait" id="romStatus">No ROM yet.</div>
+  <div class="status wait" id="romStatus">Nothing yet.</div>
 
   <h2 class="step"><span class="n">2</span>Modules</h2>
   <p class="lead">Tick the ones you want.</p>
@@ -571,7 +570,7 @@ details.sec .in { padding: 0 18px 16px; }
   <ul>
     <li>An <b>independent, unofficial</b> project. Not affiliated with, endorsed by or supported by Clavia.</li>
     <li>“Nord” and “Nord Modular” are Clavia's trademarks, named only to say which instrument this is for.</li>
-    <li><b>Nothing of Clavia's is in the repository.</b> The builder takes your own ROM, works in your browser, and nothing is uploaded.</li>
+    <li><b>Nothing of Clavia's is in the repository.</b> The builder takes your own copy of Clavia's updater or ROM, works in your browser, and nothing is uploaded.</li>
     <li>Do not share built ROMs or OS files: they contain Clavia's firmware. Share your list of modules instead.</li>
     <li>Built on <a href="https://github.com/dsp56300/gearmulator" target="_blank" rel="noopener">Gearmulator</a> through G1-Emu.</li>
     <li>You use it entirely at your own risk and are responsible for your instrument.</li>

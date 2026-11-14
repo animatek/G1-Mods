@@ -14,12 +14,20 @@ import lz
 # takes). `G1MODS_TARGET=micro` builds into the Micro Modular's 3.03b OS image instead (tools/patch_rom.py
 # --micro): the same code base, relocated, so every OS address this file and the modules name (all in the
 # rack ROM's coordinates) is translated by osa() when the target is the Micro. NOTES.md, "The Micro Modular".
+#
+# `G1MODS_TARGET=rack303b` builds into Clavia's 3.03b update for the rack, the OS a real G1 runs (2026-11-14):
+# the ROM's factory OS never reads back the synth settings Shift+Store keeps, so a G1 with modules built on it
+# starts with "Empty patch" in every slot. The 3.03b is the factory OS moved $20 up, code and RAM alike, so
+# osa() adds $20 to every address it knows. NOTES.md, "The 3.03b update as the base".
+TARGETS = ("rack", "rack303b", "micro")
 TARGET = os.environ.get("G1MODS_TARGET", "rack")
-assert TARGET in ("rack", "micro"), "G1MODS_TARGET is rack or micro"
+assert TARGET in TARGETS, "G1MODS_TARGET is rack, rack303b or micro"
 ROM_SHA256 = "d9b199f2"  # start of the rack OS 3.03's sha256 (G1-Emu/NOTES.md, "The ROM")
 ROM_SIZE = 512 * 1024
 MICRO_OS_SIZE = 354016    # the Micro's 3.03b image (Clavia's updater, extracted): ends at $1566E0
 MICRO_OS_SHA256 = "0ccbffa6"   # the start of its sha256
+RACK303B_OS_SIZE = 385024  # the rack's 3.03b image (Clavia's updater, extracted): ends at $15E000
+RACK303B_OS_SHA256 = "eff013bf"
 
 # Where the new types live (NOTES.md, "The first real G1"). An OS update erases only the flash's
 # sectors 0-5, so an OS image ends before RAM $15FFE0; Clavia's OS ends at $15DFDF, which leaves
@@ -27,7 +35,12 @@ MICRO_OS_SHA256 = "0ccbffa6"   # the start of its sha256
 # last 52 bytes) copies it at boot to RUN, RAM the OS never uses, where it runs. The bootstrap
 # runs from the RAM copy of the image (the OS leaves those bytes alone until well after the types
 # are registered), but copies the package from the flash's copy, which nothing overwrites.
-STAGE = 0x15DFE0 if TARGET == "rack" else 0x1566E0   # in the image, right after Clavia's OS: the package
+def _stage(target):
+    """Where the package is stored: in the image, right after Clavia's OS."""
+    return {"rack": 0x15DFE0, "rack303b": 0x15E000, "micro": 0x1566E0}[target]
+
+
+STAGE = _stage(TARGET)   # in the image, right after Clavia's OS: the package
 # (the Micro's 3.03b is 354,016 bytes against the rack's 385,024, so its package has 39 KB, not 8, and goes unpacked)
 STAGE_END = 0x15FFE0      # where an update stops erasing ($360000 in the flash)
 BOOT_LEN = 0x34
@@ -85,10 +98,24 @@ MICRO_ADDR = {
 }
 
 
+# The ones the 3.03b has $20 higher: every one in MICRO_ADDR, and the main loop's first call and the routine it
+# calls (Note Out and Ctrl Send chain on it). Lined up the same way as the Micro's: all 23 are $20 up, with the
+# same code there; so are the type table ($1C3B20, 31 of 31 uses), the slots ($1AB9A8, 94 of 94) and the MIDI
+# OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
+RACK303B_SHIFT = 0x20
+RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE}
+# The OS addresses inside the assembled routines (noteout_poll.m68k, ctrlsend_poll.m68k): OS_FIRST, READ_X,
+# the MIDI OUT queue, and the slots' module pointers (SLOTS + COMMON, one immediate).
+RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A)
+
+
 def osa(addr):
     """An OS address of the rack ROM, as it is in the target's OS."""
     if TARGET == "rack":
         return addr
+    if TARGET == "rack303b":
+        assert addr in RACK303B_ADDR, f"${addr:06X} is not known in the 3.03b"
+        return addr + RACK303B_SHIFT
     assert addr in MICRO_ADDR, f"${addr:06X} is not known in the Micro's OS"
     return MICRO_ADDR[addr]
 
@@ -96,14 +123,29 @@ def osa(addr):
 VERSION_MARK = (osa(0x10B288), 0x157C0003, 0x157C0000 | MODS_VERSION_LOW)   # move.b #9,(8,a2)
 
 
+def relocate_code(code):
+    """An assembled routine (in the rack ROM's addresses) for the target: on the 3.03b, every long that is one
+    of RACK303B_CODE_CONSTANTS moves $20 up. The Micro does not take these routines."""
+    if TARGET != "rack303b":
+        return bytes(code)
+    code = bytearray(code)
+    for c in RACK303B_CODE_CONSTANTS:
+        old, new = c.to_bytes(4, "big"), (c + RACK303B_SHIFT).to_bytes(4, "big")
+        i = code.find(old)
+        while i >= 0:
+            code[i:i + 4] = new
+            i = code.find(old, i + 4)
+    return bytes(code)
+
+
 def set_target(name):
     """Builds for the rack's ROM or the Micro's OS from here on. The web builder calls it before each build
     (one running program builds for either); the command line sets it once, from G1MODS_TARGET. Everything
     that depends on the target is recomputed: where the package is stored, its room, the version's address."""
     global TARGET, STAGE, BOOT, ROOM, VERSION_MARK
-    assert name in ("rack", "micro"), "the target is rack or micro"
+    assert name in TARGETS, "the target is rack, rack303b or micro"
     TARGET = name
-    STAGE = 0x15DFE0 if TARGET == "rack" else 0x1566E0
+    STAGE = _stage(TARGET)
     BOOT = STAGE_END - BOOT_LEN
     ROOM = BOOT - STAGE
     VERSION_MARK = (osa(0x10B288), 0x157C0003, 0x157C0000 | MODS_VERSION_LOW)
@@ -119,7 +161,7 @@ FREE_TYPES = (6, 41, 42, 55, 56, 60, 93, 101, 109, 116, 119, 120, 121, 122, 123,
 
 
 def entry(t):
-    return (0x1C3B00 if TARGET == "rack" else 0x17C09C) + t * 0x30
+    return {"rack": 0x1C3B00, "rack303b": 0x1C3B20, "micro": 0x17C09C}[TARGET] + t * 0x30
 
 
 def words(*ws):
@@ -169,6 +211,7 @@ class Build:
     def redirect_call(self, at, old_target, new_target):
         """Points the OS's `jsr old_target.l` at `at` to new_target, a routine in the package that
         calls old_target itself. One module a call: two would need to chain."""
+        at, old_target = osa(at), osa(old_target)
         assert at not in self.calls, f"the call at ${at:06X} is taken already"
         self.calls[at] = (old_target, new_target)
 
@@ -178,7 +221,8 @@ class Build:
         pointed at it. When another module has taken the call already, this routine's first call
         is patched to go to that one instead, so each runs in turn and the OS's own call runs
         first of all."""
-        code = bytearray(code)
+        at, old_target = osa(at), osa(old_target)
+        code = bytearray(relocate_code(code))
         assert code[:2] == b"\x4e\xb9" and int.from_bytes(code[2:6], "big") == old_target, \
             "a chained routine starts with jsr to the call it replaces"
         if at in self.calls:
