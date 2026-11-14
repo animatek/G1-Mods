@@ -3,6 +3,42 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-11-06
+
+- [Roadmap] Claude: **Euclid, a Euclidean rhythm module**, written down as an idea in ROADMAP.md at
+  Javier's request (Clk/Rst in, Steps, Hits and Rotate, the pattern worked out on the 68k into a
+  mask). Nothing built yet.
+
+## 2026-11-01
+
+- [Module] Claude: **the Scope is out of the repo and in quarantine** (Javier's call: it works
+  only halfway and there are better things to do). It never shipped, so nobody's patches depend
+  on it. The module is whole in `/mnt/SPEED/ARCHIVE/g1-mods-scope-cuarentena/`, with a LEEME.md
+  saying what worked, the fault still open (**a Scope in the patch stops sequencers advancing**)
+  and what was already ruled out. Type 93 stays out of `free` in `registry.json` so it cannot
+  land on another module. NME's side was reverted and its layer regenerated; both batteries pass.
+- [Note] Claude: **what is worth keeping from it** stays in NOTES.md, because it holds for any
+  module: how to send a message of our own to the editor on the PC port (`$3C`), that **r5 is
+  not scratch between modules** (r2 is) and that **a lua's offset is signed and 5 bits**, so a
+  module with more than 15 X words has to move r3 on in several.
+
+## 2026-10-31
+
+- [Module] Claude: **Scope** (type 93, from the free list; issue #1): an oscilloscope. In is sent to the editor as its value, which NME draws as a trace of the last two seconds over a zero line, and Thru passes In unchanged. The value goes out through the OS's meters, measured first in G1-Emu: 14 bits, exact (a fixed 5000 came back as 5000), about 30 values a second, one entry a message. Enough for LFOs and CV, not audio. Clamped to 0..16383 (a +64 signal shows at the top, not wrapped). `check_scope.py`: a square LFO from 0 to +64 units gives exactly 8192 and 16383 on the meter, about 28 messages a second, and Thru is not silent. The whole battery (`tests/run_all.py`) passes. Not tried on a real G1. Panel picture still to do (`images/panel.png`).
+- [NME] Claude (uncommitted in the NME repo): **a `scope` light** in NME's theme: the trace of the module's 14-bit meter over the last two seconds, zero line and frame, drawn at each paint (`PatchCanvasPainting.cpp`, `PatchCanvasComponent.h`); a scope takes two meter slots (`LightMeterLayout.cpp`). The layer is regenerated (`mods-modules.xml`, `mods-theme.xml`), NME's unit tests pass and the app builds. Not clicked with a synth: the picture is to see in NME.
+
+- [Module] Claude: **Scope's declared height was wrong** (6 rows for a 60 px panel): the rule across every module is panel px / 15, so it is 4. With 6 the editor reserved two rows too many under it.
+- [NME] Claude (uncommitted): **one trace per Scope**, keyed by section and container index and not by the light's component-id alone, which every Scope shares: two Scopes in a patch drew into the same trace.
+- [Note] Claude: **"Patch corrupt" with a Scope in the patch is the synth not having the type**. Seen on 2026-10-31: NME offers the mods modules to any OS that says 3.09, so a Scope can be put in a patch that a G1-Mods OS built before the Scope cannot take, and the upload comes back corrupt. The editor also drew a ramp in the trace, which was the meter slots of the module after it (a sequencer's step), not a signal. Rebuilding the ROM (`./run-g1emu.sh`, which does it) and restarting the emulator fixed both: checked end to end with an LFO into In, the meter streaming (8362, then 0) and the trace drawn. A running emulator keeps the OS it booted, so the file being rebuilt is not enough.
+- [Module] Claude: **the Scope's trace was not the signal** (Javier saw a sawtooth where a sine was patched). The module's value is read by the OS through the DSP's host port while the DSP runs, and **that read comes back 0 when the two collide** - a few times a second while the editor is talking to the synth, and in bursts while a patch is being edited. Drawn as a point, each one was a line down to the floor, which is what made the sawtooth. The DSP now holds its value to **1..16383 and never sends 0**, so 0 means "no reading" and the editor drops that frame. Measured first: the emulator's meter stream is a clean sine (12501, 8186, 3876, 922, 22, ...), so the module's arithmetic was never at fault. `check_scope.py` has a case for it (0 is never sent) and the whole battery passes. Seen right in NME afterwards: a 0.57 Hz sine, one cycle across the two seconds, on the zero line.
+- [NME] Claude (uncommitted): **the trace is sampled where the frames arrive** (`setLightMeterData`), not while painting. Painting is coalesced by the toolkit, so it saw only some of the frames and the gaps came out as straight runs across the trace. Frames that read 0 are dropped (above). A canvas only walks its modules for this when it holds a Scope, worked out with the slot table.
+- [Module] Claude: **the Scope draws a real waveform now** (issue #1, Javier: a 24.5 Hz LFO was unreadable). The meter channel carries one value some 30 times a second, so anything above a slow LFO was aliased beyond saving: no change in the editor could recover it. The module now **fills a buffer at control rate (24 kHz) and the OS sends the whole sweep**, the second way the issue set out, taken because the first fell short. Following VCV's Fundamental Scope: the buffer is filled by the module and only drawn by the editor, and a **trigger** (a rising edge of In through zero, or a quarter second without one) starts each sweep so a repeating wave stands still. **Time** (a new parameter) sets the width, 21 ms to 2.7 s. 32 points a sweep: a module may have 45 X words (13 and the buffer) and 53 is refused, and the patch's modules share that budget. Checked in G1-Emu (`check_scope.py`: the sweeps arrive, 32 points, and 52 of 52 are identical with the trigger) and seen in NME: a 12.2 Hz sine, three and a half cycles, which the old path could not draw at all. Not on the Micro (its main loop lacks the hook, as Note Out and CCOut). Not tried on a real G1.
+- [OS] Claude: **a message of our own to the editor** (`$3C` on the PC port), found by reading the OS's meter sender: wait for `$1177A2`, fill `$160CCA`, its length in `$162CCA`, and `$109EFE` sends it with the envelope and checksum. Up to 250 bytes a message. NOTES.md has it.
+- [Fix] Claude: **the main loop has very little to spare.** A first poll that looked at 16 module pointers a turn and read a whole buffer at once left the **FlipFlop firing between clock edges in its own test, with no Scope in the patch**: Note Out and CCOut poll there already and the OS does things on time in it. The poll now looks at 2 pointers a turn and reads 4 points, sending once it has the sweep. Worth remembering before anything else is hung on that call.
+- [NME] Claude (uncommitted): the `$3C` message decoded (`NmMessages`), carried to the canvas (`ConnectionManager`, `MainComponent`) and drawn as the sweep it is; the old trace, which sampled the meter, is gone. `check_step_seq_5.py` also reads a meter message only when the whole of it is there, now that the log holds ours too.
+- [Module] Claude: **the Scope's points are a band now, not a sample** (Javier: a 5.8 Hz sine came out as spikes, noise as a wobbly wave, a clock's pulses not at all). Each point carries the lowest and the highest the signal reached while it lasted, as VCV's Fundamental Scope does, packed 7 bits each in one X word; the editor fills between them. A clock's gates are drawn now. 16 points a sweep.
+- [Fix] Claude: **the Scope was stopping other modules** (sequencers stood still, and four module tests failed with no Scope in their patch). Not its size: **it used r5**, and r5 carries across modules. r2 is the scratch one (NOTES.md); with r2 the whole battery passes.
+- [Fix] Claude: **a lua's offset is signed and 5 bits here**, so `lua (r3+$1f),r3` stepped r3 *backwards* instead of 31 forward. A module with more than 15 X words has to move r3 on in several lua, which is what the Scope does now. Worth knowing for any module with a buffer.
 ## 2026-10-30
 
 - [Docs] Claude: **panel pictures for CCOut and 8Steps**, taken by Javier in NME (CCOut had Note Out's as a placeholder; 8Steps' was the five-step panel). Note Out's still shows the panel without Mute.

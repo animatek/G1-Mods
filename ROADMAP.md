@@ -2,6 +2,20 @@
 
 What is wanted and not done, and what is done but not finished.
 
+## Euclid: a Euclidean rhythm module (idea, 2026-11-06)
+
+Javier's idea: the G1 has no Euclidean module, and neither do we. A clocked trigger generator:
+**Clk** and **Rst** in, **Steps** (1-32), **Hits** and **Rotate** (knobs, morphable), a **Trig** out
+and maybe an **Accent** or an inverted out. A step that is a hit passes the clock; the others don't.
+
+- The pattern is Bjorklund's algorithm as Toussaint reads it (*The Euclidean Algorithm Generates
+  Traditional Musical Rhythms*, 2005). It is worked out on the 68k only when Steps, Hits or Rotate
+  change, into a 32-bit mask; the DSP only reads one bit a clock, as cheap as the 8Counter.
+- References: AMB-1 for the M-VAVE FM-1 (`en_euclid()` in `app/dsp/amb.c`, three patterns of 16, 12
+  and 7 steps against each other: see `../FM1-Animatek/docs/04-firmwares-existentes.md`), and the
+  Euclidean mode Javier remembers in Bitwig's Note Repeat (to check).
+- Tried in G1-Emu first, as every module; then the real G1.
+
 ## An OS for G1-Emu alone, with more modules
 
 A real G1's flash has room for 393,184 bytes of OS (`NOTES.md`, "The first real G1"), which limits how

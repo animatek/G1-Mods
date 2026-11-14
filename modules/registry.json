@@ -1,11 +1,11 @@
 {
   "_": "Type numbers, given for ever: a patch keeps a module's type, so a number once given is never given to another module. 'build' is the order the builder lays them out in (changing it changes the image, not what it does); 'nme' the order NME's data is written in.",
   "free": [
-    93,
     109,
     116,
     119
   ],
+  "_quarantined": "93 was the Scope's, taken out of the repo on 2026-11-01 and kept in /mnt/SPEED/ARCHIVE/g1-mods-scope-cuarentena. It never shipped, but the number stays out of 'free' so it cannot land on another module if the Scope is ever brought back.",
   "given": {
     "120": "flipflop",
     "121": "mix1-1a",

@@ -986,3 +986,102 @@ one header `70` (flash address `$300020` too), 3,161 data blocks `71` of 112 byt
 data block's padding**, as for the rack. So the Micro's stream is the rack's (what NME's Update Synth OS sends); what is still
 unknown is the Micro's own boot ROM's answers and which flash sectors it erases. The capture holds Clavia's OS: not kept in the repo.
 
+
+## The Scope's value through the meters (2026-10-31, issue #1)
+
+Measured in G1-Emu with the Scope (type 93) whose In comes from an LFO (`modules/scope/scope.pch`), reading the PC Port log:
+
+- **The value arrives whole.** A constant 5000 in X[0] came back as 5000: the meter's two 7-bit values, low first, carry 14 bits with no loss (`bits_routine` with mask `$3FFF`).
+- **About 30 values a second.** 83 messages in 3 s with the Scope alone (27.7 a second, `check_scope.py`), one entry a message: the meter list sends its entries together, but this module's is the only one. So a trace has 30 points a second: good for an LFO, a CV or an envelope, not for audio.
+- **The range.** The LFO's square (0 to +64 units) gives exactly two values, 8192 (0 units, the offset) and 16383 (the top). Without the clamp, +64 wrapped to 0 (16384 masked to 14 bits), so the DSP clamps to 0..16383.
+- **A pitfall, found on the way.** The first version wrapped, and a probe with the raw input showed only 0 and 8192: that was the square LFO, not the meter. Check the input's range before reading a meter's values as a fault.
+
+Thru passes the signal (output 1 not silent). Not measured: the sine (intermediate values), negative values by a Constant (the Constant patches gave silence at DC, which the audio outputs do not show).
+
+### "Patch corrupt" when the OS does not have the type (2026-10-31)
+
+NME offers every G1-Mods module to a synth whose IAm says 3.09, and that mark does not say **which** modules the build has. So a patch made with a module the running OS lacks is refused on upload: the synth shows `Patch corrupt` and NME logs `upload_failed`. Seen with the Scope against an OS built before it.
+
+Two things to know:
+
+- **A running emulator keeps the OS it booted.** Rebuilding `Roms/rom-all.bin` does nothing until G1-Emu is restarted (`./run-g1emu.sh` rebuilds it and boots it).
+- **The editor still draws a light for the missing module**, from the meter slots the layout gives it, which belong to the module after it: a sequencer's step counter came out as a clean ramp in the Scope's trace. A trace that looks like a signal is not proof the module is there; `read_lights` naming the module is.
+
+This is the per-build type table of issue #5 in miniature: the version mark cannot say what a build holds.
+
+### The meter read collides with the DSP (2026-10-31)
+
+The Scope made a long-standing race visible. A meter's value routine reads the module's X word through the DSP's host port with `$10C32E` while the DSP is running, and **the read comes back 0 when the two collide**: a few times a second once the editor is talking to the synth, and in bursts while a patch is being edited. The emulator's own stream is clean (checked with `g1patchtest`: a sine, 12501, 8186, 3876, 922, 22, ... , never 0), so this is the 68k read, not the module.
+
+Every module that lights from a meter has it; nobody noticed because one bad frame is an LED blinking once. A trace draws it as a line to the floor, once a cycle, which looked exactly like a sawtooth.
+
+**What a module that reports a value should do: keep 0 out of its range.** The Scope holds its value to 1..16383, so 0 can only be a bad read, and NME drops those frames. `check_scope.py` checks the module never sends 0.
+
+Worth remembering for anything else that reports a reading rather than a light (a tuner, a level): reserve a value for "no reading".
+
+### A message of our own on the PC port (2026-10-31)
+
+Found by reading the OS's meter sender, **`$10AF2E(slot.w, values.l, startIndex.w)`** (objdump of the ROM through `digitakt-cross`), which is all a module needs to talk to the editor:
+
+- **`$1177A2`** returns d0 != 0 when the PC port can take a message. The meter sender spins on it; ours checks once and leaves it for the next turn.
+- **`$160CCA`** is the send buffer, 256 bytes (the sender masks its index with 255), and **`$162CCA`** the word with how many of them to send. `$162CCE` is cleared with it.
+- **`$109EFE(slot.w, 0.w)`** wraps what is in the buffer in the SysEx envelope (`F0 33 <cc/slot> 06 01 ...`, checksum, `F7`) and sends it.
+- **The payload's first byte is the subcommand**: `$3A` is the meters, `$39` the lights. Ours is **`$3C`**.
+
+Proved on 2026-10-31 from the Scope's poll (`modules/scope/scope_poll.s`), chained into the main loop's first call like Note Out's: `f0 33 50 06 01 3c 11 22 33 1c f7` came out of G1-Emu's PC port, 24 times in 4 s. So a module of ours can send the editor as much as 250 bytes a message, which is what the Scope's buffer needs (issue #1's second way, now that the meters have fallen short).
+
+### Type 93: Scope, and a buffer the editor draws (2026-10-31; out of the repo 2026-11-01)
+
+**The Scope is not in the repo any more.** It is in
+`/mnt/SPEED/ARCHIVE/g1-mods-scope-cuarentena/` with a LEEME.md saying where it got to and what
+is still wrong (sequencers do not advance with one in the patch). What follows is kept because
+the rest of it - the message on the PC port, the two traps below - holds for any module.
+
+
+The meter channel gives one 14-bit value some 30 times a second. That is enough to watch an LFO
+crawl and nothing else: at 24 Hz it is less than a point a cycle, and no amount of work in the
+editor brings the wave back. The module's own code runs at **24 kHz**, so the fix is to buffer
+there and send the buffer, which is the second way issue #1 set out.
+
+**What VCV's Fundamental Scope does** (`src/Scope.cpp`, read 2026-10-31), and what carries over:
+
+- the module fills a buffer (256 points) itself and the widget only draws it: nothing is sampled
+  while painting. Ours does the same, with 32 points.
+- each point is a **min/max pair** over the samples it covers, so a signal faster than the buffer
+  draws as a band instead of aliasing. **Not done here yet**: one sample a point. Worth doing,
+  and the obvious next step.
+- a **Schmitt trigger** restarts the buffer on a rising edge, so the wave stands still. Ours
+  triggers on a rising edge of In through zero, and starts anyway after a quarter of a second
+  with no edge so a signal that never crosses zero is still drawn.
+- a **time base** sets how many samples go into a point. Ours is the Time parameter,
+  `(v + 1) * 16` control samples a point: a sweep from 21 ms to 2.7 s.
+
+**What it costs.** A module may have about **45 X words** (13 of state and 32 of buffer): 45
+builds and runs, 53 is refused by the OS, and the patch's modules share the budget, so a Scope is
+a big module. Three points of 7 bits would fit in one X word and would triple the buffer; not
+done.
+
+**The main loop is the tight part**, not the DSP. A poll that scanned 16 module pointers a turn
+and read the whole buffer at once broke **other modules**: the FlipFlop fired between clock edges
+in its own test with no Scope in the patch at all. Note Out and CCOut already poll there and the
+OS does things on time in it. The poll now takes 2 pointers and 4 points a turn and sends when it
+has the sweep, which is still well under a millisecond over the whole loop.
+
+### Two traps a module with a buffer falls into (2026-10-31)
+
+Both found making the Scope, both silent, and both break **other** modules rather than the one at
+fault, so the tests missed them (every Scope test had it last in the patch).
+
+- **r5 is not scratch.** The Scope used `lua (r3+$f),r5` for its buffer's base, and sequencers in
+  the same patch stood still while four other modules' tests failed with no Scope in their patch
+  at all. **r2 is the scratch register between modules**; r5 carries something across them. The
+  earlier note ("r2 is a scratch register... Clavia's CtrlSeq uses it (and r5) the same way")
+  reads as if both were free: they are not.
+- **A lua's offset is signed and only 5 bits** in what `dspasm` emits (`lua (r3+$10),r3` encodes
+  as -16), so the usual `lua (r3+$n),r3` that leaves r3 past the module's data only works up to
+  15 words. A bigger module has to do it in several, as the Scope does (15 + 15 + 1 for its 31).
+  Anything from 16 up quietly steps backwards and the next module runs on the wrong words.
+
+Ruled out on the way, each by building it and running another module's test: the X word count
+(31 and 45 both fine), the code length (130 words of nops fine), where the output write sits, and
+the cycles in the descriptor.

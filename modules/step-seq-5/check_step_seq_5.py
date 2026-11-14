@@ -95,7 +95,10 @@ def main():
 
         meters, at = set(), 0
         while (at := pc.find(bytes.fromhex("f033500601" "3a"), at)) >= 0:
-            meters.add(pc[at + 7])           # startIndex at +6, then the pairs, B first
+            # The log holds other messages of ours now (the Scope's sweeps), and the last
+            # one in it can be cut short, so only a whole meter message is read.
+            if at + 7 < len(pc):
+                meters.add(pc[at + 7])       # startIndex at +6, then the pairs, B first
             at += 1
         report("step LEDs", meters == set(range(5)), f"the module's meter seen as {sorted(meters)}")
 
