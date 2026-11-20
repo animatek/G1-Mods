@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-20
 
+- [System] Claude: **panel functions, phase 2: four variations a slot.** On the patch screen, Shift +
+  Left then A-D stores the active slot's parameter values and morph values; Shift + Right then A-D
+  recalls them, through the OS's own routines (value into the record, marked for the editor, and to
+  the DSP), only what differs. A variation keeps the patch's shape and a recall of another patch's
+  is refused. In RAM the OS never touches (`$1D4000`), lost at power-off. 882 bytes of 68k; with
+  every module still fits an update. Checked in G1-Emu on the 3.03b (`system/panel/check_panel.py`):
+  OscA edited from 262 Hz to 9966 Hz and recalled back to 262 Hz; morph group 1 to 10 and back to 0,
+  NME told of both; an empty variation and one stored before a module was added are refused; the
+  whole battery passes. Not on a real G1.
+
 - [System] Claude: **panel functions, phase 1**: on the patch screen, Shift + a navigator key is
   ours (`system/panel/`, 146 bytes of 68k on the button handler's call; `tools/patch_rom.py
   all+panel` or `panel`, not on the Micro yet). For now it only writes what it will do (Random,

@@ -2,7 +2,7 @@
 
 What is wanted and not done, and what is done but not finished.
 
-## Panel functions: variations, random and undo (phase 1 done, 2026-11-20)
+## Panel functions: variations, random and undo (phase 2 done, 2026-11-20)
 
 Javier's idea: change the OS's system, not only its modules. On the **patch screen** (Play), with
 the navigator keys:
@@ -36,7 +36,12 @@ Phases, every one in G1-Emu first:
 1. Hook Shift + the navigator keys on the patch screen and only write a text on the display.
    **Done** (`system/panel/`, built with `+panel`: `tools/patch_rom.py all+panel ...`; checked by
    `system/panel/check_panel.py`). The text goes when Shift is let go: the OS redraws the line.
-2. Store and recall variations (values and morph), with NME in step.
+2. Store and recall variations (values and morph), with NME in step. **Done**: Shift + Left/Right,
+   then A-D; through the OS's own routines, so the DSP and NME follow (NOTES.md, "Parameters, from
+   the panel"); a variation of another patch is refused. Checked in G1-Emu: a pitch edited and
+   recalled sounds as before, the morph comes back, NME gets every change. Still to see: on a real
+   G1; how NME looks while a big patch's changes come in one by one; whether the variations should
+   follow a patch saved to the bank.
 3. Random and its one-level undo.
 4. The flash, if it is worth it.
 

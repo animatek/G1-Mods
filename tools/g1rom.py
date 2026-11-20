@@ -108,8 +108,11 @@ RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE,
 # The OS addresses inside the assembled routines (noteout_poll.m68k, ctrlsend_poll.m68k): OS_FIRST, READ_X,
 # the MIDI OUT queue, and the slots' module pointers (SLOTS + COMMON, one immediate).
 RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A,
-                           # system/panel's: the button handler, Shift, the mode, the Play screen, the display's print
-                           0x10219E, 0x1C39D4, 0x1C3A04, 0x15EC9C, 0x1048CC)
+                           # system/panel's: the button handler, Shift, the mode, the Play screen, the display's print,
+                           0x10219E, 0x1C39D4, 0x1C3A04, 0x15EC9C, 0x1048CC,
+                           # the active slot, apply and store a parameter, the poly section's module pointers,
+                           # the morph values and the type table's parameter counts (+$18)
+                           0x1C3ABE, 0x10D8D8, 0x1107E8, 0x1AB988 + 0x4C66, 0x1AB988 + 0x5D64, 0x1C3B00 + 0x18)
 
 
 def osa(addr):

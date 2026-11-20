@@ -1159,3 +1159,31 @@ digitakt-cross image's objdump) and tried in G1-Emu; the addresses here are the 
   buffer at `$15EC4C` (16 bytes a line), which the OS sends to the LCD.
 - On the patch screen Shift + a navigator key does nothing in Clavia's OS (2026-11-20, all
   four): free for the panel functions. Shift + Load?/Store? goes back to the patch screen first.
+
+## Parameters, from the panel (2026-11-20)
+
+For the variations (ROADMAP.md, "Panel functions", phase 2). Factory OS addresses; the 3.03b's
+are `$20` higher. Found by watching the editor's traffic while the dial changes a parameter in
+Edit mode, and reading the routines around the message that comes out.
+
+- **A parameter's record** (8 bytes from a module's `+$24`): **`+5` the value in use, `+4` the last
+  value the editor was told**. A module's **`+$12`** says one of them differs.
+- **`$1107E8(fromEditor, slot, section, module, param, value)`** keeps a value: into `+5`, and
+  either into `+4` too (when the editor sent it, so nothing goes back) or marks `+$12`. Section 2
+  is the morph: its four values are at the slot's **`+$5D64`** (the last told at `+$5D68`).
+- **`$10D8D8(slot, section, module, param, value)`** sends it to the DSP, morph included (a
+  morphed parameter goes its own way, `$1144C4`).
+- The main loop's parameter event calls the first, then the second; so does a change from the
+  panel. **The editor hears of it by itself**: a poll (`$1129CA`, from the main loop) walks every
+  module of the slot, 0-126 of each section, and for each marked one sends the first parameter
+  that differs with **`$10AFCE(slot, section, module, param, value)`**, the `$40` message
+  (`F0 33 <slot> 06 01 40 <section> <module> <param> <value>`); the morph's are checked by
+  `$112AFA`. So setting `+5` through `$1107E8` with fromEditor 0 is all NME needs.
+- **Every module index points somewhere**: an empty one at a zeroed record (type 0, no
+  parameters; `$19C1CA`), which is why the OS's poll can walk them all and so can ours. A type's
+  parameter count is its table entry's `+$18` (`$1C3B00 + type × $30`).
+- **The active slot** is `$1C3ABE`.
+- `system/panel` keeps four variations a slot at **`$1D4000`-`$1E8000`** (4 KB each, room for a
+  fifth, the undo): the RAM the OS never touches, after the package (its build checks the package
+  ends before). Lost at power-off. A variation carries the patch's shape (section, index, type and
+  count of every module) and a recall checks it first, so one stored on another patch is refused.
