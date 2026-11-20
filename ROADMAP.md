@@ -2,7 +2,7 @@
 
 What is wanted and not done, and what is done but not finished.
 
-## Panel functions: variations, random and undo (phase 2 done, 2026-11-20)
+## Panel functions: variations, random and undo (phase 3 done, 2026-11-20)
 
 Javier's idea: change the OS's system, not only its modules. On the **patch screen** (Play), with
 the navigator keys:
@@ -29,7 +29,8 @@ the navigator keys:
   place and the synth and NME mutate alike. To try in the emulator: filter resonance and fast LFO
   rates, maybe out or with a smaller share.
 - **NME must hear of every change**, as when a knob is turned on the panel; otherwise the editor
-  goes out of step. That path is not found yet.
+  goes out of step. Found (NOTES.md, "Parameters, from the panel"): the variations, the random and
+  the undo all go through it.
 
 Phases, every one in G1-Emu first:
 
@@ -42,7 +43,18 @@ Phases, every one in G1-Emu first:
    recalled sounds as before, the morph comes back, NME gets every change. Still to see: on a real
    G1; how NME looks while a big patch's changes come in one by one; whether the variations should
    follow a patch saved to the bank.
-3. Random and its one-level undo.
+3. Random and its one-level undo. **Done**: Shift + Up stores the slot as a fifth variation (the
+   undo) and mutates it with NME's defaults (one parameter in five, by up to 40 % of its range,
+   in its curve's shape); Shift + Down recalls the undo. The rules are `system/panel/curves.bin`,
+   made by `make_curves.py` from NME's `modules.xml` with getMutationCurve's rules, the mixers,
+   In/Out, Morph and our MIDI modules left out, and in our other modules their switches and
+   pattern set-up (`MODS_SETUP`). Differences from NME: the span is cut at the range's ends where
+   NME folds back, and the random generator starts the same at every power-on. To fit the
+   update's room the package packs some 3 % smaller (`tools/lz.py`, the cheapest parse) and the
+   types are registered from a table (`g1rom.register_routine`). Checked in G1-Emu: a big patch
+   gets some 25 changes, all in range, the undo brings each back, NME hears of them. Still to
+   see: on a real G1; how it sounds on real patches (resonance and fast LFO rates, maybe out or
+   with a smaller share); a seed that differs at each power-on.
 4. The flash, if it is worth it.
 
 ## Euclid: a Euclidean rhythm module (idea, 2026-11-06)

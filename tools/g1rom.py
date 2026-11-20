@@ -112,7 +112,9 @@ RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A,
                            0x10219E, 0x1C39D4, 0x1C3A04, 0x15EC9C, 0x1048CC,
                            # the active slot, apply and store a parameter, the poly section's module pointers,
                            # the morph values and the type table's parameter counts (+$18)
-                           0x1C3ABE, 0x10D8D8, 0x1107E8, 0x1AB988 + 0x4C66, 0x1AB988 + 0x5D64, 0x1C3B00 + 0x18)
+                           0x1C3ABE, 0x10D8D8, 0x1107E8, 0x1AB988 + 0x4C66, 0x1AB988 + 0x5D64, 0x1C3B00 + 0x18,
+                           # and their names and maximums (+$1C), for the random
+                           0x1C3B00 + 0x1C)
 
 
 def osa(addr):
@@ -181,7 +183,7 @@ class Build:
         self.rom = rom
         self.at = FREE
         self.blocks = []        # (RAM address, bytes)
-        self.register = []      # 68k code run at boot, after the list
+        self.register = []      # each type's registration, data for the routine run at boot (finish)
         self.types = []
         self.specs = {}         # type: (parameter maximums, inputs, outputs), what NME must say
         self.calls = {}         # a jsr's address: (the OS's target, ours), see redirect_call
@@ -205,18 +207,13 @@ class Build:
         # only those of ours (issue #6): every type with its own count gets 0, 1, 2... of its own.
         if 0x18 in fields:
             fields[0x2C] = self.put(bytes(range(fields[0x18] >> 24)) or b"\0")
-        e = entry(new_type)
-        code = ("3f3c" f"{new_type:04x}"     # move.w #type,-(sp)
-                "4eb9 0010dc42"              # jsr $10DC42          mark it registered
-                "548f"                       # addq.l #2,sp
-                "41f9" f"{entry(donor):08x}"  # lea donor,a0
-                "43f9" f"{e:08x}"            # lea entry,a1
-                "700b"                       # moveq #11,d0
-                "22d8"                       # move.l (a0)+,(a1)+   copy the 48 bytes
-                "51c8 fffc")                 # dbra d0,*-2
+        # The type, its donor, then each field as its offset (word) and value (long), and -1: what
+        # the registration routine (REGISTER, in finish) reads. A table, not code a type: 6 bytes a
+        # field and not 10, which the update's room needs.
+        data = new_type.to_bytes(2, "big") + donor.to_bytes(2, "big")
         for off, val in sorted(fields.items()):
-            code += "23fc" f"{val:08x}{e + off:08x}"   # move.l #val,entry+off
-        self.register.append(m68k(code))
+            data += off.to_bytes(2, "big") + val.to_bytes(4, "big")
+        self.register.append(data + b"\xff\xff")
         self.types.append(new_type)
 
     def redirect_call(self, at, old_target, new_target):
@@ -250,7 +247,7 @@ class Build:
         registration routine at the end, and a bootstrap that copies it to RUN and calls it. In
         the update's room as it is if it fits; else packed (tools/lz.py), with the bootstrap
         unpacking it (tools/unlz.s); else in the emulator-only layout."""
-        reg = self.put(b"".join(self.register) + bytes.fromhex("4e75"))   # ...rts
+        reg = self.put(register_routine() + b"".join(self.register) + b"\xff\xff")
         package = b"".join(data for _, data in self.blocks)
         assert len(package) == self.at - RUN
         call = m68k("4eb9", f"{LIST_LAST_TARGET:08x}")   # jsr $143350: the call it replaces
@@ -357,6 +354,44 @@ def mixer3_variant(b, new_type, code=None, code_patch=None, x_words=None, y_word
     io = io or (3, 3, 1)
     b.specs[new_type] = ([m for _, m in params] if params else [127] * io[0], io[1], io[2])
     b.add_type(new_type, 19, fields)
+
+
+def register_routine():
+    """Registers every new type at boot, from the table that follows it (Build.add_type): for each,
+    marks it registered ($10DC42), copies its donor's 48-byte entry into its own and writes its
+    fields. Assembled with GNU as from:
+
+            movem.l %d2/%a2,-(%sp)
+            lea     table(%pc),%a2
+    next:   move.w  (%a2)+,%d2              | the type; -1 ends
+            bmi.s   end
+            move.w  %d2,-(%sp)
+            jsr     0x10DC42                | mark it registered
+            addq.l  #2,%sp
+            lea     ENTRY0,%a1              | the type table
+            lea     (%a1),%a0
+            mulu.w  #0x30,%d2
+            adda.l  %d2,%a1                 | its entry
+            move.w  (%a2)+,%d0              | the donor's
+            mulu.w  #0x30,%d0
+            adda.l  %d0,%a0
+            moveq   #11,%d0
+    1:      move.l  (%a0)+,(%a1)+           | copy the 48 bytes
+            dbra    %d0,1b
+            lea     -48(%a1),%a1
+    field:  move.w  (%a2)+,%d0              | its offset; -1 ends the type
+            bmi.s   next
+            move.l  (%a2)+,(%a1,%d0.w)
+            bra.s   field
+    end:    movem.l (%sp)+,%d2/%a2
+            rts
+    table:
+    """
+    code = m68k("48e72020 45fa0042 341a 6b36 3f02 4eb90010dc42 548f 43f9", f"{entry(0):08x}",
+                "41d1 c4fc0030 d3c2 301a c0fc0030 d1c0 700b 22d8 51c8fffc 43e9ffd0 301a 6bcc"
+                "239a0000 60f6 4cdf0404 4e75")
+    assert len(code) == 0x48     # the lea's displacement: the table right after
+    return code
 
 
 def m68k(*parts):

@@ -3,7 +3,10 @@
 its text on the display's second line; without Shift, in Edit mode and Shift + a slot, the OS does
 what Clavia's does. Phase 2: a variation stored, a pitch changed with the dial, the variation
 recalled: the note is back at its pitch and the editor is told; the morph values come back too; an
-empty variation and one of another patch (a module added since) are refused. Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
+empty variation and one of another patch (a module added since) are refused. Phase 3: six randoms
+move the oscillator's pitch (the generator starts the same at every power-on, so it is always the
+sixth), the undo after them brings back the fifth's; curves.bin is what make_curves.py makes of
+NME's data now (when ../Nomad2026 is there). Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
 user's own: skipped if it is not there).
 
     system/panel/check_panel.py
@@ -24,12 +27,13 @@ OSC = os.path.join(EMU, "SimpleOSC.pch")       # one OscA into the output: middl
 STORE_A = "h2.7,1.5,u2.7,0.2"                   # Shift + Left, then A
 RECALL_A = "h2.7,1.7,u2.7,0.2"
 PITCH_UP = "1.2,1.6,d12,1.3"                    # Edit, the OscA's first parameter, 12 detents, Play
+RANDOM, UNDO = "h2.7,1.4,u2.7", "h2.7,1.6,u2.7"
 
 # (what is pressed, Shift held through it): the display's second line while it is pressed
 CASES = [
     ("1.4", True, "Random          "),
     ("1.5", True, "Store var: A-D  "),
-    ("1.6", True, "Undo            "),
+    ("1.6", True, "Nothin~ to undo "),        # no random yet ('~': the bench's g, p, y)
     ("1.7", True, "Recall var: A-D "),
 ]
 # the same in our OS as in Clavia's: the whole report (display before, pressed, after)
@@ -105,6 +109,21 @@ def main():
         good = "Var A: other" in shown
         ok &= good
         print(f"{'ok ' if good else 'BAD'} another patch: {shown}")
+        # phase 3: random and undo
+        five, six = (hz(ours, ",".join(["0.2"] + [RANDOM] * n)) for n in (5, 6))
+        undone = hz(ours, ",".join(["0.2"] + [RANDOM] * 6 + [UNDO]))
+        good = abs(six - five) > 3 and abs(undone - five) < 2
+        ok &= good
+        print(f"{'ok ' if good else 'BAD'} random: {five:.1f} Hz after five, {six:.1f} Hz after six, "
+              f"{undone:.1f} Hz undone")
+    nme = os.path.join(ROOT, "..", "Nomad2026", "data")
+    if os.path.isdir(nme):
+        sys.path.insert(0, HERE)
+        import make_curves
+        good = make_curves.table(make_curves.types(nme)) == open(make_curves.OUT, "rb").read()
+        ok &= good
+        print(f"{'ok ' if good else 'BAD'} curves.bin " + ("as NME's data make it" if good else
+                                                            "is stale: system/panel/make_curves.py"))
     print("PANEL OK" if ok else "PANEL FAILED")
     sys.exit(0 if ok else 1)
 

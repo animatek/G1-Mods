@@ -5,6 +5,20 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-20
 
+- [System] Claude: **panel functions, phase 3: random and undo.** On the patch screen Shift + Up
+  stores the active slot as its undo and mutates it as NME's Patch Mutator does by default (one
+  parameter in five, by up to 40 % of its range, in its curve's shape); Shift + Down brings the
+  undo back. Which parameters move and how is `system/panel/curves.bin`, made by `make_curves.py`
+  from NME's `modules.xml` with the Mutator's rules (getMutationCurve), the mixers, In/Out, Morph
+  and our MIDI modules out, and in our other modules their switches and pattern set-up. The curves
+  are worked out in Q15 on the 68k (a^2.5 by a square root, the centred cube, their inverses by
+  halving). To keep `all+panel` within an update: `tools/lz.py` takes the cheapest parse (some 3 %
+  smaller, same unpacker) and the types are registered from a table (`g1rom.register_routine`,
+  772 bytes less); packed 7,766 of 8,054. NOTES.md, "Room in the update". Checked in G1-Emu on
+  the 3.03b (`check_panel.py`): six randoms move OscA from 262 Hz to 270 Hz and the undo brings
+  262 Hz back; on a big patch some 25 changes, all in range, each undone and told to NME; the whole
+  battery passes. Not on a real G1.
+
 - [System] Claude: **panel functions, phase 2: four variations a slot.** On the patch screen, Shift +
   Left then A-D stores the active slot's parameter values and morph values; Shift + Right then A-D
   recalls them, through the OS's own routines (value into the record, marked for the editor, and to

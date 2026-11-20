@@ -1187,3 +1187,21 @@ Edit mode, and reading the routines around the message that comes out.
   fifth, the undo): the RAM the OS never touches, after the package (its build checks the package
   ends before). Lost at power-off. A variation carries the patch's shape (section, index, type and
   count of every module) and a recall checks it first, so one stored on another patch is refused.
+- **A parameter's maximum** is in the type's parameter table (the entry's `+$1C`: 12 bytes a
+  parameter, 11 of name and the maximum last), which the random reads, so its rules need only a
+  curve a parameter (`system/panel/curves.bin`).
+
+## Room in the update: packing and registering (2026-11-20)
+
+The random (`system/panel`, phase 3) took `all+panel` 438 bytes past the update's room, packed.
+What brought it back, 288 bytes under:
+
+- **The cheapest parse in `tools/lz.py`** (a literal 9 bits, a match 17, worked back from the
+  end) packs the package some 3 % smaller than the greedy one, for the same `unlz.s`.
+- **The types are registered from a table** (`g1rom.register_routine`): the type, its donor, and
+  each field as offset (word) and value (long), read by one 72-byte routine. As code it was 26
+  bytes a type and 10 a field, with addresses that pack badly: the package went from 19,406 to
+  18,634 bytes.
+- In the panel itself: the curves as a 16-byte bitmap of the types and their entries (not 128
+  offsets), the trailing fixed parameters left out, its texts NUL-ended and padded when shown.
+  Moving the panel elsewhere in the package only packed worse.

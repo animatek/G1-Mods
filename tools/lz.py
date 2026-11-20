@@ -4,7 +4,9 @@
 
 A flags byte, then eight items, its bits low first: 1 = a literal byte; 0 = a match of two bytes,
 big endian, (distance - 1) << 4 | (length - 3): `length` bytes (3-18) copied from `distance`
-(1-4096) back in what is already unpacked. A greedy search; the package is a few KB, so plain.
+(1-4096) back in what is already unpacked. The parse is the cheapest one (a literal costs 9 bits,
+a match 17: worked back from the end), not the greedy one: some 3 % smaller, which the
+package's room needs (system/panel's random). The package is a few KB, so plain.
 """
 
 MIN, MAX, WINDOW = 3, 18, 4096
@@ -26,27 +28,35 @@ def _longest(data, i, heads):
 
 
 def pack(data):
+    n = len(data)
+    heads, longest = {}, [(0, 0)] * n
+    for i in range(n):                          # the longest match at every position
+        if i + MIN <= n:
+            longest[i] = _longest(data, i, heads)
+            heads.setdefault(bytes(data[i:i + MIN]), []).append(i)
+    cost, step = [0] * (n + 1), [1] * n         # the fewest bits from i to the end, and how
+    for i in range(n - 1, -1, -1):
+        cost[i], step[i] = 9 + cost[i + 1], 1
+        length = longest[i][0]
+        for m in range(MIN, length + 1):
+            if 17 + cost[i + m] < cost[i]:
+                cost[i], step[i] = 17 + cost[i + m], m
     out, items, flags = bytearray(), bytearray(), 0
-    heads = {}
-    i = n = 0
-    while i < len(data):
-        length, at = _longest(data, i, heads) if i + MIN <= len(data) else (0, 0)
-        step = length if length >= MIN else 1
-        if length >= MIN:
-            w = ((i - at - 1) << 4) | (length - MIN)
+    i = k = 0
+    while i < n:
+        if step[i] >= MIN:
+            w = ((i - longest[i][1] - 1) << 4) | (step[i] - MIN)
             items += bytes((w >> 8, w & 0xFF))
         else:
-            flags |= 1 << n
+            flags |= 1 << k
             items.append(data[i])
-        for k in range(i, i + step):
-            heads.setdefault(bytes(data[k:k + MIN]), []).append(k)
-        i += step
-        n += 1
-        if n == 8:
+        i += step[i]
+        k += 1
+        if k == 8:
             out.append(flags)
             out += items
-            items, flags, n = bytearray(), 0, 0
-    if n:
+            items, flags, k = bytearray(), 0, 0
+    if k:
         out.append(flags)
         out += items
     return bytes(out)

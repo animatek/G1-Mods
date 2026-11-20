@@ -10,7 +10,12 @@
 |
 | A variation keeps the patch's shape (every module's section, index, type and parameter count),
 | and a recall checks it against the slot's patch first: a variation of another patch is refused.
-| Up and Down (random and undo) only write their name: phase 3.
+|
+| Phase 3: Shift + Up is a random, a mutation as NME's Patch Mutator makes one (its default: each
+| parameter that may move does so one time in five, by up to 40 % of its range, drawn evenly in
+| the shape of its curve). Which parameters move and in what shape is curves.bin (make_curves.py,
+| from NME's modules.xml): no mixer, In/Out, morph or MIDI module ever does. Before it, the slot
+| is stored as a fifth variation, the undo: Shift + Down recalls it.
 |
 | Every OS address below is the factory OS's (rack 3.03); tools/g1rom.py moves them $20 up for the
 | 3.03b (RACK303B_CODE_CONSTANTS). NOTES.md, "The panel's buttons" and "Parameters, from the
@@ -28,6 +33,7 @@
         .set POLY_T,    0x1B05EE     | section 1 (+$4C66)
         .set MORPH_V,   0x1B16EC     | the four morph values (+$5D64)
         .set PCOUNT,    0x1C3B18     | type table ($1C3B00) + $18: a type's parameter count
+        .set PNAMES,    0x1C3B1C     | + $1C: its parameters (12 bytes each, the maximum last)
         .set SLOT_SIZE, 0x6000
 
         .set VARS,      0x1D4000     | the variations: RAM the OS never touches (not relocated)
@@ -43,50 +49,89 @@
 
         .set PENDING,   0            | state: 1 = a slot key stores, 2 = it recalls
         .set LINE,      2            | state: a display line being written, 17 bytes
+        .set RNG,       20           | state: the random generator (xorshift32, long)
+        .set UNDO,      4            | the undo is the slot's fifth variation
+        .set P_MOVE,    13107        | of 65536: one in five parameters moves
+        .set REACH,     13107        | of 32768: by up to 40 % of its range
 
         .text
 panel:
         move.w  4(%sp),%d0
         tst.w   6(%sp)
-        bne.s   os                      | a release
+        bne     os                      | a release
         lea     state(%pc),%a0
         move.b  PENDING(%a0),%d1
         beq.s   keys
         cmpi.w  #K_SHIFT,%d0
-        beq.s   os                      | Shift again: still waiting for the slot key
+        beq     os                      | Shift again: still waiting for the slot key
         clr.b   PENDING(%a0)
         subi.w  #K_A,%d0
         cmpi.w  #3,%d0
-        bhi.s   os                      | any other key: given up, and the OS has it
+        bhi     os                      | any other key: given up, and the OS has it
         bsr     onscreen
-        bne.s   os
+        bne     os
         movem.l %d2-%d7/%a2-%a6,-(%sp)
         move.w  %d0,%d7                 | the variation, 0-3
         cmpi.b  #1,%d1
         bne.s   1f
         bsr     store
-        bra.s   2f
+        lea     t_stored(%pc),%a0
+        beq.s   3f
+        lea     t_big(%pc),%a0
+        bra.s   3f
 1:      bsr     recall
-2:      movem.l (%sp)+,%d2-%d7/%a2-%a6
+        lea     t_recalled(%pc),%a0
+        beq.s   3f
+        lea     t_other(%pc),%a0
+        subq.w  #1,%d0
+        beq.s   3f
+        lea     t_empty(%pc),%a0
+3:
+done:   bsr     showvar
+        movem.l (%sp)+,%d2-%d7/%a2-%a6
         rts
 
 keys:   subi.w  #K_UP,%d0
         cmpi.w  #3,%d0
-        bhi.s   os                      | not a navigator key (unsigned: below $40E too)
+        bhi     os                      | not a navigator key (unsigned: below $40E too)
         tst.b   SHIFT
-        beq.s   os
+        beq     os
         bsr     onscreen
-        bne.s   os
-        cmpi.w  #1,%d0
-        bne.s   1f
-        move.b  #1,PENDING(%a0)         | left: store
-1:      cmpi.w  #3,%d0
-        bne.s   2f
-        move.b  #2,PENDING(%a0)         | right: recall
-2:      mulu.w  #18,%d0
-        lea     texts(%pc),%a0
-        adda.w  %d0,%a0
-        bra     show
+        bne     os
+        btst    #0,%d0
+        bne.s   lr                      | left or right
+        movem.l %d2-%d7/%a2-%a6,-(%sp)
+        moveq   #UNDO,%d7
+        tst.w   %d0
+        bne.s   undo
+| Shift + Up: the slot stored as the undo, then a random over it.
+random:
+        bsr     store
+        lea     t_rbig(%pc),%a0
+        bne     done                    | no undo, no random
+        lea     rand1(%pc),%a6
+        bsr     walk
+        lea     t_random(%pc),%a0
+        bra     done
+| Shift + Down: the undo recalled.
+undo:
+        bsr     recall
+        lea     t_undone(%pc),%a0
+        beq     done
+        lea     t_uother(%pc),%a0
+        subq.w  #1,%d0
+        beq     done
+        lea     t_noundo(%pc),%a0
+        bra     done
+lr:     move.w  %d0,%d1                 | left 1, right 3: PENDING 1 (store), 2 (recall)
+        lsr.w   #1,%d1
+        addq.b  #1,%d1
+        move.b  %d1,PENDING(%a0)
+        lsr.w   #1,%d0                  | left 0, right 1
+        lea     t_store(%pc),%a0
+        beq.s   3f
+        lea     t_recall(%pc),%a0
+3:      bra     show
 os:
         jmp     OS_KEYS
 
@@ -150,6 +195,7 @@ walk:
         moveq   #0,%d0                  | Z set: walked to the end
 9:      rts
 
+| Stores the active slot as variation d7 (0-4): Z set, or d0 = 1 when it does not fit.
 store:
         bsr     varblock
         lea     V_DATA(%a1),%a5         | a5: where the next entry goes
@@ -165,10 +211,10 @@ store:
         subi.w  #V_DATA,%d0
         move.w  %d0,V_LEN(%a1)
         move.l  #MAGIC,(%a1)
-        lea     t_stored(%pc),%a0
-        bra     showvar
-1:      lea     t_big(%pc),%a0
-        bra     showvar
+        moveq   #0,%d0                  | Z set: stored
+        rts
+1:      moveq   #1,%d0                  | too big
+        rts
 
 store1:                                 | one module: its entry
         move.l  %a5,%d0
@@ -190,6 +236,7 @@ store1:                                 | one module: its entry
         moveq   #0,%d0                  | Z set
 2:      rts
 
+| Recalls variation d7 (0-4) into the active slot: d0 = 0 (Z set), 1 another patch's, 2 empty.
 recall:
         bsr     varblock
         cmpi.l  #MAGIC,(%a1)
@@ -219,12 +266,12 @@ recall:
 2:      addq.w  #1,%d2
         cmpi.w  #4,%d2
         bcs.s   1b
-        lea     t_recalled(%pc),%a0
-        bra     showvar
-7:      lea     t_other(%pc),%a0
-        bra     showvar
-8:      lea     t_empty(%pc),%a0
-        bra     showvar
+        moveq   #0,%d0                  | Z set: recalled
+        rts
+7:      moveq   #1,%d0                  | another patch's
+        rts
+8:      moveq   #2,%d0                  | empty
+        rts
 
 check1:                                 | Z clear unless the next entry is this module
         move.l  %a5,%d0
@@ -268,10 +315,251 @@ apply1:                                 | one module: every parameter that diffe
         moveq   #0,%d0
         rts
 
+| One module of the random (walk's callback): a2 its record, d3 its type, d2 its parameter count,
+| d4/d5 its index and section, d6 the slot. Each parameter its curve lets move does so one time
+| in five. Z set: the walk goes on.
+rand1:
+        movem.l %d2-%d7/%a1-%a5,-(%sp)
+        lea     curves(%pc),%a0         | a bit a type, then the entries of those whose bit is set
+        lea     16(%a0),%a5
+        moveq   #0,%d1                  | d1: the type the entry at a5 would be
+1:      move.w  %d1,%d0
+        lsr.w   #3,%d0
+        move.w  %d1,%d7
+        not.w   %d7                     | the bit: 7 - type mod 8
+        btst    %d7,(%a0,%d0.w)
+        beq.s   2f
+        cmp.w   %d3,%d1
+        beq.s   4f
+        moveq   #0,%d0                  | past this entry: its count, then (count + 1) / 2
+        move.b  (%a5),%d0
+        addq.w  #3,%d0
+        lsr.w   #1,%d0
+        adda.w  %d0,%a5
+2:      cmp.w   %d3,%d1
+        beq     9f                      | nothing of this type moves
+        addq.w  #1,%d1
+        bra.s   1b
+4:      moveq   #0,%d7
+        move.b  (%a5)+,%d7              | the table's parameters, no more than the module's
+        cmp.w   %d2,%d7
+        bls.s   5f
+        move.w  %d2,%d7
+5:      move.w  %d3,%d0
+        mulu.w  #0x30,%d0
+        lea     PNAMES,%a0
+        movea.l (%a0,%d0.l),%a4         | a4: the parameters' names and maximums
+        lea     0x24+5(%a2),%a1         | a1: the first parameter's value
+        moveq   #0,%d3                  | d3: the parameter
+        bra.s   8f
+2:      move.w  %d3,%d0
+        lsr.w   #1,%d0
+        moveq   #0,%d2
+        move.b  (%a5,%d0.w),%d2
+        btst    #0,%d3
+        bne.s   3f
+        lsr.b   #4,%d2
+3:      andi.w  #0xF,%d2                | d2: its curve
+        beq.s   7f
+        bsr     rnd
+        cmpi.w  #P_MOVE,%d0
+        bcc.s   7f                      | not this time
+        moveq   #0,%d1
+        move.b  11(%a4),%d1             | its maximum
+        beq.s   7f
+        moveq   #0,%d0
+        move.b  (%a1),%d0
+        cmp.w   %d1,%d0
+        bhi.s   7f                      | out of its range: left alone
+        bsr     mutate
+        cmp.b   (%a1),%d0
+        beq.s   7f
+        bsr     setparam
+7:      addq.l  #8,%a1
+        lea     12(%a4),%a4
+        addq.w  #1,%d3
+8:      cmp.w   %d7,%d3
+        bcs.s   2b
+9:      movem.l (%sp)+,%d2-%d7/%a1-%a5
+        moveq   #0,%d0
+        rts
+
+| d0 the value (0-d1), d1 the maximum, d2 the curve (1-4): the new value, as NME's mutateValue
+| draws it. In Q15 (32768 = the whole range): x the value's middle, the span x +/- REACH (cut at
+| the range's ends, where NME folds back), the draw even between the span's ends in the curve's
+| shape, and back. Keeps every register but d0.
+mutate:
+        movem.l %d1-%d7/%a0,-(%sp)
+        moveq   #0,%d3
+        move.w  %d1,%d3                 | d3: the maximum
+        move.l  %d3,%d4
+        addq.l  #1,%d4                  | d4: the number of values
+        add.w   %d0,%d0
+        addq.w  #1,%d0
+        swap    %d0
+        lsr.l   #2,%d0                  | (2v + 1) x 16384
+        divu.w  %d4,%d0
+        ext.l   %d0
+        move.l  %d0,%d6                 | d6: x
+        move.l  %d3,%d5
+        mulu.w  #REACH,%d5
+        divu.w  %d4,%d5
+        ext.l   %d5                     | d5: the reach
+        sub.l   %d5,%d0
+        bpl.s   1f
+        moveq   #0,%d0
+1:      moveq   #0,%d1                  | into the shape
+        bsr.s   shape
+        move.l  %d0,%d7                 | d7: the low end, shaped
+        move.l  %d6,%d0
+        add.l   %d5,%d0
+        moveq   #1,%d1
+        ror.w   #1,%d1                  | 32768
+        cmp.l   %d1,%d0
+        bls.s   2f
+        move.l  %d1,%d0
+2:      moveq   #0,%d1
+        bsr.s   shape
+        sub.l   %d7,%d0
+        move.l  %d0,%d5                 | d5: the span, shaped
+        bsr     rnd
+        andi.w  #0x7FFF,%d0
+        mulu.w  %d5,%d0
+        bsr     q15
+        add.l   %d7,%d0                 | the draw
+        moveq   #5,%d1                  | and back
+        bsr.s   shape
+        mulu.w  %d4,%d0
+        bsr     q15                     | x (the number of values) / 32768
+        cmp.l   %d3,%d0
+        bls.s   3f
+        move.l  %d3,%d0
+3:      movem.l (%sp)+,%d1-%d7/%a0
+        rts
+
+| d0 / 32768 (d0 below 2^31). Keeps all but d0.
+q15:
+        add.l   %d0,%d0
+        clr.w   %d0
+        swap    %d0
+        rts
+
+| d0 (Q15) into curve d2's shape (d1 = 0) or back (d1 = 5), by acts: 0 as it is, 1 pow, 2 pow's
+| inverse, 3 cube, 4 cube's inverse. Keeps all but d0, d1 and a0.
+shape:
+        add.w   %d2,%d1
+        move.b  acts(%pc,%d1.w),%d1
+        beq.s   9f
+        lea     f_pow(%pc),%a0
+        cmpi.b  #3,%d1
+        bcs.s   1f
+        lea     f_cube(%pc),%a0
+1:      btst    #0,%d1
+        beq.s   inverse
+        jmp     (%a0)
+9:      rts
+acts:   .byte   0, 0, 2, 1, 4           | into the shape: by curve (0-4)
+        .byte   0, 0, 1, 2, 3           | and back
+        .balign 2
+
+| The largest a (Q15) with f(a) <= d0, f at a0 (rising): by halves.
+inverse:
+        movem.l %d1-%d4,-(%sp)
+        move.l  %d0,%d4                 | d4: the target
+        moveq   #0,%d2                  | d2: low
+        moveq   #1,%d3
+        ror.w   #1,%d3                  | d3: high, 32768
+1:      cmp.l   %d3,%d2
+        bcc.s   3f
+        move.l  %d2,%d0
+        add.l   %d3,%d0
+        addq.l  #1,%d0
+        lsr.l   #1,%d0
+        move.l  %d0,%d1
+        jsr     (%a0)
+        cmp.l   %d4,%d0
+        bhi.s   2f
+        move.l  %d1,%d2
+        bra.s   1b
+2:      move.l  %d1,%d3
+        subq.l  #1,%d3
+        bra.s   1b
+3:      move.l  %d2,%d0
+        movem.l (%sp)+,%d1-%d4
+        rts
+
+| a^2.5 (Q15): NME's FineHigh shape, and FineLow's way back. Keeps all but d0.
+f_pow:
+        movem.l %d1-%d4,-(%sp)
+        move.l  %d0,%d1
+        mulu.w  %d0,%d1
+        exg     %d0,%d1
+        bsr     q15
+        exg     %d0,%d1                 | d1: a^2
+        swap    %d0
+        lsr.l   #1,%d0                  | a x 32768: its square root is a^0.5 in Q15
+        moveq   #0,%d2                  | d2: the root, bit by bit
+        move.l  #0x40000000,%d3
+1:      move.l  %d2,%d4
+        add.l   %d3,%d4
+        lsr.l   #1,%d2
+        cmp.l   %d4,%d0
+        bcs.s   2f
+        sub.l   %d4,%d0
+        add.l   %d3,%d2
+2:      lsr.l   #2,%d3
+        bne.s   1b
+        move.l  %d2,%d0
+        mulu.w  %d1,%d0
+        bsr     q15
+        movem.l (%sp)+,%d1-%d4
+        rts
+
+| 0.5 (1 + (2w - 1)^3) (Q15): NME's Centered way back, and its shape's inverse. Keeps all but d0.
+f_cube:
+        movem.l %d1-%d2,-(%sp)
+        add.l   %d0,%d0
+        subi.l  #32768,%d0
+        smi     %d2
+        bpl.s   1f
+        neg.l   %d0
+1:      move.l  %d0,%d1
+        mulu.w  %d0,%d0
+        bsr     q15
+        mulu.w  %d1,%d0
+        bsr     q15
+        tst.b   %d2
+        beq.s   2f
+        neg.l   %d0
+2:      addi.l  #32768,%d0
+        asr.l   #1,%d0
+        movem.l (%sp)+,%d1-%d2
+        rts
+
+| The next random number, in d0 (xorshift32). Keeps all but d0.
+rnd:
+        movem.l %d1-%d2/%a0,-(%sp)
+        lea     state(%pc),%a0
+        move.l  RNG(%a0),%d0
+        move.l  %d0,%d1
+        moveq   #13,%d2
+        lsl.l   %d2,%d1
+        eor.l   %d1,%d0
+        move.l  %d0,%d1
+        moveq   #17,%d2
+        lsr.l   %d2,%d1
+        eor.l   %d1,%d0
+        move.l  %d0,%d1
+        lsl.l   #5,%d1
+        eor.l   %d1,%d0
+        move.l  %d0,RNG(%a0)
+        movem.l (%sp)+,%d1-%d2/%a0
+        rts
+
 | d0 into slot d6, section d5, module d4, parameter d3, as the panel does: into the record (for
-| the editor too) and to the DSP. Keeps d2-d7, a1-a3, a5, a6.
+| the editor too) and to the DSP. Keeps d2-d7, a1-a6.
 setparam:
-        movem.l %d2-%d7/%a1-%a3/%a5-%a6,-(%sp)
+        movem.l %d2-%d7/%a1-%a6,-(%sp)
         andi.w  #0xFF,%d0
         move.w  %d0,%d2
         move.w  %d2,-(%sp)              | store(0, slot, section, module, param, value)
@@ -289,23 +577,36 @@ setparam:
         move.w  %d6,-(%sp)
         jsr     APPLY_P
         lea     10(%sp),%sp
-        movem.l (%sp)+,%d2-%d7/%a1-%a3/%a5-%a6
+        movem.l (%sp)+,%d2-%d7/%a1-%a6
         rts
 
 | a0: a 16-character text whose '#' becomes the variation's letter (d7), on the second line.
 showvar:
+        bsr.s   copyline
+        bra.s   show
+
+| a0's text into the state's LINE, the '#' made d7's letter and spaces after it up to 16
+| characters: a0 the line.
+copyline:
         lea     state(%pc),%a4
         lea     LINE(%a4),%a1
         moveq   #15,%d1
 1:      move.b  (%a0)+,%d0
+        beq.s   3f
         cmpi.b  #'#',%d0
         bne.s   2f
         moveq   #'A',%d0
         add.b   %d7,%d0
 2:      move.b  %d0,(%a1)+
         dbra    %d1,1b
-        clr.b   (%a1)
+        bra.s   4f
+3:      subq.l  #1,%a0                  | the end: spaces from here
+        moveq   #' ',%d0
+        bra.s   2b
+4:      clr.b   (%a1)
         lea     LINE(%a4),%a0
+        rts
+
 show:
         move.w  #1,-(%sp)               | the second line
         move.l  %a0,-(%sp)
@@ -313,16 +614,23 @@ show:
         addq.l  #6,%sp
         rts
 
-texts:                                  | 16 characters, a NUL and a pad: 18 bytes each
-        .ascii  "Random          \0\0"   | Shift + Up
-        .ascii  "Store var: A-D  \0\0"   | Shift + Left
-        .ascii  "Undo            \0\0"   | Shift + Down
-        .ascii  "Recall var: A-D \0\0"   | Shift + Right
-t_stored:   .ascii "Var # stored    "
-t_recalled: .ascii "Var # recalled  "
-t_empty:    .ascii "Var # is empty  "
-t_other:    .ascii "Var #: other pch"
-t_big:      .ascii "Var #: too big  "
+| Shown as they are (16 characters, the line's whole width)
+t_store:    .asciz "Store var: A-D  "   | Shift + Left
+t_recall:   .asciz "Recall var: A-D "   | Shift + Right
+| through showvar
+t_stored:   .asciz "Var # stored"
+t_recalled: .asciz "Var # recalled"
+t_empty:    .asciz "Var # is empty"
+t_other:    .asciz "Var #: other pch"
+t_big:      .asciz "Var #: too big"
+t_random:   .asciz "Random"
+t_rbig:     .asciz "Random: too big"
+t_undone:   .asciz "Undone"
+t_uother:   .asciz "Undo: other pch"
+t_noundo:   .asciz "Nothing to undo"
         .balign 2
 state:  .byte   0, 0                    | PENDING, pad
         .space  18                      | LINE
+        .long   0x2545F491              | RNG
+| How the random moves each type's parameters (make_curves.py).
+curves: .incbin "curves.bin"
