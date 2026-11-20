@@ -5,6 +5,7 @@
     tools/patch_rom.py flipflop,mux8 <rom> Roms/rom-mine.bin     # just these modules
     tools/patch_rom.py all <Micro updater .exe, or its extracted image> Roms/os-micro.bin   # the Micro Modular's OS
     tools/patch_rom.py all <rack 3.03b updater .exe, or its extracted image> Roms/os-303b-all.bin   # on Clavia's 3.03b
+    tools/patch_rom.py all+panel <rom or 3.03b> out.bin     # and the panel functions (system/panel)
     tools/patch_rom.py --list
 
 Each module is a folder in modules/ (its module.json, its build.py, its DSP code and its tests);
@@ -28,6 +29,7 @@ from g1rom import Build, Param, audio_type, ram_to_rom  # noqa: E402,F401
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MODULES = os.path.join(ROOT, "modules")
+SYSTEM = os.path.join(ROOT, "system")
 
 
 class Module:
@@ -93,6 +95,14 @@ def _all():
 
 
 _all()
+
+
+def system_part(folder):
+    """A part of system/ (not a module type: system/panel, the panel functions), as a callable given the Build."""
+    spec = importlib.util.spec_from_file_location(f"g1sys_{folder}", os.path.join(SYSTEM, folder, "build.py"))
+    code = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(code)
+    return code.build
 
 
 class BuildError(Exception):
@@ -188,6 +198,8 @@ def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     name, src, dst = sys.argv[1:]
+    panel = name == "panel" or name.endswith("+panel")   # the panel functions (system/panel), on top
+    name = "" if name == "panel" else name.removesuffix("+panel")
     brought = open(src, "rb").read()
     try:
         target = identify(brought)[0]
@@ -197,13 +209,18 @@ def main():
         sys.exit("--micro, but what was brought is the rack's ROM")
     G.set_target(target)                  # "all" is every module that is on this target
     _all()
-    if name not in EXPERIMENTS:
+    if panel and target == "micro":
+        sys.exit("the panel functions are not on the Micro yet")
+    if not name:
+        EXPERIMENTS[name] = ("", [], [])
+    elif name not in EXPERIMENTS:
         mods = {m.folder: m for m in modules()}
         if any(n not in mods for n in name.split(",")):
             sys.exit(f"no experiment or module '{name}' (--list)")
         EXPERIMENTS[name] = (name, [mods[n].add for n in name.split(",")], [])
     try:
-        rom = patch(brought, *EXPERIMENTS[name][1:])
+        types, in_place = EXPERIMENTS[name][1:]
+        rom = patch(brought, list(types) + ([system_part("panel")] if panel else []), in_place)
     except BuildError as e:
         sys.exit(str(e))
     if target != "rack":
@@ -214,7 +231,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     open(dst + ".tmp", "wb").write(rom)
     os.replace(dst + ".tmp", dst)   # never a half-written ROM for an emulator starting meanwhile
-    print(f"{name}: written {dst}")
+    print(f"{'+'.join(n for n in (name, 'panel' if panel else '') if n)}: written {dst}")
 
 
 if __name__ == "__main__":

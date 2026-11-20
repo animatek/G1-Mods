@@ -103,10 +103,13 @@ MICRO_ADDR = {
 # same code there; so are the type table ($1C3B20, 31 of 31 uses), the slots ($1AB9A8, 94 of 94) and the MIDI
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
-RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE}
+RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE,
+                                   0x100EE0, 0x10219E}   # the panel functions' hook (system/panel)
 # The OS addresses inside the assembled routines (noteout_poll.m68k, ctrlsend_poll.m68k): OS_FIRST, READ_X,
 # the MIDI OUT queue, and the slots' module pointers (SLOTS + COMMON, one immediate).
-RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A)
+RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A,
+                           # system/panel's: the button handler, Shift, the mode, the Play screen, the display's print
+                           0x10219E, 0x1C39D4, 0x1C3A04, 0x15EC9C, 0x1048CC)
 
 
 def osa(addr):

@@ -1134,3 +1134,28 @@ module, Right): an 8Steps alone in a patch walks all twelve and wraps. The panel
 the raw number plus one (Step 1 at 0 reads `1`, Level at 100 reads `101`): Clavia's types format
 theirs; ours do not yet.
 
+
+## The panel's buttons, from the OS's side (2026-11-20)
+
+For the panel functions (ROADMAP.md). Read on the 3.03b image (disassembled whole with the
+digitakt-cross image's objdump) and tried in G1-Emu; the addresses here are the factory OS's, the
+3.03b's are `$20` higher.
+
+- **The button scan** (`$1040CE`) posts each change as a 6-byte event (code, 0 pressed / 1 let go,
+  0) with `$100046` into a queue of 100 at `$15DFE0`. The **main loop** takes one an iteration
+  (`$1001E8`) and sends it by its class: **`$400`, the buttons, to `$10219E`** (the call at
+  `$100EE0`), `$100`, `$200`, `$800` (MIDI), `$A00`-`$C00` to their own.
+- **The codes as the OS numbers them** (G1_WATCH_PC on `$1021BE` in the 3.03b, with `G1_PRESS`):
+  **Shift (2.7) is `$405`**, the navigator **up 1.4 `$40E`, left 1.5 `$40F`, down 1.6 `$410`, right
+  1.7 `$411`**. The scan's first row is the panel's row 2, so the codes are not
+  `../G1-Emu/NOTES.md`'s table (which numbers the rows as the factory test does).
+- `$10219E` first keeps each held key in a byte (Shift at **`$1C39D4`**, the navigator at
+  `$1C39D4`+8, +1, +9, +2), then acts on presses of `$400`-`$40D`; the navigator's presses do
+  nothing there: the mode's own routine reads those bytes.
+- **The mode** is **`$1C3A04`**: 0 Play (the patch, Load? and Store?), 1 Edit, 2 System; its
+  routine is the pointer at `$1C3AE8`. **In Play, `$15EC9C`** says which screen: 0 the patch, 1
+  Load?, 2 Store?, and 3 the patch with Shift held (the voices view).
+- **The display**: `$1048CC(string, line)` writes a NUL-ended string on line 0 or 1 of the
+  buffer at `$15EC4C` (16 bytes a line), which the OS sends to the LCD.
+- On the patch screen Shift + a navigator key does nothing in Clavia's OS (2026-11-20, all
+  four): free for the panel functions. Shift + Load?/Store? goes back to the patch screen first.

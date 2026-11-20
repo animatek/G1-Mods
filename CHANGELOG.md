@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-20
 
+- [System] Claude: **panel functions, phase 1**: on the patch screen, Shift + a navigator key is
+  ours (`system/panel/`, 146 bytes of 68k on the button handler's call; `tools/patch_rom.py
+  all+panel` or `panel`, not on the Micro yet). For now it only writes what it will do (Random,
+  Store var, Undo, Recall var) on the display's second line. Where the OS takes the buttons, the
+  mode and the Play screen are in NOTES.md. Checked in G1-Emu on the 3.03b
+  (`system/panel/check_panel.py`, now in `tests/run_all.py`): the four texts; without Shift, in
+  Edit (Shift + Right steps the module) and Shift + a slot the display is as Clavia's OS's; the
+  whole battery passes. Not on a real G1.
+
 - [Docs] Claude: **plan for panel functions in the OS** (Javier's idea): on the patch screen, Shift +
   Up a random (a mutation by NME's Mutator rules, without Mixer, In/Out and Morph), Shift + Down its
   undo, Shift + Left/Right then A-D store and recall four variations of the slot's values. In
