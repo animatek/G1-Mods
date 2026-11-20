@@ -2,6 +2,42 @@
 
 What is wanted and not done, and what is done but not finished.
 
+## Panel functions: variations, random and undo (plan, 2026-11-20)
+
+Javier's idea: change the OS's system, not only its modules. On the **patch screen** (Play), with
+the navigator keys:
+
+| Keys | Does |
+| --- | --- |
+| Shift + Up | Random (a mutation) of the active slot |
+| Shift + Down | Undo: back to the snapshot taken just before the last random |
+| Shift + Left, then A-D | Store the active slot's values as variation 1-4 |
+| Shift + Right, then A-D | Recall variation 1-4 |
+
+- **Only on the patch screen.** In Edit mode Shift + a navigator key already steps through the
+  modules (`../G1-Emu/NOTES.md`, "The panel"); Shift + a slot sets its voices, so the slot after
+  Shift + Left/Right is read as a variation only in that mode, and the display says so.
+- **A variation is the parameter values and the morph, not the patch's structure** (as the G2's
+  eight variations). Kept in the RAM the OS never touches (`$1C57F0`-`$1EFECF`, NOTES.md); lost at
+  power-off at first. In the flash, next to the banks, only if the rest is worth it.
+- **The random is a mutation, NME's Mutator's rules** (`../Nomad2026/source/model/
+  MutationCategories.cpp`, `getMutationCurve`): each value moves a share around where it is, in
+  its curve's shape, and the Fixed parameters (modes, switches, KBT, ranges, in/out...) never
+  move. On top of those, **whole categories stay out: Mixer, In/Out and Morph**, so no levels or
+  outputs jump. The OS does not know names, so a tool builds from NME's `modules.xml` a table of one
+  byte a parameter a type (leave alone, or its curve) that goes into the ROM: the rules live in one
+  place and the synth and NME mutate alike. To try in the emulator: filter resonance and fast LFO
+  rates, maybe out or with a smaller share.
+- **NME must hear of every change**, as when a knob is turned on the panel; otherwise the editor
+  goes out of step. That path is not found yet.
+
+Phases, every one in G1-Emu first:
+
+1. Hook Shift + the navigator keys on the patch screen and only write a text on the display.
+2. Store and recall variations (values and morph), with NME in step.
+3. Random and its one-level undo.
+4. The flash, if it is worth it.
+
 ## Euclid: a Euclidean rhythm module (idea, 2026-11-06)
 
 Javier's idea: the G1 has no Euclidean module, and neither do we. A clocked trigger generator:

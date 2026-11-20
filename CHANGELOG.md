@@ -3,6 +3,13 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-11-20
+
+- [Docs] Claude: **plan for panel functions in the OS** (Javier's idea): on the patch screen, Shift +
+  Up a random (a mutation by NME's Mutator rules, without Mixer, In/Out and Morph), Shift + Down its
+  undo, Shift + Left/Right then A-D store and recall four variations of the slot's values. In
+  `ROADMAP.md` with its four phases. Nothing built yet.
+
 ## 2026-11-14
 
 - [Tools] Claude: **every parameter of our modules can be edited from a G1's own panel** (#6,
