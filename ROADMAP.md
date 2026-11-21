@@ -5,14 +5,15 @@ What is wanted and not done, and what is done but not finished.
 ## Panel functions: variations, random and undo (phase 3 done, 2026-11-20)
 
 Javier's idea: change the OS's system, not only its modules. On the **patch screen** (Play), with
-the navigator keys:
+Assign and the navigator keys (on Shift until 2026-11-21: on the real G1 Shift + A-D, which sets
+a slot on or off, was too near; Assign does nothing outside Edit mode):
 
 | Keys | Does |
 | --- | --- |
-| Shift + Up | Random (a mutation) of the active slot |
-| Shift + Down | Undo: back to the snapshot taken just before the last random |
-| Shift + Left, then A-D | Store the active slot's values as variation 1-4 |
-| Shift + Right, then A-D | Recall variation 1-4 |
+| Shift + Assign, or Assign + Up | Random (a mutation) of the active slot |
+| Assign + Down | Undo: back to the snapshot taken just before the last random |
+| Assign + Left, then A-D | Store the active slot's values as variation 1-4 |
+| Assign + Right, then A-D | Recall variation 1-4 |
 
 - **Only on the patch screen.** In Edit mode Shift + a navigator key already steps through the
   modules (`../G1-Emu/NOTES.md`, "The panel"); Shift + a slot sets its voices, so the slot after
@@ -58,6 +59,12 @@ Phases, every one in G1-Emu first:
 4. Kept across power-offs. **In G1-Emu, done**: the plugin saves the variations and undos in the
    project and writes them back into RAM when it is opened again (G1-Emu ebc2d40; confirmed by
    Javier in Bitwig, 2026-11-21). On a real G1, the flash next to the banks, if it is worth it.
+5. **On the real G1** (2026-11-21, Javier): the variations, random and undo work and are lost at
+   power-off, as expected. Changed after it: Assign instead of Shift, and a bolder random (one
+   parameter in two, by up to 60 % of its range: NME's default was too discreet). Still to see:
+   **once the G1 hung at power-on** after playing with it, and booted normally after a couple of
+   restarts; not reproduced in G1-Emu, not even with the RAM full of noise at power-on
+   (`G1_RAMNOISE`), with this OS, the 14/11 one or Clavia's.
 
 ## Euclid: a Euclidean rhythm module (idea, 2026-11-06)
 

@@ -1,9 +1,10 @@
-| Panel functions (ROADMAP.md, "Panel functions"): Shift + a navigator key on the patch screen is
-| ours. The main loop hands every button event to the OS's handler ($10219E) with the event on the
+| Panel functions (ROADMAP.md, "Panel functions"): Assign + a navigator key on the patch screen is
+| ours, and so is Shift + Assign. Assign was Shift until 2026-11-21: Shift + A-D sets a slot on or
+| off, too near (Javier, on the real G1); Assign does nothing outside Edit mode. The main loop hands every button event to the OS's handler ($10219E) with the event on the
 | stack: 4(sp) the key's code, 6(sp) 0 = pressed. This routine takes that call first.
 |
-| Phase 2: variations. Shift + Left, then A-D, stores the active slot's parameter values and its
-| four morph values as variation 1-4; Shift + Right, then A-D, recalls one. A recall goes through
+| Phase 2: variations. Assign + Left, then A-D, stores the active slot's parameter values and its
+| four morph values as variation 1-4; Assign + Right, then A-D, recalls one. A recall goes through
 | the OS's own two routines, as a change from the panel does: STORE_P (the value into the module's
 | record, marked for the editor, which the OS then tells it about) and APPLY_P (the value to the
 | DSP, morph included). Only what differs is sent.
@@ -11,11 +12,12 @@
 | A variation keeps the patch's shape (every module's section, index, type and parameter count),
 | and a recall checks it against the slot's patch first: a variation of another patch is refused.
 |
-| Phase 3: Shift + Up is a random, a mutation as NME's Patch Mutator makes one (its default: each
-| parameter that may move does so one time in five, by up to 40 % of its range, drawn evenly in
-| the shape of its curve). Which parameters move and in what shape is curves.bin (make_curves.py,
+| Phase 3: Shift + Assign (or Assign + Up) is a random, a mutation as NME's Patch Mutator makes one
+| (each parameter that may move does so one time in two, by up to 60 % of its range, drawn evenly
+| in the shape of its curve: bolder than NME's default, one in five by 40 %, which Javier found
+| too discreet on the real G1). Which parameters move and in what shape is curves.bin (make_curves.py,
 | from NME's modules.xml): no mixer, In/Out, morph or MIDI module ever does. Before it, the slot
-| is stored as a fifth variation, the undo: Shift + Down recalls it.
+| is stored as a fifth variation, the undo: Assign + Down recalls it.
 |
 | Every OS address below is the factory OS's (rack 3.03); tools/g1rom.py moves them $20 up for the
 | 3.03b (RACK303B_CODE_CONSTANTS). NOTES.md, "The panel's buttons" and "Parameters, from the
@@ -43,27 +45,39 @@
         .set V_MORPH,   6            | the morph values, 4 bytes
         .set V_DATA,    10           | entries: section, index, type, count, values...
 
+        .set K_ASSIGN,  0x404        | its own flag kept here: the OS keeps none outside Edit
         .set K_SHIFT,   0x405
         .set K_A,       0x406        | A-D are $406-$409
         .set K_UP,      0x40E        | up, left, down, right: $40E-$411
 
         .set PENDING,   0            | state: 1 = a slot key stores, 2 = it recalls
+        .set ASSIGN,    1            | state: Assign held
         .set LINE,      2            | state: a display line being written, 17 bytes
         .set RNG,       20           | state: the random generator (xorshift32, long)
         .set UNDO,      4            | the undo is the slot's fifth variation
-        .set P_MOVE,    13107        | of 65536: one in five parameters moves
-        .set REACH,     13107        | of 32768: by up to 40 % of its range
+        .set P_MOVE,    32768        | of 65536: one in two parameters moves
+        .set REACH,     19661        | of 32768: by up to 60 % of its range
 
         .text
 panel:
         move.w  4(%sp),%d0
-        tst.w   6(%sp)
-        bne     os                      | a release
         lea     state(%pc),%a0
+        cmpi.w  #K_ASSIGN,%d0
+        bne.s   1f
+        tst.w   6(%sp)
+        seq     ASSIGN(%a0)             | held while pressed; the OS has it too, but for Shift + Assign
+        sne     %d1                     | d1: a release
+        tst.b   SHIFT
+        beq     os
+        bsr     onscreen
+        bne     os
+        tst.b   %d1
+        beq     shuffle                 | Shift + Assign: a random, ours alone (the OS would redraw the line)
+        rts                             | and its release
+1:      tst.w   6(%sp)
+        bne     os                      | a release
         move.b  PENDING(%a0),%d1
         beq.s   keys
-        cmpi.w  #K_SHIFT,%d0
-        beq     os                      | Shift again: still waiting for the slot key
         clr.b   PENDING(%a0)
         subi.w  #K_A,%d0
         cmpi.w  #3,%d0
@@ -94,7 +108,7 @@ done:   bsr     showvar
 keys:   subi.w  #K_UP,%d0
         cmpi.w  #3,%d0
         bhi     os                      | not a navigator key (unsigned: below $40E too)
-        tst.b   SHIFT
+        tst.b   ASSIGN(%a0)
         beq     os
         bsr     onscreen
         bne     os
@@ -104,7 +118,11 @@ keys:   subi.w  #K_UP,%d0
         moveq   #UNDO,%d7
         tst.w   %d0
         bne.s   undo
-| Shift + Up: the slot stored as the undo, then a random over it.
+        bra.s   random
+| Shift + Assign (or Assign + Up): the slot stored as the undo, then a random over it.
+shuffle:
+        movem.l %d2-%d7/%a2-%a6,-(%sp)
+        moveq   #UNDO,%d7
 random:
         bsr     store
         lea     t_rbig(%pc),%a0
@@ -113,7 +131,7 @@ random:
         bsr     walk
         lea     t_random(%pc),%a0
         bra     done
-| Shift + Down: the undo recalled.
+| Assign + Down: the undo recalled.
 undo:
         bsr     recall
         lea     t_undone(%pc),%a0
@@ -615,8 +633,8 @@ show:
         rts
 
 | Shown as they are (16 characters, the line's whole width)
-t_store:    .asciz "Store var: A-D  "   | Shift + Left
-t_recall:   .asciz "Recall var: A-D "   | Shift + Right
+t_store:    .asciz "Store var: A-D  "   | Assign + Left
+t_recall:   .asciz "Recall var: A-D "   | Assign + Right
 | through showvar
 t_stored:   .asciz "Var # stored"
 t_recalled: .asciz "Var # recalled"
@@ -629,7 +647,7 @@ t_undone:   .asciz "Undone"
 t_uother:   .asciz "Undo: other pch"
 t_noundo:   .asciz "Nothing to undo"
         .balign 2
-state:  .byte   0, 0                    | PENDING, pad
+state:  .byte   0, 0                    | PENDING, ASSIGN
         .space  18                      | LINE
         .long   0x2545F491              | RNG
 | How the random moves each type's parameters (make_curves.py).

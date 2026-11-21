@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [System] Claude: **panel functions on Assign, and a bolder random** (Javier, after trying them
+  on his real G1). Assign + Left/Right then A-D stores or recalls a variation, Assign + Down is the
+  undo, Shift + Assign (or Assign + Up) the random; Shift + the navigator is the OS's again. The
+  random moves one parameter in two by up to 60 % of its range (was one in five by 40 %, NME's
+  default). With Shift held the display keeps the OS's voices line, so Shift + Assign shows no
+  "Random". 7795 bytes packed of 8054. Checked: `check_panel.py` with the new gestures (Shift +
+  B, Up and Left as in Clavia's), `tests/run_all.py` ALL OK.
+
 - [Docs] Claude: ROADMAP, panel functions phase 4: in G1-Emu the variations and undos now survive
   closing the project (the plugin keeps them in its state, G1-Emu ebc2d40). Checked by Javier in
   Bitwig: stored, project closed and reopened, recalled.

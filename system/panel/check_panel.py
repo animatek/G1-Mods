@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The panel functions in G1-Emu. Phase 1: on the patch screen, Shift + each navigator key writes
-its text on the display's second line; without Shift, in Edit mode and Shift + a slot, the OS does
-what Clavia's does. Phase 2: a variation stored, a pitch changed with the dial, the variation
+"""The panel functions in G1-Emu. Phase 1: on the patch screen, Assign + each navigator key writes
+its text on the display's second line, and Shift + Assign is the random; without Assign, in Edit
+mode, Shift + a navigator key and Shift + a slot, the OS does what Clavia's does. Phase 2: a variation stored, a pitch changed with the dial, the variation
 recalled: the note is back at its pitch and the editor is told; the morph values come back too; an
 empty variation and one of another patch (a module added since) are refused. Phase 3: six randoms
 move the oscillator's pitch (the generator starts the same at every power-on, so it is always the
@@ -24,12 +24,14 @@ ROM = os.path.join(EMU, "Roms", "NORD-MODULAR-RACK-VER-3.03.BIN")
 CLAVIA = os.path.join(ROOT, "Roms", "clavia-original", "clavia-3.03b-os.bin")
 PATCH = os.path.join(ROOT, "modules", "random", "random.pch")
 OSC = os.path.join(EMU, "SimpleOSC.pch")       # one OscA into the output: middle C at 262 Hz
-STORE_A = "h2.7,1.5,u2.7,0.2"                   # Shift + Left, then A
-RECALL_A = "h2.7,1.7,u2.7,0.2"
+STORE_A = "h2.6,1.5,u2.6,0.2"                   # Assign + Left, then A
+RECALL_A = "h2.6,1.7,u2.6,0.2"
 PITCH_UP = "1.2,1.6,d12,1.3"                    # Edit, the OscA's first parameter, 12 detents, Play
-RANDOM, UNDO = "h2.7,1.4,u2.7", "h2.7,1.6,u2.7"
+# Shift + Assign; Assign + Down. Shift + Assign shows no "Random": with Shift held the OS has its
+# voices line up and draws it again as the parameters change; the pitch says the random happened.
+RANDOM, UNDO = "h2.7,2.6,u2.7", "h2.6,1.6,u2.6"
 
-# (what is pressed, Shift held through it): the display's second line while it is pressed
+# (what is pressed, what is held through it): the display's second line while it is pressed
 CASES = [
     ("1.4", True, "Random          "),
     ("1.5", True, "Store var: A-D  "),
@@ -37,13 +39,13 @@ CASES = [
     ("1.7", True, "Recall var: A-D "),
 ]
 # the same in our OS as in Clavia's: the whole report (display before, pressed, after)
-SAME = [("1.7", False), ("1.2,1.6,h2.7,1.7", False), ("0.3", True)]
+SAME = [("1.7", False), ("1.2,1.6,h2.6,1.7", False), ("0.3", "2.7"), ("1.5", "2.7"), ("1.4", "2.7")]
 
 
 def press(os_image, keys, shift):
     env = dict(os.environ, G1_OS=os_image, G1_PRESS=keys)
     if shift:
-        env["G1_HOLD"] = "2.7"
+        env["G1_HOLD"] = "2.6" if shift is True else shift   # True: Assign
     out = subprocess.run([BIN, ROM, PATCH, "--note", "-1", "--seconds", "0.1"], env=env,
                          capture_output=True, text=True, timeout=300).stdout
     line = next(l for l in out.splitlines() if l.startswith("PRESS"))
@@ -84,7 +86,7 @@ def main():
             got = press(ours, keys, shift).split(" -> ")[1]
             good = got.endswith("|" + want + "]")
             ok &= good
-            print(f"{'ok ' if good else 'BAD'} Shift + {keys}: {got}")
+            print(f"{'ok ' if good else 'BAD'} {'Assign' if shift is True else 'Shift'} + {keys}: {got}")
         for keys, shift in SAME:
             a, b = press(ours, keys, shift), press(CLAVIA, keys, shift)
             ok &= a == b
@@ -99,7 +101,7 @@ def main():
         good = "Var A recalled" in shown and sent[-2:] == [bytes([2, 1, 0, 10]), bytes([2, 1, 0, 0])]
         ok &= good
         print(f"{'ok ' if good else 'BAD'} morph: {shown}, to the editor {[m.hex(' ') for m in sent]}")
-        shown, _ = to_editor(ours, "h2.7,1.7,u2.7,0.3", tmp)
+        shown, _ = to_editor(ours, "h2.6,1.7,u2.6,0.3", tmp)
         good = "Var B is em" in shown
         ok &= good
         print(f"{'ok ' if good else 'BAD'} empty: {shown}")
