@@ -12,7 +12,9 @@
 | A variation keeps the patch's shape (every module's section, index, type and parameter count),
 | and a recall checks it against the slot's patch first: a variation of another patch is refused.
 |
-| Phase 3: Shift + Assign (or Assign + Up) is a random, a mutation as NME's Patch Mutator makes one
+| Phase 3: Shift + Assign (or Assign + Up) is a random, shown as "Random 12" (how many so far; with
+| Shift held, once it is let go), and never the same twice: the timer is stirred into the generator
+| at each. It is a mutation as NME's Patch Mutator makes one
 | (each parameter that may move does so one time in two, by up to 60 % of its range, drawn evenly
 | in the shape of its curve: bolder than NME's default, one in five by 40 %, which Javier found
 | too discreet on the real G1). Which parameters move and in what shape is curves.bin (make_curves.py,
@@ -54,6 +56,9 @@
         .set ASSIGN,    1            | state: Assign held
         .set LINE,      2            | state: a display line being written, 17 bytes
         .set RNG,       20           | state: the random generator (xorshift32, long)
+        .set COUNT,     24           | state: randoms so far (word), shown as "Random 12"
+        .set LATE,      26           | state: LINE to be shown again when Shift is let go
+        .set TCNT,      0xFFF90A     | the timer's free-running count: stirred into RNG at each random
         .set UNDO,      4            | the undo is the slot's fifth variation
         .set P_MOVE,    32768        | of 65536: one in two parameters moves
         .set REACH,     19661        | of 32768: by up to 60 % of its range
@@ -75,8 +80,19 @@ panel:
         beq     shuffle                 | Shift + Assign: a random, ours alone (the OS would redraw the line)
         rts                             | and its release
 1:      tst.w   6(%sp)
-        bne     os                      | a release
-        move.b  PENDING(%a0),%d1
+        beq.s   2f
+        cmpi.w  #K_SHIFT,%d0            | a release: Shift's, after a Shift + Assign?
+        bne     os
+        tst.b   LATE(%a0)
+        beq     os
+        clr.b   LATE(%a0)
+        move.l  4(%sp),-(%sp)
+        jsr     OS_KEYS                 | the OS draws its patch line back...
+        addq.l  #4,%sp
+        lea     state(%pc),%a0
+        lea     LINE(%a0),%a0
+        bra     show                    | ...and ours goes over it
+2:      move.b  PENDING(%a0),%d1
         beq.s   keys
         clr.b   PENDING(%a0)
         subi.w  #K_A,%d0
@@ -113,7 +129,7 @@ keys:   subi.w  #K_UP,%d0
         bsr     onscreen
         bne     os
         btst    #0,%d0
-        bne.s   lr                      | left or right
+        bne     lr                      | left or right
         movem.l %d2-%d7/%a2-%a6,-(%sp)
         moveq   #UNDO,%d7
         tst.w   %d0
@@ -121,16 +137,43 @@ keys:   subi.w  #K_UP,%d0
         bra.s   random
 | Shift + Assign (or Assign + Up): the slot stored as the undo, then a random over it.
 shuffle:
+        st      LATE(%a0)               | Shift held: the OS keeps its voices line up until let go
         movem.l %d2-%d7/%a2-%a6,-(%sp)
         moveq   #UNDO,%d7
 random:
-        bsr     store
+        lea     state(%pc),%a0          | the timer stirred in: another random at every power-on
+        move.w  TCNT,%d0
+        eor.w   %d0,RNG+2(%a0)
+        tst.l   RNG(%a0)
+        bne.s   1f
+        move.l  #0x2545F491,RNG(%a0)
+1:      bsr     store
         lea     t_rbig(%pc),%a0
         bne     done                    | no undo, no random
         lea     rand1(%pc),%a6
         bsr     walk
         lea     t_random(%pc),%a0
-        bra     done
+        bsr     copyline                | "Random" and its number
+        addq.w  #1,COUNT(%a4)
+        move.w  COUNT(%a4),%d0
+        lea     7(%a0),%a1
+        moveq   #0,%d1
+2:      andi.l  #0xFFFF,%d0             | the digits, last first, onto the stack
+        divu.w  #10,%d0
+        swap    %d0
+        addi.w  #'0',%d0
+        move.w  %d0,-(%sp)
+        addq.w  #1,%d1
+        clr.w   %d0
+        swap    %d0
+        bne.s   2b
+3:      move.w  (%sp)+,%d0
+        move.b  %d0,(%a1)+
+        subq.w  #1,%d1
+        bne.s   3b
+        bsr     show
+        movem.l (%sp)+,%d2-%d7/%a2-%a6
+        rts
 | Assign + Down: the undo recalled.
 undo:
         bsr     recall
@@ -650,5 +693,7 @@ t_noundo:   .asciz "Nothing to undo"
 state:  .byte   0, 0                    | PENDING, ASSIGN
         .space  18                      | LINE
         .long   0x2545F491              | RNG
+        .word   0                       | COUNT
+        .byte   0, 0                    | LATE, pad
 | How the random moves each type's parameters (make_curves.py).
 curves: .incbin "curves.bin"

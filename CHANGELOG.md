@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [System] Claude: **the random says so, and differs every time** (Javier: one presses and does
+  not know whether it happened). The display shows "Random 12", how many randoms so far; with
+  Shift + Assign once Shift is let go (the OS's voices line is up while it is held: the panel lets
+  the OS take the release, then writes over it). The 68331's free-running timer (TCNT, `$FFF90A`)
+  is stirred into the generator at each random, so a press a moment earlier or later, or after
+  another power-on, gives another one; no seed to set (a random worth keeping goes into a
+  variation). 7929 bytes packed of 8054. Checked: `check_panel.py` ("Random 1" after Assign + Up,
+  and after Shift + Assign once Shift is let go), `tests/run_all.py` ALL OK.
+
 - [System] Claude: **panel functions on Assign, and a bolder random** (Javier, after trying them
   on his real G1). Assign + Left/Right then A-D stores or recalls a variation, Assign + Down is the
   undo, Shift + Assign (or Assign + Up) the random; Shift + the navigator is the OS's again. The

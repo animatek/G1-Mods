@@ -27,13 +27,13 @@ OSC = os.path.join(EMU, "SimpleOSC.pch")       # one OscA into the output: middl
 STORE_A = "h2.6,1.5,u2.6,0.2"                   # Assign + Left, then A
 RECALL_A = "h2.6,1.7,u2.6,0.2"
 PITCH_UP = "1.2,1.6,d12,1.3"                    # Edit, the OscA's first parameter, 12 detents, Play
-# Shift + Assign; Assign + Down. Shift + Assign shows no "Random": with Shift held the OS has its
-# voices line up and draws it again as the parameters change; the pitch says the random happened.
+# Shift + Assign; Assign + Down. While Shift is held the OS has its voices line up (and draws it
+# again as the parameters change): "Random 1" comes once Shift is let go (SHIFT_ASSIGN).
 RANDOM, UNDO = "h2.7,2.6,u2.7", "h2.6,1.6,u2.6"
 
 # (what is pressed, what is held through it): the display's second line while it is pressed
 CASES = [
-    ("1.4", True, "Random          "),
+    ("1.4", True, "Random 1        "),
     ("1.5", True, "Store var: A-D  "),
     ("1.6", True, "Nothin~ to undo "),        # no random yet ('~': the bench's g, p, y)
     ("1.7", True, "Recall var: A-D "),
@@ -87,6 +87,10 @@ def main():
             good = got.endswith("|" + want + "]")
             ok &= good
             print(f"{'ok ' if good else 'BAD'} {'Assign' if shift is True else 'Shift'} + {keys}: {got}")
+        got = press(ours, "2.6", "2.7").split(" -> ")[2]
+        good = got.endswith("|Random 1        ]")
+        ok &= good
+        print(f"{'ok ' if good else 'BAD'} Shift + Assign, Shift let go: {got}")
         for keys, shift in SAME:
             a, b = press(ours, keys, shift), press(CLAVIA, keys, shift)
             ok &= a == b

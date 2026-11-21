@@ -50,7 +50,7 @@ Phases, every one in G1-Emu first:
    made by `make_curves.py` from NME's `modules.xml` with getMutationCurve's rules, the mixers,
    In/Out, Morph and our MIDI modules left out, and in our other modules their switches and
    pattern set-up (`MODS_SETUP`). Differences from NME: the span is cut at the range's ends where
-   NME folds back, and the random generator starts the same at every power-on. To fit the
+   NME folds back. To fit the
    update's room the package packs some 3 % smaller (`tools/lz.py`, the cheapest parse) and the
    types are registered from a table (`g1rom.register_routine`). Checked in G1-Emu: a big patch
    gets some 25 changes, all in range, the undo brings each back, NME hears of them. Still to
@@ -61,7 +61,9 @@ Phases, every one in G1-Emu first:
    Javier in Bitwig, 2026-11-21). On a real G1, the flash next to the banks, if it is worth it.
 5. **On the real G1** (2026-11-21, Javier): the variations, random and undo work and are lost at
    power-off, as expected. Changed after it: Assign instead of Shift, and a bolder random (one
-   parameter in two, by up to 60 % of its range: NME's default was too discreet). Still to see:
+   parameter in two, by up to 60 % of its range: NME's default was too discreet); the display
+   says "Random 12" after each, and the timer is stirred into the generator, so no two power-ons
+   give the same randoms. Still to see:
    **once the G1 hung at power-on** after playing with it, and booted normally after a couple of
    restarts; not reproduced in G1-Emu, not even with the RAM full of noise at power-on
    (`G1_RAMNOISE`), with this OS, the 14/11 one or Clavia's.
