@@ -163,6 +163,16 @@ go:     move.w  %d2,-(%sp)
         beq.s   1f                      | at 0: the slot as it is now is the base
         bsr     recall                  | back to the base
         beq.s   2f
+        bsr     seedof                  | the base is gone, another patch since: its row starts
+        tst.b   LATE(%a1)               | again at 0, so Up is random 1 and Down the patch (a jump
+        bne.s   1f                      | keeps its number)
+        move.w  (%sp),%d0
+        addq.w  #1,%d0
+        cmp.w   %d3,%d0                 | down: d2 + 1 = d3
+        seq     %d0
+        addq.b  #1,%d0                  | down 0, up 1
+        ext.w   %d0
+        move.w  %d0,(%sp)
 1:      bsr     store                   | (also when the base is gone: another patch since)
         beq.s   2f
         addq.l  #2,%sp

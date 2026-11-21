@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [System] Claude: **the randoms start again at 0 on another patch** (Javier). When a step finds
+  the slot's base gone (another patch loaded since), Assign + Up goes to Random 1 and Assign +
+  Down to Random 0, the new patch itself, instead of going on from the old number; Shift + Assign
+  keeps its jump. A patch with the very same modules as the last one counts as the same patch
+  (the check is by structure). 24 bytes more: the package packs to 7,973 of 8,054. Checked:
+  `check_panel.py` (at random 3, a module added, then Up shows Random 1 and Down Random 0; PANEL
+  OK), `tests/run_all.py` ALL OK.
+
 - [System] Claude: **the randoms as a row of presets, no undo** (Javier's idea). Random N is the
   slot's base (the patch as it was before random 1, kept in the block the undo used) mutated with
   seed N: Assign + Up goes to N + 1, Assign + Down to N - 1, Random 0 is the base, and Shift +

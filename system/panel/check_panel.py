@@ -5,7 +5,7 @@ mode, Shift + a navigator key and Shift + a slot, the OS does what Clavia's does
 recalled: the note is back at its pitch and the editor is told; the morph values come back too; an
 empty variation and one of another patch (a module added since) are refused. Phase 3: the randoms
 as a row (Assign + Up and Down): the first that moves the oscillator's pitch, then one up and back
-down to it gives the same pitch, and down to 0 the patch's own; Shift + Assign jumps to one; curves.bin is what make_curves.py makes of
+down to it gives the same pitch, and down to 0 the patch's own; another patch starts again at 0; Shift + Assign jumps to one; curves.bin is what make_curves.py makes of
 NME's data now (when ../Nomad2026 is there). Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
 user's own: skipped if it is not there).
 
@@ -127,6 +127,14 @@ def main():
         ok &= good
         print(f"{'ok ' if good else 'BAD'} randoms: 1 and 2 differ from the patch; 1 is the same after 2 and "
               f"down, and after 0 and up; down to 0 is the patch")
+        for keys, want in (("1.4", "Random 1"), ("1.6", "Random 0")):   # another patch: its row from 0
+            out = run({"G1_OS": ours, "G1_PREPRESS": ",".join(["0.2", UP, UP, UP]), "G1_PRESS": keys,
+                       "G1_HOLD": "2.6"}, PATCH,
+                      "--note", "-1", "--seconds", "0.5", "--add-module-at", "0.1:51:20:5:0")
+            shown = next(l for l in out.splitlines() if l.startswith("PRESS")).split("  LEDs")[0].split(" -> ")[-1]
+            good = f"|{want} " in shown
+            ok &= good
+            print(f"{'ok ' if good else 'BAD'} at random 3, another patch, then Assign + {keys}: {shown}")
         up = hz(ours, ",".join(["0.2"] + [UP] * 3))
         good = abs(up - 262) > 3
         ok &= good

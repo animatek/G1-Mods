@@ -68,7 +68,8 @@ Phases, every one in G1-Emu first:
    seed N, so Assign + Up and Down walk them both ways, Random 0 is the patch itself and the undo
    is gone; the same number of the same patch is always the same random, power-off or not.
    Shift + Assign jumps to one by the timer's count. An edit made on a random is lost at the next
-   step (to keep one, a variation). Still to see:
+   step (to keep one, a variation). Another patch starts its row again at 0 (the check is by
+   structure: the very same modules count as the same patch). Still to see:
    **once the G1 hung at power-on** after playing with it, and booted normally after a couple of
    restarts; not reproduced in G1-Emu, not even with the RAM full of noise at power-on
    (`G1_RAMNOISE`), with this OS, the 14/11 one or Clavia's.
