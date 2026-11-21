@@ -1160,6 +1160,23 @@ digitakt-cross image's objdump) and tried in G1-Emu; the addresses here are the 
 - On the patch screen Shift + a navigator key does nothing in Clavia's OS (2026-11-20, all
   four): free for the panel functions. Shift + Load?/Store? goes back to the patch screen first.
 
+## The knobs and the master volume, as events (2026-11-21)
+
+Read for Shift + Master (ROADMAP.md, "Panel functions"). Factory OS addresses; the 3.03b's are
+`$20` higher. The main loop's dispatcher (`$100E8C` on) sends an event by its high byte: `$400` (a
+button) to `$10219E` with a `jsr` at `$100EE0`, which is the panel's hook, and **`$100` (a knob or
+the master volume) to `$102CC0` with a `jsr` at `$100EF4`**, the same way: the event is a word and a
+long on the stack. In `$102CC0`, the event's `+1` is the ADC's index and `+3` its value (0-127):
+
+- **Index `$12` is the master volume**: straight to `$11029E(value, 1)`, with no other test. Shift
+  held or not, the knob sets the volume.
+- **Any other knob is dropped while Shift is held** (`$1C39D4`), or with `$1C39D7` set or in mode
+  3: Shift + a knob does nothing in Clavia's OS.
+
+So a hook on the `jsr` at `$100EF4` can take Shift + Master (and Shift + any knob) without
+touching anything else. The volume is not analog: the OS sets the gain in the last DSP
+(G1-Emu's NOTES.md, "Master volume"), and the editor never hears of the knob.
+
 ## Parameters, from the panel (2026-11-20)
 
 For the variations (ROADMAP.md, "Panel functions", phase 2). Factory OS addresses; the 3.03b's

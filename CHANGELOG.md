@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [Notes] Claude: **the knob events** (NOTES.md, "The knobs and the master volume, as events"):
+  the dispatcher's `jsr` at `$100EF4` hands every knob to `$102CC0`; the master volume (index
+  `$12`) sets the volume whatever is held, and the other knobs are dropped while Shift is held.
+  Read in G1-Emu's disassembler, for Javier's idea of Shift + Master through the variations.
+
 - [System] Claude: **the randoms go from 1 to 999** (Javier: as the NM's presets, and short to
   note down). Shift + Assign jumps to the timer's count modulo 999, plus 1; Assign + Up goes from
   999 to 1. 8 bytes more: 7,981 of 8,054. Checked: `check_panel.py` (the jump shows a number of
