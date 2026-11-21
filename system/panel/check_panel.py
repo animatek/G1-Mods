@@ -87,7 +87,8 @@ def main():
             ok &= good
             print(f"{'ok ' if good else 'BAD'} {'Assign' if shift is True else 'Shift'} + {keys}: {got}")
         got = press(ours, "2.6", "2.7").split(" -> ")[2]
-        good = "|Random " in got and not got.endswith("|Random 0        ]")   # a jump: any number
+        n = got.split("|Random ")[-1].split()[0] if "|Random " in got else "0"
+        good = n.isdigit() and 1 <= int(n) <= 999                            # a jump: 1-999
         ok &= good
         print(f"{'ok ' if good else 'BAD'} Shift + Assign, Shift let go: {got}")
         for keys, shift in SAME:

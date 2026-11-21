@@ -138,22 +138,25 @@ keys:   subi.w  #K_UP,%d0
         move.w  %d3,%d2
         tst.w   %d0
         bne.s   1f
-        addq.w  #1,%d2                  | Assign + Up: the next
-        bne.s   go
+        addq.w  #1,%d2                  | Assign + Up: the next, 999 then 1 (the NM's presets)
+        cmpi.w  #1000,%d2
+        bcs.s   go
         moveq   #1,%d2
         bra.s   go
 1:      tst.w   %d2                     | Assign + Down: the one before, down to 0, the patch itself
         beq.s   go
         subq.w  #1,%d2
         bra.s   go
-| Shift + Assign: a jump to any random, the timer's count when pressed.
+| Shift + Assign: a jump to any random, 1-999 from the timer's count when pressed.
 shuffle:
         st      LATE(%a0)               | Shift held: the OS keeps its voices line up until let go
         movem.l %d2-%d7/%a2-%a6,-(%sp)
         bsr     seedof
+        moveq   #0,%d2
         move.w  TCNT,%d2
-        bne.s   go
-        moveq   #1,%d2
+        divu.w  #999,%d2
+        swap    %d2
+        addq.w  #1,%d2                  | 1-999
 | Random d2 of the slot (d3 the one it is at): its patch as it was before random 1 (the base, kept as
 | its fifth block) mutated with seed d2. Random 0 is the base itself. Each is always the same, so
 | going down is going back: no undo needed.

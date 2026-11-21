@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [System] Claude: **the randoms go from 1 to 999** (Javier: as the NM's presets, and short to
+  note down). Shift + Assign jumps to the timer's count modulo 999, plus 1; Assign + Up goes from
+  999 to 1. 8 bytes more: 7,981 of 8,054. Checked: `check_panel.py` (the jump shows a number of
+  1-999; PANEL OK), `tests/run_all.py` ALL OK.
+
 - [System] Claude: **the randoms start again at 0 on another patch** (Javier). When a step finds
   the slot's base gone (another patch loaded since), Assign + Up goes to Random 1 and Assign +
   Down to Random 0, the new patch itself, instead of going on from the old number; Shift + Assign

@@ -12,7 +12,7 @@ a slot on or off, was too near; Assign does nothing outside Edit mode):
 | --- | --- |
 | Assign + Up | The next random of the active slot (a mutation of the patch as it was) |
 | Assign + Down | The random before; Random 0 is the patch as it was |
-| Shift + Assign | A jump to any random (1-65535) |
+| Shift + Assign | A jump to any random (1-999) |
 | Assign + Left, then A-D | Store the active slot's values as variation 1-4 |
 | Assign + Right, then A-D | Recall variation 1-4 |
 
@@ -67,7 +67,8 @@ Phases, every one in G1-Emu first:
    is always the patch as it was before random 1 (the base, kept where the undo was) mutated with
    seed N, so Assign + Up and Down walk them both ways, Random 0 is the patch itself and the undo
    is gone; the same number of the same patch is always the same random, power-off or not.
-   Shift + Assign jumps to one by the timer's count. An edit made on a random is lost at the next
+   Shift + Assign jumps to one by the timer's count, 1-999 (Up goes from 999 to 1), as
+   the NM's presets. An edit made on a random is lost at the next
    step (to keep one, a variation). Another patch starts its row again at 0 (the check is by
    structure: the very same modules count as the same patch). Still to see:
    **once the G1 hung at power-on** after playing with it, and booted normally after a couple of
