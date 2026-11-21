@@ -3,6 +3,12 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-11-21
+
+- [Docs] Claude: ROADMAP, panel functions phase 4: in G1-Emu the variations and undos now survive
+  closing the project (the plugin keeps them in its state, G1-Emu ebc2d40). Checked by Javier in
+  Bitwig: stored, project closed and reopened, recalled.
+
 ## 2026-11-20
 
 - [System] Claude: **panel functions, phase 3: random and undo.** On the patch screen Shift + Up

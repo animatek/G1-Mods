@@ -55,7 +55,9 @@ Phases, every one in G1-Emu first:
    gets some 25 changes, all in range, the undo brings each back, NME hears of them. Still to
    see: on a real G1; how it sounds on real patches (resonance and fast LFO rates, maybe out or
    with a smaller share); a seed that differs at each power-on.
-4. The flash, if it is worth it.
+4. Kept across power-offs. **In G1-Emu, done**: the plugin saves the variations and undos in the
+   project and writes them back into RAM when it is opened again (G1-Emu ebc2d40; confirmed by
+   Javier in Bitwig, 2026-11-21). On a real G1, the flash next to the banks, if it is worth it.
 
 ## Euclid: a Euclidean rhythm module (idea, 2026-11-06)
 
