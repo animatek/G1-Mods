@@ -3,9 +3,9 @@
 its text on the display's second line, and Shift + Assign is the random; without Assign, in Edit
 mode, Shift + a navigator key and Shift + a slot, the OS does what Clavia's does. Phase 2: a variation stored, a pitch changed with the dial, the variation
 recalled: the note is back at its pitch and the editor is told; the morph values come back too; an
-empty variation and one of another patch (a module added since) are refused. Phase 3: six randoms
-move the oscillator's pitch (the generator starts the same at every power-on, so it is always the
-sixth), the undo after them brings back the fifth's; curves.bin is what make_curves.py makes of
+empty variation and one of another patch (a module added since) are refused. Phase 3: the randoms
+as a row (Assign + Up and Down): the first that moves the oscillator's pitch, then one up and back
+down to it gives the same pitch, and down to 0 the patch's own; Shift + Assign jumps to one; curves.bin is what make_curves.py makes of
 NME's data now (when ../Nomad2026 is there). Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
 user's own: skipped if it is not there).
 
@@ -27,15 +27,14 @@ OSC = os.path.join(EMU, "SimpleOSC.pch")       # one OscA into the output: middl
 STORE_A = "h2.6,1.5,u2.6,0.2"                   # Assign + Left, then A
 RECALL_A = "h2.6,1.7,u2.6,0.2"
 PITCH_UP = "1.2,1.6,d12,1.3"                    # Edit, the OscA's first parameter, 12 detents, Play
-# Shift + Assign; Assign + Down. While Shift is held the OS has its voices line up (and draws it
-# again as the parameters change): "Random 1" comes once Shift is let go (SHIFT_ASSIGN).
-RANDOM, UNDO = "h2.7,2.6,u2.7", "h2.6,1.6,u2.6"
+# Assign + Up, the next random; Assign + Down, the one before (0: the patch as it was).
+UP, DOWN = "h2.6,1.4,u2.6", "h2.6,1.6,u2.6"
 
 # (what is pressed, what is held through it): the display's second line while it is pressed
 CASES = [
     ("1.4", True, "Random 1        "),
     ("1.5", True, "Store var: A-D  "),
-    ("1.6", True, "Nothin~ to undo "),        # no random yet ('~': the bench's g, p, y)
+    ("1.6", True, "Random 0        "),        # no random yet: still the patch itself
     ("1.7", True, "Recall var: A-D "),
 ]
 # the same in our OS as in Clavia's: the whole report (display before, pressed, after)
@@ -88,7 +87,7 @@ def main():
             ok &= good
             print(f"{'ok ' if good else 'BAD'} {'Assign' if shift is True else 'Shift'} + {keys}: {got}")
         got = press(ours, "2.6", "2.7").split(" -> ")[2]
-        good = got.endswith("|Random 1        ]")
+        good = "|Random " in got and not got.endswith("|Random 0        ]")   # a jump: any number
         ok &= good
         print(f"{'ok ' if good else 'BAD'} Shift + Assign, Shift let go: {got}")
         for keys, shift in SAME:
@@ -115,13 +114,23 @@ def main():
         good = "Var A: other" in shown
         ok &= good
         print(f"{'ok ' if good else 'BAD'} another patch: {shown}")
-        # phase 3: random and undo
-        five, six = (hz(ours, ",".join(["0.2"] + [RANDOM] * n)) for n in (5, 6))
-        undone = hz(ours, ",".join(["0.2"] + [RANDOM] * 6 + [UNDO]))
-        good = abs(six - five) > 3 and abs(undone - five) < 2
+        # phase 3: the randoms as a row. Where they lead is compared as variation A stored there (its
+        # values, byte for byte): a pitch measured can differ when a random moved a modulation.
+        def values(*keys):
+            dump = os.path.join(tmp, "ram.bin")
+            run({"G1_OS": ours, "G1_PREPRESS": ",".join(["0.2", *keys, STORE_A]), "G1_RAMDUMP": dump},
+                PATCH, "--note", "-1", "--seconds", "0.1")
+            return open(dump, "rb").read()[0xD4000:0xD5000]
+        orig, one, two = values(), values(UP), values(UP, UP)
+        good = orig[:4] == b"G1MV" and len({orig, one, two}) == 3 \
+            and values(UP, UP, DOWN) == one and values(UP, DOWN, UP) == one and values(UP, UP, DOWN, DOWN) == orig
         ok &= good
-        print(f"{'ok ' if good else 'BAD'} random: {five:.1f} Hz after five, {six:.1f} Hz after six, "
-              f"{undone:.1f} Hz undone")
+        print(f"{'ok ' if good else 'BAD'} randoms: 1 and 2 differ from the patch; 1 is the same after 2 and "
+              f"down, and after 0 and up; down to 0 is the patch")
+        up = hz(ours, ",".join(["0.2"] + [UP] * 3))
+        good = abs(up - 262) > 3
+        ok &= good
+        print(f"{'ok ' if good else 'BAD'} random 3 moves the pitch: {up:.1f} Hz")
     nme = os.path.join(ROOT, "..", "Nomad2026", "data")
     if os.path.isdir(nme):
         sys.path.insert(0, HERE)

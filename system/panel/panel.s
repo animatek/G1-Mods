@@ -12,14 +12,17 @@
 | A variation keeps the patch's shape (every module's section, index, type and parameter count),
 | and a recall checks it against the slot's patch first: a variation of another patch is refused.
 |
-| Phase 3: Shift + Assign (or Assign + Up) is a random, shown as "Random 12" (how many so far; with
-| Shift held, once it is let go), and never the same twice: the timer is stirred into the generator
-| at each. It is a mutation as NME's Patch Mutator makes one
+| Phase 3: randoms as a row of presets (Javier, 2026-11-21). Assign + Up goes to the next random,
+| Assign + Down to the one before, down to Random 0, the patch as it was; Shift + Assign jumps to
+| any (the timer's count). Random N is always the base (the slot as it was before random 1, kept as
+| its fifth block) with seed N, so the same number of the same patch is always the same random,
+| and going down is going back (the undo it replaces). The display says "Random 12" (with Shift
+| held, once it is let go). An edit made on a random is lost at the next step: one to keep goes
+| into a variation. Each random is a mutation as NME's Patch Mutator makes one
 | (each parameter that may move does so one time in two, by up to 60 % of its range, drawn evenly
 | in the shape of its curve: bolder than NME's default, one in five by 40 %, which Javier found
 | too discreet on the real G1). Which parameters move and in what shape is curves.bin (make_curves.py,
-| from NME's modules.xml): no mixer, In/Out, morph or MIDI module ever does. Before it, the slot
-| is stored as a fifth variation, the undo: Assign + Down recalls it.
+| from NME's modules.xml): no mixer, In/Out, morph or MIDI module ever does.
 |
 | Every OS address below is the factory OS's (rack 3.03); tools/g1rom.py moves them $20 up for the
 | 3.03b (RACK303B_CODE_CONSTANTS). NOTES.md, "The panel's buttons" and "Parameters, from the
@@ -56,10 +59,10 @@
         .set ASSIGN,    1            | state: Assign held
         .set LINE,      2            | state: a display line being written, 17 bytes
         .set RNG,       20           | state: the random generator (xorshift32, long)
-        .set COUNT,     24           | state: randoms so far (word), shown as "Random 12"
-        .set LATE,      26           | state: LINE to be shown again when Shift is let go
-        .set TCNT,      0xFFF90A     | the timer's free-running count: stirred into RNG at each random
-        .set UNDO,      4            | the undo is the slot's fifth variation
+        .set SEEDS,     24           | state: each slot's random now (4 words), 0 the base itself
+        .set LATE,      32           | state: LINE to be shown again when Shift is let go
+        .set TCNT,      0xFFF90A     | the timer's free-running count: Shift + Assign's jump
+        .set BASE,      4            | the base of the randoms is the slot's fifth variation
         .set P_MOVE,    32768        | of 65536: one in two parameters moves
         .set REACH,     19661        | of 32768: by up to 60 % of its range
 
@@ -131,31 +134,55 @@ keys:   subi.w  #K_UP,%d0
         btst    #0,%d0
         bne     lr                      | left or right
         movem.l %d2-%d7/%a2-%a6,-(%sp)
-        moveq   #UNDO,%d7
+        bsr     seedof                  | d3: the slot's random now
+        move.w  %d3,%d2
         tst.w   %d0
-        bne.s   undo
-        bra.s   random
-| Shift + Assign (or Assign + Up): the slot stored as the undo, then a random over it.
+        bne.s   1f
+        addq.w  #1,%d2                  | Assign + Up: the next
+        bne.s   go
+        moveq   #1,%d2
+        bra.s   go
+1:      tst.w   %d2                     | Assign + Down: the one before, down to 0, the patch itself
+        beq.s   go
+        subq.w  #1,%d2
+        bra.s   go
+| Shift + Assign: a jump to any random, the timer's count when pressed.
 shuffle:
         st      LATE(%a0)               | Shift held: the OS keeps its voices line up until let go
         movem.l %d2-%d7/%a2-%a6,-(%sp)
-        moveq   #UNDO,%d7
-random:
-        lea     state(%pc),%a0          | the timer stirred in: another random at every power-on
-        move.w  TCNT,%d0
-        eor.w   %d0,RNG+2(%a0)
-        tst.l   RNG(%a0)
-        bne.s   1f
-        move.l  #0x2545F491,RNG(%a0)
-1:      bsr     store
+        bsr     seedof
+        move.w  TCNT,%d2
+        bne.s   go
+        moveq   #1,%d2
+| Random d2 of the slot (d3 the one it is at): its patch as it was before random 1 (the base, kept as
+| its fifth block) mutated with seed d2. Random 0 is the base itself. Each is always the same, so
+| going down is going back: no undo needed.
+go:     move.w  %d2,-(%sp)
+        moveq   #BASE,%d7
+        tst.w   %d3
+        beq.s   1f                      | at 0: the slot as it is now is the base
+        bsr     recall                  | back to the base
+        beq.s   2f
+1:      bsr     store                   | (also when the base is gone: another patch since)
+        beq.s   2f
+        addq.l  #2,%sp
         lea     t_rbig(%pc),%a0
-        bne     done                    | no undo, no random
+        bra     done
+2:      bsr.s   seedof
+        move.w  (%sp),SEEDS(%a1,%d1.w)
+        move.w  (%sp)+,%d0
+        beq.s   3f
+        mulu.l  #0x9E3779B1,%d0         | the seed: a generator that starts the same for each number
+        eori.l  #0x2545F491,%d0
+        bne.s   4f
+        moveq   #1,%d0
+4:      move.l  %d0,RNG(%a1)
         lea     rand1(%pc),%a6
         bsr     walk
+3:      bsr.s   seedof
         lea     t_random(%pc),%a0
         bsr     copyline                | "Random" and its number
-        addq.w  #1,COUNT(%a4)
-        move.w  COUNT(%a4),%d0
+        move.w  %d3,%d0
         lea     7(%a0),%a1
         moveq   #0,%d1
 2:      andi.l  #0xFFFF,%d0             | the digits, last first, onto the stack
@@ -174,16 +201,13 @@ random:
         bsr     show
         movem.l (%sp)+,%d2-%d7/%a2-%a6
         rts
-| Assign + Down: the undo recalled.
-undo:
-        bsr     recall
-        lea     t_undone(%pc),%a0
-        beq     done
-        lea     t_uother(%pc),%a0
-        subq.w  #1,%d0
-        beq     done
-        lea     t_noundo(%pc),%a0
-        bra     done
+| The active slot's random: d3 the number, a1 the state, d1 the slot x 2. Keeps d0, d2.
+seedof: lea     state(%pc),%a1
+        moveq   #0,%d1
+        move.b  ACTIVE,%d1
+        add.w   %d1,%d1
+        move.w  SEEDS(%a1,%d1.w),%d3
+        rts
 lr:     move.w  %d0,%d1                 | left 1, right 3: PENDING 1 (store), 2 (recall)
         lsr.w   #1,%d1
         addq.b  #1,%d1
@@ -686,14 +710,11 @@ t_other:    .asciz "Var #: other pch"
 t_big:      .asciz "Var #: too big"
 t_random:   .asciz "Random"
 t_rbig:     .asciz "Random: too big"
-t_undone:   .asciz "Undone"
-t_uother:   .asciz "Undo: other pch"
-t_noundo:   .asciz "Nothing to undo"
         .balign 2
 state:  .byte   0, 0                    | PENDING, ASSIGN
         .space  18                      | LINE
         .long   0x2545F491              | RNG
-        .word   0                       | COUNT
+        .word   0, 0, 0, 0                | SEEDS
         .byte   0, 0                    | LATE, pad
 | How the random moves each type's parameters (make_curves.py).
 curves: .incbin "curves.bin"

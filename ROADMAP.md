@@ -10,8 +10,9 @@ a slot on or off, was too near; Assign does nothing outside Edit mode):
 
 | Keys | Does |
 | --- | --- |
-| Shift + Assign, or Assign + Up | Random (a mutation) of the active slot |
-| Assign + Down | Undo: back to the snapshot taken just before the last random |
+| Assign + Up | The next random of the active slot (a mutation of the patch as it was) |
+| Assign + Down | The random before; Random 0 is the patch as it was |
+| Shift + Assign | A jump to any random (1-65535) |
 | Assign + Left, then A-D | Store the active slot's values as variation 1-4 |
 | Assign + Right, then A-D | Recall variation 1-4 |
 
@@ -62,8 +63,12 @@ Phases, every one in G1-Emu first:
 5. **On the real G1** (2026-11-21, Javier): the variations, random and undo work and are lost at
    power-off, as expected. Changed after it: Assign instead of Shift, and a bolder random (one
    parameter in two, by up to 60 % of its range: NME's default was too discreet); the display
-   says "Random 12" after each, and the timer is stirred into the generator, so no two power-ons
-   give the same randoms. Still to see:
+   says "Random 12" after each. Then (Javier's idea) **the randoms as a row of presets**: Random N
+   is always the patch as it was before random 1 (the base, kept where the undo was) mutated with
+   seed N, so Assign + Up and Down walk them both ways, Random 0 is the patch itself and the undo
+   is gone; the same number of the same patch is always the same random, power-off or not.
+   Shift + Assign jumps to one by the timer's count. An edit made on a random is lost at the next
+   step (to keep one, a variation). Still to see:
    **once the G1 hung at power-on** after playing with it, and booted normally after a couple of
    restarts; not reproduced in G1-Emu, not even with the RAM full of noise at power-on
    (`G1_RAMNOISE`), with this OS, the 14/11 one or Clavia's.

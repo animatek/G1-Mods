@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-11-21
 
+- [System] Claude: **the randoms as a row of presets, no undo** (Javier's idea). Random N is the
+  slot's base (the patch as it was before random 1, kept in the block the undo used) mutated with
+  seed N: Assign + Up goes to N + 1, Assign + Down to N - 1, Random 0 is the base, and Shift +
+  Assign jumps to the timer's count. A step recalls the base first, so the same number of the
+  same patch is always the same random; the timer no longer goes into the generator. Each slot
+  keeps its own N; a base of another patch is taken again. 7944 bytes packed of 8054. Checked:
+  `check_panel.py` (variation A stored at 1, at 2 then down, at 1 then 0 then up: the same values
+  byte for byte; at 2 then down twice: the patch's; random 3 moves the pitch; Shift + Assign shows
+  a number once Shift is let go), `tests/run_all.py`.
+
 - [System] Claude: **the random says so, and differs every time** (Javier: one presses and does
   not know whether it happened). The display shows "Random 12", how many randoms so far; with
   Shift + Assign once Shift is let go (the OS's voices line is up while it is held: the panel lets
