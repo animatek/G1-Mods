@@ -1222,3 +1222,23 @@ What brought it back, 288 bytes under:
 - In the panel itself: the curves as a 16-byte bitmap of the types and their entries (not 128
   offsets), the trailing fixed parameters left out, its texts NUL-ended and padded when shown.
   Moving the panel elsewhere in the package only packed worse.
+
+## A patch that hangs the real G1 in slot C (2026-12-04, open)
+
+Javier's "Midi Seq" (bank 1, 101) hung his rack G1 (the modded OS, 3.09) when loaded into slot C:
+NME got 5 of its 13 sections back and the synth stopped answering. It has **two Note Outs**, both
+in the poly section, two Randoms (type 6) and a Scale Quantizer, with Clavia's modules. A copy, read
+with NME's Save Bank (no slot touched), is kept outside the repo, as patches are.
+
+**G1-Emu does not hang with it** (the `all` build, `run-g1emu.sh`): g1patchtest plays it in slot A,
+and through NME it uploads to slot C, comes back whole, and comes back again half a minute later.
+The same as Note Out's first hang (2026-10-26): the emulator starts with its RAM at zero and the
+real G1 does not, so the hardware is where it shows. Never tried before: two Note Outs in one
+patch, or a Note Out in slot C (its scan covers the four slots). Next, on the real G1: the same
+patch without the Note Outs in slot C; if that loads, Note Out is the cause. That patch is made: the two Note Outs deleted in G1-Emu through NME
+(with their cables), saved in Javier's NME library as "Midi Seq sin Note Out.pch".
+
+**Tried on the real G1 (Javier, 2026-12-04):** without the Note Outs it loads into slot C and
+plays; with **one** Note Out added back it still works. So it is the **two Note Outs together**
+that hang it (or, unproven, two in the same section). Open: why two and not one (the poll keeps
+up to 16; two in the same voice record, the same X words?). Until then, one Note Out a patch.

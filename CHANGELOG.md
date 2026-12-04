@@ -3,6 +3,15 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-04
+
+- [Notes] Claude: **a patch that hangs the real G1 in slot C** (NOTES.md): Javier's "Midi Seq",
+  two Note Outs and two Randoms. G1-Emu (the `all` build) does not hang with it in slot A
+  (g1patchtest) nor in slot C through NME (uploaded, fetched back twice). Next step on the
+  hardware written down: the patch without the Note Outs.
+- [Notes] Claude: **tried on the real G1** (Javier): the patch without the Note Outs loads into
+  slot C, and with one Note Out back too: the hang comes from two Note Outs in one patch.
+
 ## 2026-11-21
 
 - [Notes] Claude: **the knob events** (NOTES.md, "The knobs and the master volume, as events"):
