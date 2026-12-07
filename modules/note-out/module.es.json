@@ -9,7 +9,7 @@
     "Conecta la nota y la gate de un secuenciador para tocar un sinte externo desde un patch.",
     "Elige el canal que coincida con el instrumento."
   ],
-  "notes": "La nota es el semitono más cercano, limitado a 0-127, con 0 unidades como nota 64 (un Mi, la Note out del teclado).",
+  "notes": "La nota es el semitono más cercano, limitado a 0-127, con 0 unidades como nota 64 (un Mi, la Note out del teclado). **Un Note Out por patch:** dos en el mismo patch cuelgan un G1 real al cargarlo (issue #9; G1-Emu no lo muestra).",
   "patch_notes": {
     "noteout-lfo.pch": "El cuadrado de un LFO abre la gate del Note Out, que envía notas por el MIDI OUT del G1."
   }

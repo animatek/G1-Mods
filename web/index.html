@@ -473,7 +473,21 @@ details.sec .in { padding: 0 18px 16px; }
     <div class="status wait" id="roomText"></div>
   </div>
 
-  <h2 class="step"><span class="n">3</span>Build</h2>
+  <h2 class="step"><span class="n">3</span>Panel functions</h2>
+  <p class="lead">Not a module: a change to the OS itself. On the patch screen, the G1's own keys keep four variations a slot and walk through randoms of the patch, as NME's Mutator does. NME hears every change. Played on a real G1.</p>
+  <label class="mod" id="panelBox"><input type="checkbox" id="panelFx" checked>
+    <span><span class="name">Variations and randoms from the panel</span><div class="meta">Animatek</div></span></label>
+  <div class="tablewrap"><table class="keys">
+    <tr><th>Keys</th><th>Does</th></tr>
+    <tr><td>Assign + Up</td><td>The next random of the active slot (Random 1, 2, 3…)</td></tr>
+    <tr><td>Assign + Down</td><td>The random before; Random 0 is the patch as it was</td></tr>
+    <tr><td>Shift + Assign</td><td>A jump to any random (1-999)</td></tr>
+    <tr><td>Assign + Left, then A-D</td><td>Store the slot's values as variation 1-4</td></tr>
+    <tr><td>Assign + Right, then A-D</td><td>Recall variation 1-4</td></tr>
+  </table></div>
+  <p class="lead">The same number of the same patch is always the same random: write it down and come back to it. The variations live in RAM and go at power-off.</p>
+
+  <h2 class="step"><span class="n">4</span>Build</h2>
   <button class="btn primary big" id="go" disabled type="button">Build my OS</button>
   <div class="status wait" id="buildStatus">Loading the builder…</div>
   <div class="downloads" id="downloads">
@@ -485,7 +499,7 @@ details.sec .in { padding: 0 18px 16px; }
       <a id="dlRom" download>⬇ ROM</a><div class="status bad" id="noOs"></div></div>
   </div>
 
-  <h2 class="step"><span class="n">4</span>Install</h2>
+  <h2 class="step"><span class="n">5</span>Install</h2>
   <p class="lead">Next: the <a href="#/install">install guide</a>, and the <a href="#/recovery">way back</a> before you start. You need <b>Animatek NME 0.25 or later</b>: older versions do not offer the new modules.</p>
   </div>
 </section>

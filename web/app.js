@@ -58,10 +58,10 @@ async function refresh() {
   // The bar measures a real build, which needs the ROM and the builder: an empty bar before that
   // looked like a broken one, so it is hidden and the line says what it is waiting for.
   const meterBox = $("meter").parentElement;
-  if (!rom || !py || !sel.length) {
+  if (!rom || !py || !(sel.length || panelOn())) {
     meterBox.hidden = true;
     $("meter").style.width = "0";
-    const waiting = !sel.length ? tx("Tick at least one module.")
+    const waiting = !sel.length && !panelOn() ? tx("Tick at least one module.")
       : !rom ? tx("Give Clavia's updater or the ROM (step 1) and this shows how much room the OS has left.")
       : tx("Loading the builder…");
     status($("roomText"), "%0 of %1 modules ticked. %2", "wait", sel.length, bundle.modules.length, waiting);
@@ -72,7 +72,8 @@ async function refresh() {
     const r = run(sel);
     const pct = Math.min(100, (100 * r.bytes) / r.room);
     $("meter").style.width = pct + "%";
-    status($("roomText"), "%0 modules, %1 KB of the %2 KB the OS has room for.", "ok",
+    status($("roomText"), panelOn() ? "%0 modules and the panel functions, %1 KB of the %2 KB the OS has room for."
+      : "%0 modules, %1 KB of the %2 KB the OS has room for.", "ok",
       sel.length, (r.bytes / 1024).toFixed(1), (r.room / 1024).toFixed(1));
   } catch (e) {
     $("meter").style.width = "100%";
@@ -85,9 +86,14 @@ function message(e) {
   return m ? m[1] : String(e.message || e);
 }
 
+// The panel functions (system/panel) are a tick of their own: not a module, and not on the Micro
+function panelOn() {
+  return $("panelFx").checked && !$("panelFx").disabled;
+}
+
 function run(sel) {
   const build = py.globals.get("builder").build;
-  const r = build(py.toPy(rom), py.toPy(sel));
+  const r = build(py.toPy(rom), py.toPy(sel), panelOn());
   const out = {
     target: r.get("target"), rom: r.get("rom") ? r.get("rom").toJs() : null,
     os: r.get("os") ? r.get("os").toJs() : null, noOs: r.get("no_os"),
@@ -99,7 +105,7 @@ function run(sel) {
 }
 
 function canBuild() {
-  $("go").disabled = !(py && rom && ticked().length && $("agree").checked);
+  $("go").disabled = !(py && rom && (ticked().length || panelOn()) && $("agree").checked);
 }
 
 // What the page takes in step 1: the rack's ROM (known by its size and hash, here), or what a Micro
@@ -144,6 +150,9 @@ async function pickRom(file) {
 // A Micro has no Note Out yet (a module's "micro": false): it cannot be ticked while the Micro is what was brought
 function applyTarget() {
   const micro = romKind === "micro";
+  $("panelFx").disabled = micro;
+  $("panelBox").classList.toggle("off", micro);
+  $("panelFx").title = micro ? tx("Not on the Micro yet") : "";
   for (const m of bundle.modules) {
     const box = document.querySelector(`#grid input[value="${m.folder}"]`);
     if (!box) continue;
@@ -186,7 +195,7 @@ function doBuild() {
   try {
     const r = run(sel);
     const there = bundle.modules.filter((m) => !(r.target === "micro" && m.micro === false)).length;   // those this target has
-    const tag = sel.length === there ? "all" : `${sel.length}mods`;
+    const tag = (sel.length === there ? "all" : `${sel.length}mods`) + (panelOn() ? "-panel" : "");
     if (r.rom) offer($("dlRom"), r.rom, `g1mods-${tag}-rom.bin`);
     const emuOnly = bundle.modules.filter((m) => m.real_g1 && sel.includes(m.folder)).map((m) => m.name);
     const os = r.os && !emuOnly.length ? r.os : null;
@@ -198,7 +207,9 @@ function doBuild() {
     lastBuild = { os: !!os, rom: !!r.rom, emuOnly, noOs: r.noOs, micro: r.target === "micro" };
     paintDownloads();
     $("downloads").classList.add("show");
-    status($("buildStatus"), "Built: types %0. Version 3.09 on connecting.", "ok", r.types.join(", "));
+    status($("buildStatus"), !r.types.length ? "Built: the panel functions alone. Version 3.09 on connecting."
+      : panelOn() ? "Built: types %0, and the panel functions. Version 3.09 on connecting."
+      : "Built: types %0. Version 3.09 on connecting.", "ok", r.types.join(", "));
   } catch (e) {
     $("downloads").classList.remove("show");
     status($("buildStatus"), "%0", "bad", message(e));
@@ -704,5 +715,6 @@ function gate() {
 $("agree").addEventListener("change", gate);
 gate();
 $("go").addEventListener("click", doBuild);
+$("panelFx").addEventListener("change", refresh);
 setLang(firstLang(), false);
 init().catch((e) => status($("buildStatus"), "The builder did not load: %0", "bad", message(e)));

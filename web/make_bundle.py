@@ -25,6 +25,7 @@ import dspasm  # noqa: E402
 from g1rom import ROOM  # noqa: E402
 
 TOOLS = ("g1rom.py", "dspasm.py", "patch_rom.py", "g1update.py", "lz.py", "unlz.m68k")
+SYSTEM_FILES = ("build.py", "panel.m68k")
 MODULE_FILES = ("module.json", "build.py", "*.asm", "*.m68k")
 IMAGES = ("*.png", "*.webp", "*.jpg", "*.jpeg", "*.gif")   # a module's pictures: modules/<name>/images/
 # Optional module.json fields the page reads: the text, a video URL, per-image captions, per-patch notes.
@@ -64,6 +65,9 @@ def main():
     files = {f"tools/{t}": os.path.join(ROOT, "tools", t) for t in TOOLS}
     files["modules/registry.json"] = os.path.join(ROOT, "modules", "registry.json")
     files["web/builder.py"] = os.path.join(WEB, "builder.py")
+    # the panel functions (system/panel): its build and its assembled code (curves.bin is inside panel.m68k)
+    for name in SYSTEM_FILES:
+        files[f"system/panel/{name}"] = os.path.join(ROOT, "system", "panel", name)
     modules = []
     for folder in reg["build"]:
         d = os.path.join(ROOT, "modules", folder)

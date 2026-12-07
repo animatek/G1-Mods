@@ -3,6 +3,20 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-07
+
+- [Web] Claude: **the panel functions in the web builder** (Javier). Step 3 of the builder is a
+  tick of their own (on by default, off on the Micro) with the keys' table, in English and
+  Spanish; the page builds with `+panel` as `tools/patch_rom.py` does, and the panel alone also
+  builds. `make_bundle.py` packs `system/panel/` (build.py, panel.m68k). Checked: `builder.build`
+  gives byte for byte the command line's OS for all+panel, all and panel on the 3.03b updater; the
+  page in headless Chromium with Pyodide builds the three (g1mods-all-panel-os.bin, 7.8 of 7.9
+  KB); `tests/run_all.py` ALL OK.
+- [Docs] Claude: **README**: a real G1 boots and plays the builds since the first one (the "did
+  not boot" of 2026-10-26 was out of date); a "Panel functions" section with the keys, and "Known
+  issues" with **two Note Outs in one patch hang a real G1** (issue #9, opened today). Note Out's
+  page says it too (module.json notes, English and Spanish).
+
 ## 2026-12-04
 
 - [Notes] Claude: **a patch that hangs the real G1 in slot C** (NOTES.md): Javier's "Midi Seq",

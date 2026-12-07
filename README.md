@@ -18,7 +18,8 @@ folder of its own.
 
 **Status: a work in progress.** Fourteen module types play in G1-Emu. On a real
 G1, all 13 in one build have played (2026-10-26)
-(`NOTES.md`, "The first real G1"). NME (0.25 or later) installs an OS into a G1 (its
+(`NOTES.md`, "The first real G1"), and one real G1 runs every module on Clavia's 3.03b (since 2026-11-14) and the
+panel functions (since 2026-11-21). Known issues are below. NME (0.25 or later) installs an OS into a G1 (its
 *Device > Update Synth OS*), and the web builder is live at
 <https://animatek.github.io/G1-Mods/> (`web/`).
 
@@ -58,6 +59,31 @@ Each has a test that plays it in G1-Emu. What is left of each, and the G2's modu
 are in [`PORTING.md`](PORTING.md). Four types are still free (93, 109, 116, 119), so the
 catalogue grows by families: one type, several panels in NME.
 
+## Panel functions
+
+Not a module: a change to the OS itself (`system/panel/`). On the **patch screen**, with the G1's
+own keys, each slot keeps four variations and walks through randoms of its patch, mutated with
+NME's Mutator's rules (mixers, In/Out and Morph never move). NME hears every change.
+
+| Keys | Does |
+| --- | --- |
+| Assign + Up | The next random of the active slot ("Random 12" on the display) |
+| Assign + Down | The random before; Random 0 is the patch as it was |
+| Shift + Assign | A jump to any random (1-999) |
+| Assign + Left, then A-D | Store the active slot's values as variation 1-4 |
+| Assign + Right, then A-D | Recall variation 1-4 |
+
+The same number of the same patch is always the same random, so a good one can be written down
+and found again. The variations live in RAM and are lost at power-off. Played on a real G1 (Javier's,
+2026-11-21); not on the Micro yet. Build it with `+panel` (`tools/patch_rom.py all+panel ...`) or
+its tick in the web builder. Plan and phases in [`ROADMAP.md`](ROADMAP.md).
+
+## Known issues
+
+- **Two Note Outs in one patch hang a real G1** ([#9](https://github.com/animatek/G1-Mods/issues/9)).
+  One Note Out a patch works; two hang the synth when the patch loads, and it needs a power cycle.
+  G1-Emu does not show it. Until it is fixed: one Note Out a patch.
+
 ## Layout
 
 - `modules/<name>/`: one folder a module, with everything it needs: its type and names
@@ -88,7 +114,7 @@ Close your usual G1-Emu first: both take the same MIDI ports. Your usual flash i
 ## The web builder
 
 `web/` is the builder as a web page: you pick **Clavia's 3.03b updater for the rack** (the `.exe`, the
-zip with it, or the extracted image), tick the modules, and it gives you the OS update, which both
+zip with it, or the extracted image), tick the modules (and, if you want them, the panel functions), and it gives you the OS update, which both
 G1-Emu and a real G1 take through update mode. The rack's 3.03 ROM still works and also gives a ROM
 for G1-Emu, but its OS is the ROM's factory OS, which never reads back what Shift + Store keeps: a G1
 with it starts with "Empty patch" in every slot (`NOTES.md`, "The 3.03b update as the base"). It runs **in your browser** (the same Python
@@ -153,9 +179,10 @@ No ROM goes there.
 
 We make the tool. We are not responsible for anyone's G1, nor for the modules others write.
 
-- **Works in the emulator only.** Tried once on a real G1, it did not boot (2026-10-26). Until this
-  says otherwise, a build may not work on a real G1 and may leave it unusable. Recovery is not
-  guaranteed.
+- **Tried on one real G1 only.** The first build tried hung at power-on (2026-10-26) and Clavia's
+  OS brought it back; the builds since boot and play on that G1 (Javier's rack: every module, and
+  the panel functions, on the 3.03b). One synth is not every synth: a build may still not work on
+  yours and may leave it unusable. Recovery is not guaranteed. Known issues are listed above.
 - **Each owner is responsible for their own G1.** When there is a builder, its button stays off
   until you tick that you have read the risks.
 - **No support for real hardware.** Provided as is, without warranty of any kind (GPLv3, sections

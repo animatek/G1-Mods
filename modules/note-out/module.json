@@ -19,7 +19,7 @@
     "Plug a sequencer's note and gate into it to play an outside synth from a patch.",
     "Choose the channel to match the instrument."
   ],
-  "notes": "The note is the nearest semitone, kept to 0-127, with 0 units as note 64 (an E, the keyboard's Note out).",
+  "notes": "The note is the nearest semitone, kept to 0-127, with 0 units as note 64 (an E, the keyboard's Note out). **One Note Out a patch:** two in one patch hang a real G1 when it loads (issue #9; G1-Emu does not show it).",
   "patch_notes": {
     "noteout-lfo.pch": "An LFO's square gates the Note Out, which sends notes out of the G1's MIDI OUT."
   },
