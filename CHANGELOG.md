@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [NME] zombieFredrik, Claude: **Chip, CSaw and Fold laid out as Clavia's own panels.** Chip and CSaw as
+  the slave oscillators (OscSlvA, OscA): Mst at the left, Pitch's value in a display beside a big knob,
+  Fine with its reset dot, each CV input beside the knob it moves (CSaw's two on a bottom row, as OscA's
+  modulation row), Out at the right edge; Chip's eight waves as a row of buttons at the top right,
+  grouped NES · GB and SID, where they were a knob. Fold as WaveWrap: the CV and its amount, the big
+  Fold knob, Symm and Level, In -> Out at the right. Pitch and Fine show -64..63 (value-64, as Clavia's
+  Detune). Chip is 5 rows (was 4), CSaw 5 (4), Fold 3 (4). Panels only: parameters, ports and patches
+  are as they were. Checked: NME draws them (pictures in its snapshot mode, beside OscSlvA, OscA and
+  WaveWrap); check_nme_data.py.
+
 - [Web] zombieFredrik, Claude: **the panel designer draws buttons as NME does.** A radio set (a button that
   does not cycle) is one cell a value, from 0 to its highest index, in a row when landscape, its text
   shrunk to fit as NME shrinks it; an increment pair shows its arrows (◀ ▶ landscape, ▲ value ▼
