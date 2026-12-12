@@ -49,6 +49,18 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 .el.btn { background: #3a4150; color: #fff; border: 1px solid #9aa3b4; border-radius: 2px; font-weight: 700; }
 .el.led { gap: 0; justify-content: space-around; }
 .el.led i { width: 5px; height: 5px; border-radius: 50%; background: #20242e; display: block; }
+.el.btn { font-size: 8px; }
+.el.label { font-size: 9px; }
+.el.btn.radio-row, .el.btn.radio-col { padding: 0; align-items: stretch; overflow: hidden; }
+.el.btn.radio-col { flex-direction: column; }
+.el.btn.radio-row i, .el.btn.radio-col i { flex: 1 1 0; min-width: 0; font-weight: 600; font-style: normal; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+.el.btn.radio-row i + i { border-left: 1px solid #9aa3b4; }
+.el.btn.radio-col i + i { border-top: 1px solid #9aa3b4; }
+.el.btn i.on { background: #5a6ea8; }
+.el.btn.inc { justify-content: space-around; font-size: 7px; font-weight: 400; }
+.el.btn.inc i { font-style: normal; }
+.el.btn.inc.col { flex-direction: column; justify-content: space-between; line-height: 1; padding: 1px 0; }
+.el.btn.inc i.v { font-weight: 700; }
 .el.other { border: 1px dashed var(--panel-ink); opacity: .7; }
 #title { position: absolute; left: 6px; top: 1px; font-weight: 700; font-size: 11px; color: var(--panel-ink); pointer-events: none; }
 textarea#out { width: 100%; height: 220px; font: 11px/1.3 var(--mono); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
@@ -171,7 +183,7 @@ function draw() {
     } else if (t === "knob") d.classList.add("knob");
     else if (t === "label") { d.classList.add("label"); d.textContent = el.textContent.trim(); }
     else if (t === "textDisplay") { d.classList.add("disp"); d.textContent = "0"; }
-    else if (t === "button") { d.classList.add("btn"); const b = el.querySelector("btn"); d.textContent = b ? b.textContent.trim() : "▢"; }
+    else if (t === "button") { d.classList.add("btn"); drawButton(d, el); }
     else if (t === "light") { d.classList.add("led"); for (let i = 0; i < Math.min(16, num(el, "steps", 8)); i++) d.appendChild(document.createElement("i")); }
     else { d.classList.add("other"); d.textContent = t; }
     if (el === sel) d.classList.add("sel");
@@ -179,6 +191,43 @@ function draw() {
     panel.appendChild(d);
   }
   refreshOut();
+}
+
+// A button as NME draws it: an increment pair as its arrows (a portrait one with the value between
+// them, a state's own text when it has one), a radio set (not cyclic) as one cell a value, from 0 to
+// its highest index, in a row when landscape; a cyclic button as its first state.
+function drawButton(d, el) {
+  const btns = [...el.querySelectorAll(":scope > btn")];
+  const at = i => btns.find(b => parseInt(b.getAttribute("index")) === i);
+  const text = b => b ? (b.textContent.trim() || (b.querySelector("image") ? "▢" : "")) : "";
+  const span = (t, cls) => { const s = document.createElement("i"); s.textContent = t; if (cls) s.className = cls; return s; };
+  const land = el.getAttribute("landscape") === "true";
+  if (el.getAttribute("mode") === "increment") {
+    d.classList.add("inc");
+    if (land) { d.append(span("◀"), span("▶")); return; }
+    const named = btns.find(b => b.textContent.trim());
+    d.classList.add("col");
+    d.append(span("▲"), span(named ? named.textContent.trim() : "0", "v"), span("▼"));
+    return;
+  }
+  if (el.getAttribute("cyclic") === "false" && btns.length > 1) {
+    const n = Math.max(...btns.map(b => parseInt(b.getAttribute("index")) || 0)) + 1;
+    d.classList.add(land ? "radio-row" : "radio-col");
+    for (let i = 0; i < n; i++) d.append(span(at(i) ? text(at(i)) : String(i), i === 0 ? "on" : ""));
+    fitCells(d);
+    return;
+  }
+  d.textContent = text(btns[0]) || "▢";
+}
+
+// NME shrinks a state's text until it fits its cell (8 px at most, 4.5 at least): the same here, once
+// the cells are laid out.
+function fitCells(d) {
+  requestAnimationFrame(() => d.querySelectorAll("i").forEach(c => {
+    let size = 8;
+    c.style.fontSize = size + "px";
+    while (c.scrollWidth > c.clientWidth && size > 4.5) { size -= 0.5; c.style.fontSize = size + "px"; }
+  }));
 }
 
 // ---- selecting and moving

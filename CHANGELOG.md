@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [Web] zombieFredrik, Claude: **the panel designer draws buttons as NME does.** A radio set (a button that
+  does not cycle) is one cell a value, from 0 to its highest index, in a row when landscape, its text
+  shrunk to fit as NME shrinks it; an increment pair shows its arrows (◀ ▶ landscape, ▲ value ▼
+  portrait, with a state's own name when it has one). It drew a radio row as one box with its first
+  name and a stepper as an empty box. Labels and button texts at about NME's sizes. Drawing only: the
+  XML out is unchanged. Checked in Chrome: all 48 templates open and give back their XML, and a Lucy
+  layout with a radio row, a named stepper and four display-and-arrows steppers looks as NME draws it.
+
 - [CSaw] zombieFredrik, Claude: **the notch is 3 samples at Width 0 every time, where it was now and then 4.**
   The notch test took e = u + 1 with the 1 stored as $7FFFFF, one step short of 1, so when the phase
   landed exactly on -1 the fourth sample was still inside the notch (found by the docs check: one
