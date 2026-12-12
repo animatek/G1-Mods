@@ -130,6 +130,18 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [lorenz] zombieFredrik, Claude: **Lorenz, a new module (frame8's variant 39), a prototype**: the Lorenz
+  attractor at audio rate, X, Y and Z out, In added to X's change; Rate (16 octaves, 8 steps an octave:
+  a loop every 45 s at 0, about 1,300 a second at 127), Rho, Sigma, Level; an LED lit on X's positive
+  wing. One Euler step a sample; the states in two words each and the time step as a mantissa and a
+  shift (Rate's routine writes both words), so the slowest rate still moves them. 62 words, 16 of X, 71
+  cycles a sample (104 before its words were laid out in the order the code reads them). Checked by
+  `check_lorenz.py` in G1-Emu: chaos at Rate 127 (621 changes of wing in a second, at uneven times), each
+  octave of Rate half the loops (1302, 646, 321), Rate 0 still moving, Rho 15 at rest on the wing's
+  centre within 1 % of sqrt(beta (rho - 1)), Rho 0 at 0, the most of Rho and Sigma inside the word,
+  Level in proportion, Z about its centre; and by `check_leds.py`. The package grows by 1,020 bytes
+  (61,070 of 65,536). Not played on a real G1.
+
 - [panels] zombieFredrik, Claude: **our panels laid out by the house rules** (Clavia's conventions, in the
   maintainer's notes, `nme-panels.md`): all of ours but Level, Bits, 8Counter, Divider and Op4. Animatek's
   modules are untouched here; the same rules for them are a proposal of their own (branch

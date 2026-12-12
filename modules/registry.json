@@ -66,7 +66,8 @@
     "monk",
     "op4",
     "lucy",
-    "knobcv"
+    "knobcv",
+    "lorenz"
   ],
   "nme": [
     "flipflop",
@@ -116,7 +117,8 @@
     "speak",
     "op4",
     "lucy",
-    "knobcv"
+    "knobcv",
+    "lorenz"
   ],
   "_frames": "Escape frames: a frame is a type number that holds many modules (tools/g1rom.py, 'Escape frames'). 'frames' gives each frame its type; 'variants' gives each of a frame's modules its subtype. Both for ever, as a type is: a patch keeps the frame's type and the subtype.",
   "frames": {
@@ -152,7 +154,8 @@
       "35": "reverb",
       "36": "wave",
       "37": "speak",
-      "38": "knobcv"
+      "38": "knobcv",
+      "39": "lorenz"
     },
     "frame16": {
       "2": "organ",

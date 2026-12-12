@@ -1,0 +1,45 @@
+{
+  "frame": "frame8",
+  "sub": 39,
+  "name": "Lorenz",
+  "fullname": "Lorenz attractor",
+  "summary": "Three chaotic signals that never repeat: the Lorenz attractor, from a slow wandering CV to a buzzing sound. In pushes it; X, Y, Z out; Rate, Rho, Sigma, Level.",
+  "kind": "audio",
+  "author": "zombieFredrik",
+  "licence": "MIT",
+  "version": "0.1.0",
+  "nme_after": 118,
+  "micro": false,
+  "tests": [
+    "check_lorenz.py"
+  ],
+  "real_g1": "New, never put on a real G1.",
+  "about": [
+    "Three signals that move together and never repeat: the Lorenz attractor, the weather model in which chaos was first seen. The point it follows circles one of two centres, the wings, and every so often, never at the same time twice, crosses to the other.",
+    "X and Y swing round the wing they are on and change sign when it changes wing; Z rises once a loop and is the same on both wings. Slow, they are a modulation that has phrases without a loop; fast, a sound that buzzes and hisses at once.",
+    "Rho is how much it is driven: below about 25 (the knob's 50) it settles, at a standstill on one wing; above it, chaos. Sigma is how quickly X follows Y."
+  ],
+  "usage": [
+    "X to a filter's cutoff, Z to a VCA, Y to a pan or a pitch: three things that move together and never in a loop. Rate between 30 and 60.",
+    "Rate up past 100: X into a filter is a sound of its own, a rough tone that never settles. Rho changes its grain.",
+    "Rho below 50 and an LFO or an envelope into In: it sits still until pushed, then rings back to rest."
+  ],
+  "controls": {
+    "rate": "How fast it runs, 8 steps an octave over 16 octaves: at 0 a loop takes about 45 seconds, at 48 under a second, at 127 there are about 1,300 loops a second.",
+    "rho": "How much the system is driven (rho, the knob's half: 28 at 56, the classic). Below about 50 it settles on one wing and stands still; above, it never settles.",
+    "sigma": "How quickly X follows Y (sigma, an eighth of the knob: 10 at 80, the classic). Lower, the changes of wing are rarer and the loops rounder.",
+    "level": "How loud all three outputs are, in proportion to the knob."
+  },
+  "inputs": {
+    "in": "Pushes the system: a quarter of it is added to X's change each sample. Still, it brings a resting Lorenz (Rho low) out of its rest; with chaos, it bends the path."
+  },
+  "outputs": {
+    "x": "X: round a wing and over to the other, positive on one, negative on the other. Its LED is lit on the positive wing.",
+    "y": "Y: much like X, a little ahead of it and larger.",
+    "z": "Z: one rise a loop, the same on both wings, centred where it rests (rho - 1)."
+  },
+  "notes": "New, a prototype. One Euler step a sample, x, then y with the new x, then z: the states kept as 1/128 of Lorenz's, the step 16 dt as a mantissa and a shift sent by Rate's routines, and the states in two words each, so that the slowest rate still moves them. 62 words of code, 16 of X; 71 cycles a sample.",
+  "patch_notes": {
+    "lorenz.pch": "A Lorenz alone at Rate 90, X to output 1 and Z to output 2."
+  }
+}

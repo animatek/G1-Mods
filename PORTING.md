@@ -168,6 +168,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | Wave | 109 (frame8) · 36 | audio | ✅ | A wavetable oscillator that scans a bank of eight waves; the bank chosen with a knob. (`modules/wave/`, `check_wave.py`) |
 | Speak | 109 (frame8) · 37 | audio | ✅ | Speech from LPC frames; a phrase chosen with a knob. (`modules/speak/`, `check_speak.py`) |
 | KnobCV | 109 (frame8) · 38 | control | 🟡 prototype | A CV that turns the parameter a panel knob is assigned to. (`modules/knobcv/`, `check_knobcv.py`) |
+| Lorenz | 109 (frame8) · 39 | audio | 🟡 new | The Lorenz attractor: three chaotic outputs, from a slow CV to a sound. (`modules/lorenz/`, `check_lorenz.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |
