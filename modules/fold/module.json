@@ -3,7 +3,7 @@
   "sub": 1,
   "name": "Fold",
   "fullname": "Wavefolder",
-  "summary": "A Serge-style wavefolder: Fold, Symm, a CV input for the fold, Out.",
+  "summary": "A Serge-style wavefolder, or a wrapper: Fold, Symm, a CV input for the fold, Out, and Mode.",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
@@ -13,19 +13,21 @@
     "check_fold.py"
   ],
   "about": [
-    "A wavefolder, after the Serge's: the input is driven up to 16 times and what goes past the top is folded back, so a sine grows new harmonics as Fold rises. The G1's WaveWrap folds too, with sharp tips and no offset; this one adds Symm for even harmonics, rounded tips and a DC blocker.",
+    "A wavefolder, after the Serge's: the input is driven up to 16 times and what goes past the top is folded back, so a sine grows new harmonics as Fold rises. The G1's WaveWrap folds too, with sharp tips and no offset; this one adds Symm for even harmonics, rounded tips and a DC blocker, and a Wrap mode the G1 has nowhere else.",
     "Symm adds an offset before the fold, for even harmonics; a DC blocker takes that offset out again. The tips of the fold are rounded, so it sings and does not buzz."
   ],
   "usage": [
     "Put a sine or a triangle into In and raise Fold: the sound opens as a filter would, from the other side.",
     "Send an envelope or an LFO to CV and turn CV amt up: the fold follows it.",
-    "Turn Symm for a hollower, more nasal colour."
+    "Turn Symm for a hollower, more nasal colour.",
+    "Switch Mode to Wrap for a harsher, buzzing sound, and to hear what the G1's WaveWrap is not."
   ],
   "controls": {
     "fold": "How hard the input is driven into the fold, up to 16 times: a sine grows new harmonics as it rises. At 0 it passes clean; with an oscillator's sine the tops start to fold at 32 and have folded back once on each side at 64.",
     "symm": "Adds an offset before the fold, which brings in even harmonics: a hollower, more nasal colour as it rises. At 0 there is none.",
     "cv amount": "How much the CV input adds to Fold. At 0 the CV does nothing; turned up, an envelope or an LFO makes the fold follow it.",
-    "out": "Output level: silent at 0, and 64 is 6 dB below 127."
+    "out": "Output level: silent at 0, and 64 is 6 dB below 127.",
+    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
   },
   "inputs": {
     "cv": "An envelope or an LFO for the fold: a rising signal folds more, by as much as CV amt lets through. A signal below zero counts as zero.",
@@ -34,7 +36,7 @@
   "outputs": {
     "out": "The folded sound, with the offset that Symm adds taken out again, at the level the Out knob sets."
   },
-  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 61 words of code.",
+  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 40 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; 95 cycles on its dearest way.",
   "patch_notes": {
     "fold.pch": "An OscA through the Fold to both outputs."
   },

@@ -5,6 +5,19 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [Fold, StrikeFold] zombieFredrik, Claude: **a Mode parameter, Fold or Wrap.** Wrapped, what passes the
+  top comes back from the bottom ((y + 1) mod 2 - 1, the accumulator's low 24 bits), its jumps left sharp:
+  the G1's WaveWrap folds, so this is the only wrap in it. The library (`lib/foldcore.asm`) has a second
+  entry, `wrap_core`, ending in the same DC blocker; Mode 0, every old patch, is the fold as before. Cost:
+  the test and branch that pick the way are on the fold's way too, so Fold is 95 cycles (was 88),
+  StrikeFold 162 (was 155). `g1rom.cycles` counts a library from the entry a jsr names to its `rts`
+  (every other module's count is unchanged, compared one by one). Panels after the house rules: Mode as
+  two buttons (Clavia's triangle and saw icons), and NME's new `fold-display` (escape-frames): a sine
+  through the module as Fold, Symm and Mode set it. Checked in G1-Emu: `check_fold.py` and
+  `check_strikefold.py` gain wrap cases (jumps where folded has none, no DC, at Fold 0 the clean sine
+  3.3 dB below the folded one, whose rounded tips are 1.5 steep at the middle), and `check_insert`,
+  `check_nme_data`, `check_panel_frames`, `check_web_bundle` pass.
+
 - [Fold] zombieFredrik, Claude: **its text no longer says the G1's WaveWrap does not fold: it does.**
   Measured in G1-Emu: a sine through WaveWrap has no jumps, and its turning points a period go 2, 19, 36
   as Wrap goes 0, 64, 127, at a steady peak: a triangle fold with sharp tips. Fold's text now says what

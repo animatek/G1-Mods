@@ -10,10 +10,12 @@
     <parameter component-id="p2" index="1" name="symm" class="parameter" defaultValue="0" extension="m2" />
     <parameter component-id="p3" index="2" name="cv amount" class="parameter" defaultValue="0" extension="m3" />
     <parameter component-id="p4" index="3" name="out" class="parameter" defaultValue="110" extension="m4" />
+    <parameter component-id="p5" index="4" name="mode" class="parameter" maxValue="1" defaultValue="0" extension="m5" />
     <parameter component-id="m1" index="0" name="morph:fold" class="morph" role="morph"  minValue="-127" maxValue="127" />
     <parameter component-id="m2" index="1" name="morph:symm" class="morph" role="morph"  minValue="-127" maxValue="127" />
     <parameter component-id="m3" index="2" name="morph:cv amount" class="morph" role="morph"  minValue="-127" maxValue="127" />
     <parameter component-id="m4" index="3" name="morph:out" class="morph" role="morph"  minValue="-127" maxValue="127" />
+    <parameter component-id="m5" index="4" name="morph:mode" class="morph" role="morph"  minValue="-1" maxValue="1" />
     <!-- custom attributes -->
     <attribute name="cycles" type="double" value="8.3" />
     <attribute name="x-mem" type="double" value="0.7" />

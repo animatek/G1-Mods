@@ -10,6 +10,8 @@ Without a note (the last half second of 1 s measured):
   zero crossings); full is the level Fold lets through at its 0.
 - Fold 100: folded, three times the zero crossings.
 - Fold 127: past the last fold, the wave flattens: far more of it sits at its peak than at 100.
+- Mode 1 (wrap) at Fold 100: the wave jumps (a step of more than half its peak from one sample to
+  the next), where folded it never does.
 With Fold 0 and a note at 0.1 s (a strike):
 - silence before it, the full level right after it, and less and less after (Decay 96);
 - Decay 70 is gone 0.2 s later, Decay 115 still rings after 0.9 s.
@@ -65,8 +67,8 @@ def main():
     at_peak = lambda y: sum(1 for v in y if abs(v) > 0.97 * peak(y)) / len(y)
 
     with tempfile.TemporaryDirectory() as tmp:
-        def play(fold=0, decay=96, *extra):
-            return record(rom, xml, base.replace(BASE, f"2 109 8 {fold} 0 0 127 {decay} 0 0 0 "), tmp, *extra)
+        def play(fold=0, decay=96, *extra, mode=0):
+            return record(rom, xml, base.replace(BASE, f"2 109 8 {fold} 0 0 127 {decay} {mode} 0 0 "), tmp, *extra)
 
         still = lambda fold: play(fold, 96, "--note", "-1", "--seconds", "1")[48000:]
         y0, y19, y38, y100, y127 = (still(f) for f in (0, 19, 38, 100, 127))
@@ -76,6 +78,11 @@ def main():
         report("Fold 100", abs(crossings(y100) - 3 * crossings(y38)) <= 3, f"{crossings(y100)} zero crossings (unfolded: {crossings(y38)})")
         report("Fold 127", at_peak(y127) > 3 * at_peak(y100) and abs(peak(y127) / peak(y100) - 1) < 0.02,
                f"{at_peak(y127):.2f} of the wave at its peak (Fold 100: {at_peak(y100):.2f}), the same peak {peak(y127):.4f}")
+
+        jumps = lambda y: sum(1 for i in range(1, len(y)) if abs(y[i] - y[i - 1]) > peak(y) / 2)
+        yw = play(100, 96, "--note", "-1", "--seconds", "1", mode=1)[48000:]
+        report("Wrap 100", jumps(yw) > crossings(y38) and jumps(y100) == 0,
+               f"{jumps(yw)} jumps in 0.5 s (folded: {jumps(y100)}; {crossings(y38)} zero crossings unfolded)")
 
         struck = lambda decay: play(0, decay, "--note", "60", "--note-at", "0.1", "--seconds", "1.2")
         part = lambda y, a, b: peak(y[int(a * 96000):int(b * 96000)])

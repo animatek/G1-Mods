@@ -12,6 +12,10 @@ the last half second, the harmonics against the sine's own frequency:
 - Out 127, 64 and 0: 6 dB less at 64 (a fraction, value / 128), silence at 0.
 - Symm 100 at Fold 96: a second harmonic that Symm 0 does not have, and no DC at the output
   (the DC blocker).
+- Mode 1 (wrap) at Fold 64: what passes the top comes back from the bottom, so the wave jumps (a
+  step of more than half its peak from one sample to the next), where folded at Fold 64 it never
+  does; at Fold 0 the sine comes through clean, about 3.4 dB below the folded one (the fold's rounded
+  tips, 1.5 v - 0.5 v^3, are 1.5 steep at the middle; the wrap passes at 1); and with Symm 100 no DC.
 Exit code 0 when all hold.
 """
 import math
@@ -81,8 +85,8 @@ def main():
         ok &= good
 
     with tempfile.TemporaryDirectory() as tmp:
-        def play(fold=0, symm=0, cv=0, out=127):
-            return record(rom, xml, base.replace(BASE, f"2 109 8 {fold} {symm} {cv} {out} 0 0 0 0 "), tmp)
+        def play(fold=0, symm=0, cv=0, out=127, mode=0):
+            return record(rom, xml, base.replace(BASE, f"2 109 8 {fold} {symm} {cv} {out} {mode} 0 0 0 "), tmp)
 
         peak = lambda y: max(abs(v) for v in y)
         y0 = play()
@@ -107,6 +111,15 @@ def main():
                f"second harmonic {db(e[1]):.1f} dB (Symm 0: {db(e[0]):.1f} dB)")
         mean = sum(yb) / len(yb)
         report("DC blocker", abs(mean) < peak(yb) / 100, f"mean {mean:+.6f} of a peak of {peak(yb):.4f}")
+
+        jumps = lambda y: sum(1 for i in range(1, len(y)) if abs(y[i] - y[i - 1]) > peak(y) / 2)
+        yw0, yw64, yws = play(0, mode=1), play(64, mode=1), play(96, symm=100, mode=1)
+        report("Wrap 0", -3.7 < db(peak(yw0) / peak(y0)) < -3.0 and rel(yw0, range(2, 8)) < -40,
+               f"peak {db(peak(yw0) / peak(y0)):+.2f} dB against folded, harmonics 2-7 {rel(yw0, range(2, 8)):.1f} dB")
+        report("Wrap 64", jumps(yw64) > 2 * len(yw64) * f0 / 96000 and jumps(y64) == 0,
+               f"{jumps(yw64)} jumps in {len(yw64) / 96000:.1f} s at {f0:.0f} Hz (folded: {jumps(y64)})")
+        mean = sum(yws) / len(yws)
+        report("Wrap DC", abs(mean) < peak(yws) / 100, f"mean {mean:+.6f} of a peak of {peak(yws):.4f}")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)

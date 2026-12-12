@@ -27,7 +27,8 @@
     "symm": "An offset added to the wave before it folds, so that its upper and lower halves do not fold alike. At 0 there is none.",
     "cv amount": "How much the CV input adds to Fold: nothing at 0, more as it is turned up.",
     "out": "How loud the Out output is: silent at 0, loudest at 127.",
-    "decay": "How long a strike takes to fall back: short at low settings, long at high ones. At 70 it is gone in 0.2 seconds; at 115 it is still loud a second later."
+    "decay": "How long a strike takes to fall back: short at low settings, long at high ones. At 70 it is gone in 0.2 seconds; at 115 it is still loud a second later.",
+    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
   },
   "inputs": {
     "cv": "A control signal, added to Fold by the amount of CV amt: as it rises the sound swells from silence through the level range and into the folds. It only adds: a negative signal counts as none.",
@@ -37,7 +38,7 @@
   "outputs": {
     "out": "The sound after the level stage and the folder, at the Out knob's level."
   },
-  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input.",
+  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's; 162 cycles on its dearest way.",
   "patch_notes": {
     "strikefold.pch": "A Keyboard's gate into Strike, an OscA into In, Out to both outputs."
   }

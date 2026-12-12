@@ -1,7 +1,7 @@
 ; StrikeFold (G1-Mods, frame8's variant 3): a wavefolder with a VCA below it and a Strike input,
 ; after the Make Noise DPO's Fold.
 ;   inputs 0 CV, 1 In, 2 Strike        output 0 Out
-;   parameters 0 Fold, 1 Symm, 2 CV amt, 3 Out, 4 Decay
+;   parameters 0 Fold, 1 Symm, 2 CV amt, 3 Out, 4 Decay, 5 Mode (0 fold, 1 wrap)
 ; Audio rate. One amount t runs the whole module: Fold + CV amt * CV * 4 + the strike's envelope,
 ; held to 0..1.
 ; - The first 0.3 of t is a VCA: the level g = t / 0.3, no fold. At 0 the module is silent.
@@ -11,13 +11,14 @@
 ;   (an oscillator's level reaches 3 at t = 0.81).
 ; A rising edge at Strike sets the envelope to 1, and it falls by Decay's gain every sample: a
 ; struck note opens all the way and comes down through the folds and the VCA into silence.
-; The fold, the rounding and the DC blocker are the library's (lib/foldcore.asm, fold_core), shared
-; with Fold.
+; Mode 1 wraps where it folds: what goes past the top comes back from the bottom, its jumps sharp.
+; The fold, the rounding, the wrap and the DC blocker are the library's (lib/foldcore.asm, fold_core
+; and wrap_core), shared with Fold.
 ; X data (17 words): [0] Fold, [1] Symm, [2] CV amt, [3] Out, [4] Decay's gain a sample (written
 ; by their routines), [5-9] the library's five words: 1 ($7FFFFF), 1/3, the DC blocker's factor,
 ; its state, a word of the library's, [10] the envelope, [11] Strike's last value, [12] 5/6
 ; (t * 4 * 5/6 = t / 0.3), [13] 0.3, [14] 5/7 ((t - 0.3) * 2 * 5/7 = (t - 0.3) / 0.7), [15] 3/8
-; (the top, 3, over 8), [16] 17.
+; (the top, 3, over 8), [16] 18, [17] Mode.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
@@ -98,10 +99,17 @@ gok:
     neg b iflt              ;       with y's sign
     tfr b,a
 inside:
-; --- the fold, the rounded tips, the DC blocker: the library
+; --- the fold, the rounded tips, the DC blocker: the library; or the wrap
     lua (r3+$5),r2          ;       its five words
+    move x:(r3+$11),b       ;       Mode
+    tst b
+    beq fold
+    jsr wrap_core           ;       a = y -> b
+    bra level
+fold:
     jsr fold_core           ;       a = y -> b
 ; --- the level
+level:
     move b,x0
     move x:(r3+$3),y1       ;       Out
     mpy x0,y1,b

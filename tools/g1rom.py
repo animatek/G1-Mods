@@ -1241,7 +1241,7 @@ def declared(path, library=None):
     return -(-cycles(path, library) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
 
 
-def cycles(path, library=None):
+def cycles(path, library=None, entry=None):
     """The cycles a sample of a module's code on its costliest way through, as the OS is to be told.
     One a word is not it: measured in G1-Emu (G1_CYCPROF), a move through a displacement, x:(r3+$n), is 2,
     a lua 3, a branch 4, andi or ori to the ccr 3, a rep 5 and what it repeats once a time; the rest are 1. With
@@ -1250,19 +1250,22 @@ def cycles(path, library=None):
     target; after a bra only its target); the code has no loop (a branch may go back to a shared piece, not
     to where it came from). A jsr is 4, the library's routine and its rts. A rep by a register is taken as
     24 times (a shift). A branch by a register ("bra r2") goes to one of the labels its line's comment
-    names after "@to"."""
+    names after "@to". A library is counted from the entry a jsr names (its mark, "@name") to an rts, which
+    ends a way through."""
     code = [(c.strip(), note) for c, _, note in (line.partition(";") for line in open(path)) if c.strip()]
-    labels, cost, target, falls = {}, [], [], []
+    labels, cost, target, falls, entries = {}, [], [], [], {}
     repeat = None
     for c, note in code:
         if c.endswith(":"):
             labels[c[:-1]] = len(cost)
             continue
+        for name in re.findall(r"@(\w+)", note):
+            entries.setdefault(name, len(cost))
         op, rest = (c.split(None, 1) + [""])[:2]
         branch = bool(BRANCH.match(" " + op + " "))
         n = 4 if branch else 3 if op in ("andi", "ori", "lua") else 2 if _DISPLACED.search(c) else 1
         if op in ("jsr", "bsr") and library:
-            n += cycles(library) + 4
+            n += cycles(library, entry=rest.strip()) + 4
         if repeat is not None:
             n, repeat = n * repeat, None
         if op == "rep":
@@ -1274,8 +1277,9 @@ def cycles(path, library=None):
             to = note.partition("@to")[2].split()
             assert to, f"{path}: '{c}' names no labels (@to)"
         target.append(to)
-        falls.append(op != "bra")
+        falls.append(op not in ("bra", "rts"))
     best, on_the_way = {len(cost): 0}, set()
+    start = entries[entry] if entry is not None else 0
 
     def from_here(i):
         if i not in best:
@@ -1283,12 +1287,12 @@ def cycles(path, library=None):
             on_the_way.add(i)
             after = [from_here(i + 1)] if falls[i] else []
             after += [from_here(labels[t]) for t in target[i]]
-            best[i] = cost[i] + max(after)
+            best[i] = cost[i] + max(after, default=0)   # an rts: the way ends
             on_the_way.discard(i)
         return best[i]
 
     sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(cost) + 100))
-    return from_here(0)
+    return from_here(start)
 
 
 def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None):
