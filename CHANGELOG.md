@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [Fold] zombieFredrik, Claude: **its text no longer says the G1's WaveWrap does not fold: it does.**
+  Measured in G1-Emu: a sine through WaveWrap has no jumps, and its turning points a period go 2, 19, 36
+  as Wrap goes 0, 64, 127, at a steady peak: a triangle fold with sharp tips. Fold's text now says what
+  it adds (Symm, rounded tips, a DC blocker).
+
 - [NME] zombieFredrik, Claude: **Chip, CSaw and Fold laid out as Clavia's own panels.** Chip and CSaw as
   the slave oscillators (OscSlvA, OscA): Mst at the left, Pitch's value in a display beside a big knob,
   Fine with its reset dot, each CV input beside the knob it moves (CSaw's two on a bottom row, as OscA's

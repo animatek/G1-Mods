@@ -13,7 +13,7 @@
     "check_fold.py"
   ],
   "about": [
-    "A wavefolder, after the Serge's: the input is driven up to 16 times and what goes past the top is folded back, so a sine grows new harmonics as Fold rises. The G1's WaveWrap wraps and its Shaper bends; nothing in it folds.",
+    "A wavefolder, after the Serge's: the input is driven up to 16 times and what goes past the top is folded back, so a sine grows new harmonics as Fold rises. The G1's WaveWrap folds too, with sharp tips and no offset; this one adds Symm for even harmonics, rounded tips and a DC blocker.",
     "Symm adds an offset before the fold, for even harmonics; a DC blocker takes that offset out again. The tips of the fold are rounded, so it sings and does not buzz."
   ],
   "usage": [
