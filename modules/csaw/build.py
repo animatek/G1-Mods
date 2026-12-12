@@ -10,7 +10,7 @@ ASM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csaw.asm")
 NAMES = ("TJ NINC NEND K1 SHN MI QUART NWORDS ND0 PITCH FINE WIDTH K60 K3 HALF ND1 NOTCH QUARTA CLEAN ONEB "
          "ND2 QUARTB INC PH ONE END MS K2 S4 K75 LEVEL4").split()
 CONSTANTS = dict(
-    ONE=0x7FFFFF, ONEB=0x7FFFFF,
+    ONE=0x800000, ONEB=0x7FFFFF,                    # ONE is -1: u - (-1) is u + 1 exactly
     HALF=0x400000,                                  # 1/2: a quarter of the period
     QUART=0x200000, QUARTA=0x200000, QUARTB=0x200000,
     K60=0x780000, K3=0x060000,                      # 60/64 and 3/64: the notch is 3 + 60 w samples

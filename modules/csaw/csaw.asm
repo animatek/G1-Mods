@@ -27,7 +27,7 @@
 ; [9] Pitch's ratio (8.16),, [10] Fine's, halved,, [11] Width,, [12] 60/64,, [13] 3/64,,
 ; [14] 1/2: a quarter of the period, [15] turn 1: the next turn's distance,, [16] Notch,,
 ; [17] 1/4,, [18] Clean,, [19] 1, [20] turn 2: the next turn's distance,, [21] 1/4,
-; [22] the sample's stream: the increment,, [23] the phase,, [24] 1,,
+; [22] the sample's stream: the increment,, [23] the phase,, [24] -1 (so that u + 1 is exact),,
 ; [25] the notch's end as a phase,, [26] -s, the level held in the notch,,
 ; [27] the step at the notch's end, halved, times Clean, [28] the overdrive's stream: s / 4,,
 ; [29] 0.75,, [30] Level, a quarter.
@@ -137,7 +137,7 @@ join:
     tfr x0,b x0,x:(r2)+
     asr b                   ;       the saw
     tfr x0,a x:(r2)+,y1
-    add y1,a x:(r2)+,x1      ;       e = u + 1: just after the wrap when below inc
+    sub y1,a x:(r2)+,x1      ;       e = u + 1: just after the wrap when below inc
     cmp y0,a
     blt after
     sub x1,a x:(r2)+,x1       ;       u + 1 - the notch's end: negative inside the notch
@@ -151,8 +151,9 @@ join:
 nafter:
     cmp y0,a
     blt plus                ;       just after the notch's end
-    tfr y1,a
-    sub x0,a                ;       1 - u: just before the wrap when below inc
+    tfr x0,a
+    add y1,a
+    neg a                   ;       1 - u: just before the wrap when below inc
     cmp y0,a
     bge drive               ;       not within a sample of a step
     move x:(r3+$3),x1

@@ -3,6 +3,18 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-12
+
+- [CSaw] zombieFredrik, Claude: **the notch is 3 samples at Width 0 every time, where it was now and then 4.**
+  The notch test took e = u + 1 with the 1 stored as $7FFFFF, one step short of 1, so when the phase
+  landed exactly on -1 the fourth sample was still inside the notch (found by the docs check: one
+  period in 131 held 4). The word is now -1 and the code subtracts it, so u + 1 is exact; the distance
+  before the wrap, 1 - u, is worked out the same way. The code before 2026-12-11 had the same off-by-one
+  and missed it only because its phase never landed on -1 in the test's second. 132 cycles on the
+  dearest sample (131 before), 159 words. Checked: `check_csaw.py` all OK; 25 s at C4 held 4 once
+  before the fix (the branches taken in that period were the ones -1 gives) and never after, 25 s at
+  D#4 never either way.
+
 ## 2026-12-11
 
 - [Tests] zombieFredrik, Claude: **`tests/run_all.py` sets `G1_BOOTMS=4000` unless it is set.** Most

@@ -39,7 +39,7 @@
   "outputs": {
     "out": "The oscillator's sound: the notched saw after its overdrive, at Level."
   },
-  "notes": "From NM 3.03 Dirty's CSaw (type 124 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions; 156 words of code. The CVs only add (a negative CV counts as none). Since 2026-12-11 the increment and the notch's end, the held level and the two steps' sizes, and the increment's inverse are three turns, one a sample (the two CVs are taken 32,000 times a second where it was every sample), and a sample next to a step multiplies where it divided. 131 cycles on its dearest sample where it was 215; 158 words of code, 31 of X.",
+  "notes": "From NM 3.03 Dirty's CSaw (type 124 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions; 156 words of code. The CVs only add (a negative CV counts as none). Since 2026-12-11 the increment and the notch's end, the held level and the two steps' sizes, and the increment's inverse are three turns, one a sample (the two CVs are taken 32,000 times a second where it was every sample), and a sample next to a step multiplies where it divided. 132 cycles on its dearest sample where it was 215; 159 words of code, 31 of X.",
   "patch_notes": {
     "csaw.pch": "A MasterOsc into Master, Out to both outputs."
   },
