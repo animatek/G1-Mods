@@ -149,6 +149,7 @@ RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B
                                    0x100EE0, 0x10219E} | {   # the panel functions' hook (system/panel)
     0x11D86A, 0x11B00E, 0x11B000, 0x103E78, 0x11DD08, 0x11F23E, 0x112B6E,   # the escape frames' (below)
     0x12349A, 0x1237B6} | {                                                  # the DSP libraries' (below)
+    0x116874} | {                                         # an audio type's LED (connection_routine; found $20 up)
     0x1259C8, 0x1258DA, 0x12624A, 0x126398, 0x1266DC, 0x12682A, 0x126B90, 0x126CDE, 0x12703E, 0x12718C,
     0x12772C, 0x12787E, 0x1279E6, 0x127CC4, 0x127E1A}                        # the store's erases (below)
 # $124228: a master input's connection (a slave oscillator's: the master's increment, or E4's, 329.6 Hz,
@@ -849,23 +850,29 @@ def m68k(*parts):
     return bytes.fromhex("".join(out))
 
 
-def led_routine(x_word, on_when_set=True):
+def led_routine(x_word, on_when_set=True, audio=False):
     """A plain LED's value routine, for $116832: reads the module's X word through the DSP's host
     port ($10C32E, address = the X bases of its two records, word at +8 of each, + x_word) and
-    returns 1 when it is not 0 (or when it is 0). Its frame is the CtrlSeq's step routine's."""
+    returns 1 when it is above 0 (or when it is not), as a G1 logic signal is high: a gate's raw value
+    from a bipolar LFO is not 0 on its low half either. Its frame is the CtrlSeq's step routine's.
+    audio: an audio type's (registered with $116874 and part 0): the X base is the voice area's start, the
+    word at +4 of the first record, plus the module's place in it, the word at +6 of the second (measured in
+    G1-Emu's X dumps: a StrikeFold after an OscA at $6C, the records' +4 $60 and +6 $0C; a Kick8 alone at
+    $60, its +6 0)."""
+    fields = ("0004", "0006") if audio else ("0008", "0008")
     return m68k("48e7 2030",          # movem.l d2/a2-a3,-(sp)
                 "246f 0010",          # movea.l (16,sp),a2
                 "266f 0014",          # movea.l (20,sp),a3
-                "7000 302a 0008",     # moveq #0,d0 / move.w (8,a2),d0
-                "7200 322b 0008",     # moveq #0,d1 / move.w (8,a3),d1
+                "7000 302a", fields[0],   # moveq #0,d0 / move.w (8,a2),d0 (audio: 4)
+                "7200 322b", fields[1],   # moveq #0,d1 / move.w (8,a3),d1 (audio: 6)
                 "d081",               # add.l d1,d0
                 "0680", f"{x_word:08x}",  # addi.l #x_word,d0
                 "2f00",               # move.l d0,-(sp)       the address
-                "1012 3f00",          # move.b (a2),d0 / move.w d0,-(sp)   the DSP
+                "7000 1012 3f00",     # moveq #0,d0 / move.b (a2),d0 / move.w d0,-(sp)   the DSP (d0 held the address)
                 "4eb9 0010c32e",      # jsr $10C32E           read X
                 "5c8f",               # addq.l #6,sp
-                "4a80",               # tst.l d0
-                "56c0" if on_when_set else "57c0",   # sne d0 / seq d0
+                "e188 4a80",          # lsl.l #8,d0 / tst.l d0   the 24-bit word, its sign at the top
+                "5ec0" if on_when_set else "5fc0",   # sgt d0 / sle d0
                 "0280 00000001",      # andi.l #1,d0
                 "4cdf 0c04",          # movem.l (sp)+,d2/a2-a3
                 "4e75")               # rts
@@ -953,7 +960,17 @@ def connection_routine(inputs, outputs, part=1, led=None, meter=None, masters=()
                      "1012 3f00",                    # move.b (a2),d0 / move.w d0,-(sp)     slot
                      "4eb9 001169ba",                # jsr $1169BA
                      "4fef 000c")                    # lea (12,sp),sp
-    if led:
+    if led and part == 0:
+        # an audio type's LED, as the EqMid's: $116874 takes the part (0, audio) where $116832 puts 1 (control),
+        # and the OS hands the value routine that part's records
+        outs += m68k("4267",                        # clr.w -(sp)          the part: audio
+                     "4879", f"{led:08x}",          # pea value routine
+                     "102a 0003 3f00",              # move.b (3,a2),d0 / move.w d0,-(sp)   module
+                     "102a 0001 3f00",              # move.b (1,a2),d0 / move.w d0,-(sp)   section
+                     "1012 3f00",                   # move.b (a2),d0 / move.w d0,-(sp)     slot
+                     "4eb9 00116874",               # jsr $116874
+                     "4fef 000c")                   # lea (12,sp),sp
+    elif led:
         # the module's LED, on the slot's LED list, as the RndPulsGen does: the OS keeps one
         # entry per module (a second call for the same module adds nothing)
         outs += m68k("4879", f"{led:08x}",          # pea value routine
@@ -1359,7 +1376,7 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
 
 
 def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), library=None, y_init=(),
-               y_words=None):
+               y_words=None, led=None):
     """An audio-rate type, as control_type is a control-rate one: its DSP code runs every sample
     (the type's audio part; no control part). The descriptor is the Mixer (3)'s (audio only) with
     our counts; the parameters go to the audio X words (write_audio_x_routine). x_words, when
@@ -1370,7 +1387,9 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
     y_init, y_words: Y memory of its own, as x_init and x_words are for X (NOTES.md, "An audio type's Y
     words"): the loader copies y_words words from the Y data, and the code finds them at r4 as it comes
     to it and has to leave r4 that many words on, as it leaves r3 past its X words. With y_words and no
-    y_init the Y data is the X data's place: whatever lies there is copied, and the code clears it."""
+    y_init the Y data is the X data's place: whatever lies there is copied, and the code clears it.
+    led: the X word its one LED shows (lit when the word is not 0), as control_type's: a drum's trigger,
+    a voice's gate."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import dspasm
     path = asm if os.path.isabs(asm) else os.path.join(
@@ -1410,7 +1429,8 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
                 for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
-                                            part=0, masters=masters))
+                                            part=0, masters=masters,
+                                            led=b.put(led_routine(led, audio=True)) if led is not None else None))
     x_at = b.put_flash(words(*x_init))
     y_at = b.put_flash(words(*y_init)) if y_init else x_at
     p_at = b.put_flash(words(*code))

@@ -77,4 +77,4 @@ def build(b, new_type):
                [bank_param("Phrase", ophr, phrases(), SLOTS - 1), Param("Speed", 127, at["SPEED"], ratio),
                 Param("Pitch", 127, at["PITCH"], ratio), Param("Loop", 1, at["LOOP"]),
                 Param("Level", 127, at["LEVEL"], frac)],
-               x_words=ophr + 5 * model.FRAMES)
+               x_words=ophr + 5 * model.FRAMES, led=12)

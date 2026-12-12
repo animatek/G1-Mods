@@ -1,43 +1,46 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="75">
 		<name>Monk</name>
-		<knob x="52" y="20" size="21">
-			<parameter component-id="p1" alt="vowel" />
-		</knob>
-		<label x="50" y="6">Vowel</label>
-		<knob x="78" y="20" size="21">
-			<parameter component-id="p2" alt="vowel cv" />
-		</knob>
-		<label x="76" y="6">VCV</label>
-		<knob x="104" y="20" size="21">
-			<parameter component-id="p3" alt="head" />
-		</knob>
-		<label x="102" y="6">Head</label>
-		<knob x="130" y="20" size="21">
-			<parameter component-id="p4" alt="breath" />
-		</knob>
-		<label x="128" y="6">Brth</label>
-		<knob x="156" y="20" size="21">
+		<textDisplay x="22" y="24" width="34" height="16">
+			<parameter component-id="p5" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="3">Pitch</label>
+		<knob x="60" y="14" size="29">
 			<parameter component-id="p5" alt="pitch" />
 		</knob>
-		<label x="154" y="6">Pitch</label>
-		<knob x="182" y="20" size="21">
+		<label x="97" y="2">Fine</label>
+		<knob x="97" y="21" size="21">
 			<parameter component-id="p6" alt="fine" />
 		</knob>
-		<label x="180" y="6">Fine</label>
-		<knob x="208" y="20" size="21">
+		<resetButton x="103" y="13" width="9" height="6">
+			<parameter component-id="p6" alt="fine" />
+		</resetButton>
+		<label x="134" y="10">Head</label>
+		<knob x="134" y="21" size="21">
+			<parameter component-id="p3" alt="head" />
+		</knob>
+		<label x="164" y="10">Breath</label>
+		<knob x="168" y="21" size="21">
+			<parameter component-id="p4" alt="breath" />
+		</knob>
+		<label x="200" y="10">Level</label>
+		<knob x="202" y="21" size="21">
 			<parameter component-id="p7" alt="level" />
 		</knob>
-		<label x="206" y="6">Level</label>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<label x="3" y="46">Mst</label>
+		<connector x="3" y="58" size="13" class="cAUDIO">
 			<connector component-id="c1" alt="master" />
 		</connector>
-		<label x="17" y="48">Mst</label>
-		<connector x="44" y="46" size="13" class="cCONTROL">
+		<label x="48" y="43">Vowel</label>
+		<knob x="50" y="54" size="21">
+			<parameter component-id="p1" alt="vowel" />
+		</knob>
+		<connector x="78" y="58" size="13" class="cCONTROL">
 			<connector component-id="c2" alt="vowel" />
 		</connector>
-		<label x="59" y="48">Vowel</label>
-		<connector x="238" y="46" size="13" class="cAUDIO">
+		<knob x="94" y="54" size="21">
+			<parameter component-id="p2" alt="vowel cv" />
+		</knob>
+		<connector x="238" y="58" size="13" class="cAUDIO">
 			<connector component-id="c3" alt="out" />
 		</connector>
-		<label x="220" y="48">Out</label>
 	</module>

@@ -73,4 +73,4 @@ def build(b, new_type):
                 Param("Punch", 127, at["FMA"], scaled(3.5 / 4)),
                 Param("Bend", 127, at["FDC"], f"41f9 {fm:08x} 2030 2c00"),
                 Param("Dirt", 127, at["DIRT"], frac),
-                Param("Accent", 127, at["H"], scaled(0.4)), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], scaled(0.4)), Param("Level", 127, at["LEVEL"], frac)], led=24)

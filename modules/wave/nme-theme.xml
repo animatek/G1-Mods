@@ -1,47 +1,62 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="75">
 		<name>Wave</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="master" />
-		</connector>
-		<connector x="44" y="46" size="13" class="cAUDIO">
-			<connector component-id="c2" alt="position cv" />
-		</connector>
-		<connector x="86" y="46" size="13" class="cAUDIO">
-			<connector component-id="c3" alt="wave cv" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="out" />
-		</connector>
-		<knob x="41" y="20" size="21">
+		<textDisplay x="22" y="24" width="34" height="16">
+			<parameter component-id="p1" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="3">Pitch</label>
+		<knob x="60" y="14" size="29">
 			<parameter component-id="p1" alt="pitch" />
 		</knob>
-		<label x="39" y="6">Pitch</label>
-		<knob x="70" y="20" size="21">
+		<label x="97" y="2">Fine</label>
+		<knob x="97" y="21" size="21">
 			<parameter component-id="p2" alt="fine" />
 		</knob>
-		<label x="68" y="6">Fine</label>
-		<knob x="100" y="20" size="21">
-			<parameter component-id="p3" alt="wave" />
-		</knob>
-		<label x="98" y="6">Wave</label>
-		<knob x="130" y="20" size="21">
+		<resetButton x="103" y="13" width="9" height="6">
+			<parameter component-id="p2" alt="fine" />
+		</resetButton>
+		<label x="137" y="10">Pos</label>
+		<knob x="134" y="21" size="21">
 			<parameter component-id="p4" alt="position" />
 		</knob>
-		<label x="128" y="6">Pos</label>
-		<knob x="159" y="20" size="21">
-			<parameter component-id="p5" alt="cv amount" />
-		</knob>
-		<label x="157" y="6">CV</label>
-		<knob x="188" y="20" size="21">
+		<label x="166" y="10">Level</label>
+		<knob x="168" y="21" size="21">
 			<parameter component-id="p6" alt="level" />
 		</knob>
-		<label x="186" y="6">Level</label>
-		<knob x="218" y="20" size="21">
-			<parameter component-id="p7" alt="bank" />
+		<label x="3" y="46">Mst</label>
+		<connector x="3" y="58" size="13" class="cAUDIO">
+			<connector component-id="c1" alt="master" />
+		</connector>
+		<connector x="50" y="58" size="13" class="cCONTROL">
+			<connector component-id="c3" alt="wave cv" />
+		</connector>
+		<label x="46" y="46">Wave</label>
+		<button x="66" y="57" width="104" height="13" cyclic="false" landscape="true">
+			<parameter component-id="p3" alt="wave" />
+			<btn index="0">1</btn>
+			<btn index="1">2</btn>
+			<btn index="2">3</btn>
+			<btn index="3">4</btn>
+			<btn index="4">5</btn>
+			<btn index="5">6</btn>
+			<btn index="6">7</btn>
+			<btn index="7">8</btn>
+		</button>
+		<connector x="178" y="57" size="13" class="cCONTROL">
+			<connector component-id="c2" alt="position cv" />
+		</connector>
+		<knob x="194" y="54" size="21">
+			<parameter component-id="p5" alt="cv amount" />
 		</knob>
-		<label x="216" y="6">Bank</label>
-		<label x="17" y="48">Mst</label>
-		<label x="59" y="48">Pos</label>
-		<label x="101" y="48">Wave</label>
-		<label x="150" y="48">wavetable</label>
+		<label x="205" y="3">Bank</label>
+		<textDisplay x="202" y="14" width="20" height="14">
+			<parameter component-id="p7" alt="bank" />
+		</textDisplay>
+		<button x="222" y="14" width="24" height="14" cyclic="false" landscape="true" mode="increment">
+			<parameter component-id="p7" alt="bank" />
+			<btn index="0"><image xlink:href="url(#btn-left-arrow)" /></btn>
+			<btn index="1"><image xlink:href="url(#btn-right-arrow)" /></btn>
+		</button>
+		<connector x="238" y="58" size="13" class="cAUDIO">
+			<connector component-id="c4" alt="out" />
+		</connector>
 	</module>

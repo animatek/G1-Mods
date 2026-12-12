@@ -1,39 +1,37 @@
-	<module component-id="m118" width="255" height="62">
+	<module component-id="m118" width="255" height="60">
 		<name>LPG</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="in" />
-		</connector>
-		<connector x="40" y="46" size="13" class="cLOGIC">
-			<connector component-id="c2" alt="ping" />
-		</connector>
-		<connector x="84" y="46" size="13" class="cCONTROL">
-			<connector component-id="c3" alt="cv" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="out" />
-		</connector>
-		<knob x="58" y="20" size="21">
-			<parameter component-id="p5" alt="ping" />
-		</knob>
-		<label x="56" y="6">Ping</label>
-		<knob x="100" y="20" size="21">
-			<parameter component-id="p2" alt="level" />
-		</knob>
-		<label x="97" y="6">Level</label>
-		<knob x="142" y="20" size="21">
+		<label x="38" y="6">Decay</label>
+		<knob x="40" y="17" size="21">
 			<parameter component-id="p1" alt="decay" />
 		</knob>
-		<label x="138" y="6">Decay</label>
-		<knob x="184" y="20" size="21">
-			<parameter component-id="p4" alt="ring" />
+		<label x="68" y="6">Level</label>
+		<knob x="70" y="17" size="21">
+			<parameter component-id="p2" alt="level" />
 		</knob>
-		<label x="183" y="6">Ring</label>
-		<knob x="229" y="20" size="21">
+		<label x="103" y="6">VCA</label>
+		<knob x="100" y="17" size="21">
 			<parameter component-id="p3" alt="vca" />
 		</knob>
-		<label x="227" y="6">VCA</label>
-		<label x="17" y="48">In</label>
-		<label x="55" y="48">Ping</label>
-		<label x="99" y="48">CV</label>
-		<label x="150" y="48">low pass gate</label>
+		<label x="130" y="6">Ring</label>
+		<knob x="130" y="17" size="21">
+			<parameter component-id="p4" alt="ring" />
+		</knob>
+		<label x="160" y="6">Ping</label>
+		<knob x="160" y="17" size="21">
+			<parameter component-id="p5" alt="ping" />
+		</knob>
+		<connector x="3" y="44" size="13" class="cAUDIO">
+			<connector component-id="c1" alt="in" />
+		</connector>
+		<label x="18" y="45">In</label>
+		<connector x="164" y="44" size="13" class="cLOGIC">
+			<connector component-id="c2" alt="ping" />
+		</connector>
+		<light component-id="ledTriggerIn" type="led" x="179" y="47" width="7" height="7" />
+		<connector x="74" y="44" size="13" class="cCONTROL">
+			<connector component-id="c3" alt="cv" />
+		</connector>
+		<connector x="238" y="44" size="13" class="cAUDIO">
+			<connector component-id="c4" alt="out" />
+		</connector>
 	</module>

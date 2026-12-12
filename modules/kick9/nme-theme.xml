@@ -1,51 +1,50 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="60">
 		<name>Kick9</name>
-		<connector x="2" y="46" size="13" class="cLOGIC">
-			<connector component-id="c1" alt="trig" />
-		</connector>
-		<connector x="44" y="46" size="13" class="cCONTROL">
-			<connector component-id="c2" alt="accent" />
-		</connector>
-		<connector x="86" y="46" size="13" class="cCONTROL">
-			<connector component-id="c3" alt="pitch" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="out" />
-		</connector>
-		<knob x="48" y="20" size="21">
+		<label x="40" y="6">Tune</label>
+		<knob x="40" y="17" size="21">
 			<parameter component-id="p1" alt="tune" />
 		</knob>
-		<label x="46" y="6">Tune</label>
-		<knob x="74" y="20" size="21">
+		<label x="63" y="6">Decay</label>
+		<knob x="65" y="17" size="21">
 			<parameter component-id="p2" alt="decay" />
 		</knob>
-		<label x="72" y="6">Dec</label>
-		<knob x="100" y="20" size="21">
+		<label x="90" y="6">Tone</label>
+		<knob x="90" y="17" size="21">
 			<parameter component-id="p3" alt="tone" />
 		</knob>
-		<label x="98" y="6">Tone</label>
-		<knob x="126" y="20" size="21">
+		<label x="113" y="6">Punch</label>
+		<knob x="115" y="17" size="21">
 			<parameter component-id="p4" alt="punch" />
 		</knob>
-		<label x="124" y="6">Pun</label>
-		<knob x="152" y="20" size="21">
+		<label x="140" y="6">Bend</label>
+		<knob x="140" y="17" size="21">
 			<parameter component-id="p5" alt="bend" />
 		</knob>
-		<label x="150" y="6">Bend</label>
-		<knob x="178" y="20" size="21">
+		<label x="165" y="6">Dirt</label>
+		<knob x="165" y="17" size="21">
 			<parameter component-id="p6" alt="dirt" />
 		</knob>
-		<label x="176" y="6">Dirt</label>
-		<knob x="204" y="20" size="21">
+		<label x="193" y="6">Acc</label>
+		<knob x="190" y="17" size="21">
 			<parameter component-id="p7" alt="accent" />
 		</knob>
-		<label x="202" y="6">Acc</label>
-		<knob x="230" y="20" size="21">
+		<label x="213" y="6">Level</label>
+		<knob x="215" y="17" size="21">
 			<parameter component-id="p8" alt="level" />
 		</knob>
-		<label x="228" y="6">Level</label>
-		<label x="17" y="48">Trig</label>
-		<label x="59" y="48">Acc</label>
-		<label x="101" y="48">Pitch</label>
-		<label x="220" y="48">Out</label>
+		<connector x="3" y="44" size="13" class="cLOGIC">
+			<connector component-id="c1" alt="trig" />
+		</connector>
+		<light component-id="ledTriggerIn" type="led" x="18" y="47" width="7" height="7" />
+		<label x="27" y="45">Trig</label>
+		<connector x="66" y="44" size="13" class="cCONTROL">
+			<connector component-id="c3" alt="pitch" />
+		</connector>
+		<label x="81" y="45">Pitch</label>
+		<connector x="194" y="44" size="13" class="cCONTROL">
+			<connector component-id="c2" alt="accent" />
+		</connector>
+		<connector x="238" y="44" size="13" class="cAUDIO">
+			<connector component-id="c4" alt="out" />
+		</connector>
 	</module>

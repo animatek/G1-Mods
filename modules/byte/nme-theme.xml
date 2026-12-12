@@ -1,35 +1,48 @@
-	<module component-id="m114" width="255" height="62">
+	<module component-id="m114" width="255" height="60">
 		<name>Byte</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<label x="40" y="5">Formula</label>
+		<textDisplay x="40" y="16" width="20" height="14">
+			<parameter component-id="p1" alt="formula" />
+		</textDisplay>
+		<button x="60" y="16" width="24" height="14" cyclic="false" landscape="true" mode="increment">
+			<parameter component-id="p1" alt="formula" />
+			<btn index="0"><image xlink:href="url(#btn-left-arrow)" /></btn>
+			<btn index="1"><image xlink:href="url(#btn-right-arrow)" /></btn>
+		</button>
+		<label x="96" y="5">Rate</label>
+		<textDisplay x="96" y="16" width="20" height="14">
+			<parameter component-id="p2" alt="rate" />
+		</textDisplay>
+		<button x="116" y="16" width="24" height="14" cyclic="false" landscape="true" mode="increment">
+			<parameter component-id="p2" alt="rate" />
+			<btn index="0"><image xlink:href="url(#btn-left-arrow)" /></btn>
+			<btn index="1"><image xlink:href="url(#btn-right-arrow)" /></btn>
+		</button>
+		<label x="152" y="5">B</label>
+		<textDisplay x="152" y="16" width="20" height="14">
+			<parameter component-id="p4" alt="b" />
+		</textDisplay>
+		<button x="172" y="16" width="24" height="14" cyclic="false" landscape="true" mode="increment">
+			<parameter component-id="p4" alt="b" />
+			<btn index="0"><image xlink:href="url(#btn-left-arrow)" /></btn>
+			<btn index="1"><image xlink:href="url(#btn-right-arrow)" /></btn>
+		</button>
+		<connector x="3" y="44" size="13" class="cAUDIO">
 			<connector component-id="c3" alt="master" />
 		</connector>
-		<connector x="44" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="cv" />
-		</connector>
-		<connector x="86" y="46" size="13" class="cLOGIC">
+		<label x="18" y="45">Mst</label>
+		<connector x="50" y="44" size="13" class="cLOGIC">
 			<connector component-id="c2" alt="reset" />
 		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="out" />
+		<label x="65" y="45">Rst</label>
+		<connector x="178" y="44" size="13" class="cCONTROL">
+			<connector component-id="c1" alt="cv" />
 		</connector>
-		<knob x="64" y="20" size="21">
-			<parameter component-id="p1" alt="formula" />
-		</knob>
-		<label x="58" y="6">Formula</label>
-		<knob x="115" y="20" size="21">
-			<parameter component-id="p2" alt="rate" />
-		</knob>
-		<label x="113" y="6">Rate</label>
-		<knob x="166" y="20" size="21">
+		<label x="208" y="21">A</label>
+		<knob x="200" y="32" size="21">
 			<parameter component-id="p3" alt="a" />
 		</knob>
-		<label x="174" y="6">A</label>
-		<knob x="217" y="20" size="21">
-			<parameter component-id="p4" alt="b" />
-		</knob>
-		<label x="225" y="6">B</label>
-		<label x="17" y="48">Mst</label>
-		<label x="59" y="48">CV</label>
-		<label x="101" y="48">Rst</label>
-		<label x="150" y="48">bytebeat</label>
+		<connector x="238" y="44" size="13" class="cAUDIO">
+			<connector component-id="c4" alt="out" />
+		</connector>
 	</module>

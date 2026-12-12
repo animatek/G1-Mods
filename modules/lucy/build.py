@@ -144,4 +144,4 @@ def build(b, new_type):
               Param("Prob", 127, at["PROB"], frac), Param("Loop", 127, at["LOOP"], routine=several(
                   (at["LOOP"], frac3), (at["LOOPK"], frac3 + f" 0680 {SEED:08x}"),     # addi.l #SEED,d0
                   (at["LOOPZ"], frac3 + f" 0680 {SEED:08x} e480 0680 00200000")))]  # asr.l #2,d0 / addi.l #$200000,d0
-    control_type(b, new_type, ASM, x_init, params)
+    control_type(b, new_type, ASM, x_init, params, led=20)

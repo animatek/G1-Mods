@@ -63,4 +63,4 @@ def build(b, new_type):
     audio_type(b, new_type, ASM, tuple(x),
                [Param("Decay", 127, at["KS"], kshort), Param("Level", 127, at["LEVEL"], full),
                 Param("VCA", 127, at["VCA"], full), Param("Ring", 127, at["Q"], damp),
-                Param("Ping", 127, at["PING"], full)])
+                Param("Ping", 127, at["PING"], full)], led=1)

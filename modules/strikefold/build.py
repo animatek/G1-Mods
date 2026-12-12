@@ -23,4 +23,4 @@ def build(b, new_type):
                [Param("Fold", 127, 0, frac), Param("Symm", 127, 1, frac), Param("CV amt", 127, 2, frac),
                 Param("Out", 127, 3, frac), Param("Decay", 127, 4, decay),
                 Param("Mode", 1, 17)],              # the value as it is: 0 fold, 1 wrap
-               library=LIB)
+               library=LIB, led=11)

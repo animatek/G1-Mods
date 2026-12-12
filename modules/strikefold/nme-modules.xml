@@ -6,6 +6,7 @@
     <connector component-id="c2" index="1" name="in" type="input" signal="audio" />
     <connector component-id="c3" index="2" name="strike" type="input" signal="logic" />
     <connector component-id="c4" index="0" name="out" type="output" signal="audio" />
+    <light component-id="ledTriggerIn" name="LED Trig" index="0" type="led" />
     <!-- parameter(s) -->
     <parameter component-id="p1" index="0" name="fold" class="parameter" defaultValue="0" extension="m1" />
     <parameter component-id="p2" index="1" name="symm" class="parameter" defaultValue="0" extension="m2" />

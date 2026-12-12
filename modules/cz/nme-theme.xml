@@ -1,43 +1,68 @@
-	<module component-id="m112" width="255" height="62">
+	<module component-id="m112" width="255" height="90">
 		<name>CZ</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="master" />
-		</connector>
-		<connector x="44" y="46" size="13" class="cAUDIO">
-			<connector component-id="c2" alt="dcw cv" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c3" alt="out" />
-		</connector>
-		<knob x="28" y="20" size="21">
+		<label x="86" y="5">A</label>
+		<button x="98" y="4" width="147" height="13" cyclic="false" landscape="true">
+			<parameter component-id="p3" alt="wave a" />
+			<btn index="0"><image xlink:href="./images/slice/wf_saw.png" /></btn>
+			<btn index="1"><image xlink:href="./images/slice/wf_square.png" /></btn>
+			<btn index="2">Pls</btn>
+			<btn index="3">DSin</btn>
+			<btn index="4">SPls</btn>
+			<btn index="5">Reso</btn>
+			<btn index="6">DPls</btn>
+		</button>
+		<label x="86" y="19">B</label>
+		<button x="77" y="18" width="168" height="13" cyclic="false" landscape="true">
+			<parameter component-id="p4" alt="wave b" />
+			<btn index="0">=A</btn>
+			<btn index="1"><image xlink:href="./images/slice/wf_saw.png" /></btn>
+			<btn index="2"><image xlink:href="./images/slice/wf_square.png" /></btn>
+			<btn index="3">Pls</btn>
+			<btn index="4">DSin</btn>
+			<btn index="5">SPls</btn>
+			<btn index="6">Reso</btn>
+			<btn index="7">DPls</btn>
+		</button>
+		<label x="76" y="33">Win</label>
+		<button x="98" y="32" width="126" height="13" cyclic="false" landscape="true">
+			<parameter component-id="p5" alt="window" />
+			<btn index="0">Off</btn>
+			<btn index="1"><image xlink:href="./images/slice/wf_saw.png" /></btn>
+			<btn index="2"><image xlink:href="./images/slice/wf_tri.png" /></btn>
+			<btn index="3">Trap</btn>
+			<btn index="4">Pls</btn>
+			<btn index="5">DSaw</btn>
+		</button>
+		<textDisplay x="22" y="66" width="34" height="16">
+			<parameter component-id="p1" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="47">Pitch</label>
+		<knob x="60" y="58" size="29">
 			<parameter component-id="p1" alt="pitch" />
 		</knob>
-		<label x="26" y="6">Pitch</label>
-		<knob x="61" y="20" size="21">
+		<label x="97" y="45">Fine</label>
+		<knob x="97" y="64" size="21">
 			<parameter component-id="p2" alt="fine" />
 		</knob>
-		<label x="59" y="6">Fine</label>
-		<knob x="93" y="20" size="21">
-			<parameter component-id="p3" alt="wave a" />
-		</knob>
-		<label x="91" y="6">WaveA</label>
-		<knob x="126" y="20" size="21">
-			<parameter component-id="p4" alt="wave b" />
-		</knob>
-		<label x="124" y="6">WaveB</label>
-		<knob x="159" y="20" size="21">
-			<parameter component-id="p5" alt="window" />
-		</knob>
-		<label x="157" y="6">Wind</label>
-		<knob x="191" y="20" size="21">
+		<resetButton x="103" y="56" width="9" height="6">
+			<parameter component-id="p2" alt="fine" />
+		</resetButton>
+		<connector x="130" y="68" size="13" class="cCONTROL">
+			<connector component-id="c2" alt="dcw cv" />
+		</connector>
+		<label x="149" y="53">DCW</label>
+		<knob x="146" y="64" size="21">
 			<parameter component-id="p6" alt="dcw" />
 		</knob>
-		<label x="189" y="6">DCW</label>
-		<knob x="224" y="20" size="21">
+		<label x="182" y="53">Level</label>
+		<knob x="184" y="64" size="21">
 			<parameter component-id="p7" alt="level" />
 		</knob>
-		<label x="222" y="6">Level</label>
-		<label x="17" y="48">Mst</label>
-		<label x="59" y="48">DCW</label>
-		<label x="120" y="48">phase distortion</label>
+		<label x="3" y="61">Mst</label>
+		<connector x="3" y="73" size="13" class="cAUDIO">
+			<connector component-id="c1" alt="master" />
+		</connector>
+		<connector x="238" y="73" size="13" class="cAUDIO">
+			<connector component-id="c3" alt="out" />
+		</connector>
 	</module>

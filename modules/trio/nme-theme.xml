@@ -1,47 +1,67 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="75">
 		<name>Trio</name>
-		<knob x="48" y="20" size="21">
-			<parameter component-id="p1" alt="wave" />
-		</knob>
-		<label x="46" y="6">Wave</label>
-		<knob x="74" y="20" size="21">
-			<parameter component-id="p2" alt="interval 2" />
-		</knob>
-		<label x="72" y="6">Int2</label>
-		<knob x="100" y="20" size="21">
-			<parameter component-id="p3" alt="interval 3" />
-		</knob>
-		<label x="98" y="6">Int3</label>
-		<knob x="126" y="20" size="21">
-			<parameter component-id="p4" alt="detune" />
-		</knob>
-		<label x="124" y="6">Detun</label>
-		<knob x="152" y="20" size="21">
-			<parameter component-id="p5" alt="pulse width" />
-		</knob>
-		<label x="150" y="6">PW</label>
-		<knob x="178" y="20" size="21">
+		<textDisplay x="22" y="24" width="34" height="16">
+			<parameter component-id="p6" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="3">Pitch</label>
+		<knob x="60" y="14" size="29">
 			<parameter component-id="p6" alt="pitch" />
 		</knob>
-		<label x="176" y="6">Pitch</label>
-		<knob x="204" y="20" size="21">
+		<label x="97" y="2">Fine</label>
+		<knob x="97" y="21" size="21">
 			<parameter component-id="p7" alt="fine" />
 		</knob>
-		<label x="202" y="6">Fine</label>
-		<knob x="230" y="20" size="21">
+		<resetButton x="103" y="13" width="9" height="6">
+			<parameter component-id="p7" alt="fine" />
+		</resetButton>
+		<label x="130" y="10">Detune</label>
+		<knob x="134" y="21" size="21">
+			<parameter component-id="p4" alt="detune" />
+		</knob>
+		<label x="166" y="10">Level</label>
+		<knob x="168" y="21" size="21">
 			<parameter component-id="p8" alt="level" />
 		</knob>
-		<label x="228" y="6">Level</label>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<label x="3" y="46">Mst</label>
+		<connector x="3" y="58" size="13" class="cAUDIO">
 			<connector component-id="c1" alt="master" />
 		</connector>
-		<label x="17" y="48">Mst</label>
-		<connector x="44" y="46" size="13" class="cCONTROL">
+		<connector x="50" y="58" size="13" class="cCONTROL">
 			<connector component-id="c2" alt="pw" />
 		</connector>
-		<label x="59" y="48">PW</label>
-		<connector x="238" y="46" size="13" class="cAUDIO">
+		<label x="71" y="45">PW</label>
+		<knob x="66" y="54" size="21">
+			<parameter component-id="p5" alt="pulse width" />
+		</knob>
+		<label x="120" y="43">Int2</label>
+		<knob x="120" y="54" size="21">
+			<parameter component-id="p2" alt="interval 2" />
+		</knob>
+		<label x="152" y="43">Int3</label>
+		<knob x="152" y="54" size="21">
+			<parameter component-id="p3" alt="interval 3" />
+		</knob>
+		<label x="207" y="3">Wave</label>
+		<button x="206" y="14" width="30" height="26" cyclic="false" landscape="false" mode="increment">
+			<parameter component-id="p1" alt="wave" />
+			<btn index="0">3Saw</btn>
+			<btn index="1">3Pls</btn>
+			<btn index="2">2PTri</btn>
+			<btn index="3">2STri</btn>
+			<btn index="4">3Tri</btn>
+			<btn index="5">SawA</btn>
+			<btn index="6">SawG</btn>
+			<btn index="7">PlsN</btn>
+			<btn index="8">Noise</btn>
+			<btn index="9">SySaw</btn>
+			<btn index="10">SyPls</btn>
+			<btn index="11">SyTri</btn>
+			<btn index="12">Ring</btn>
+			<btn index="13">Ring3</btn>
+			<btn index="14">RSaw</btn>
+			<btn index="15">RPls</btn>
+		</button>
+		<connector x="238" y="58" size="13" class="cAUDIO">
 			<connector component-id="c3" alt="out" />
 		</connector>
-		<label x="220" y="48">Out</label>
 	</module>

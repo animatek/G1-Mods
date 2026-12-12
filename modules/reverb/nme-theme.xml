@@ -1,51 +1,50 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="60">
 		<name>Reverb</name>
-		<knob x="62" y="20" size="21">
+		<label x="50" y="6">Size</label>
+		<knob x="50" y="17" size="21">
 			<parameter component-id="p1" alt="size" />
 		</knob>
-		<label x="60" y="6">Size</label>
-		<knob x="92" y="20" size="21">
+		<label x="78" y="6">Decay</label>
+		<knob x="80" y="17" size="21">
 			<parameter component-id="p2" alt="decay" />
 		</knob>
-		<label x="90" y="6">Decay</label>
-		<knob x="122" y="20" size="21">
+		<label x="106" y="6">Bright</label>
+		<knob x="110" y="17" size="21">
 			<parameter component-id="p3" alt="bright" />
 		</knob>
-		<label x="120" y="6">Bright</label>
-		<knob x="152" y="20" size="21">
+		<label x="140" y="6">Diff</label>
+		<knob x="140" y="17" size="21">
 			<parameter component-id="p4" alt="diff" />
 		</knob>
-		<label x="150" y="6">Diff</label>
-		<knob x="182" y="20" size="21">
+		<label x="173" y="6">Mix</label>
+		<knob x="170" y="17" size="21">
 			<parameter component-id="p5" alt="mix" />
 		</knob>
-		<label x="180" y="6">Mix</label>
-		<knob x="212" y="20" size="21">
+		<label x="203" y="6">Mod</label>
+		<knob x="200" y="17" size="21">
 			<parameter component-id="p6" alt="mod" />
 		</knob>
-		<label x="210" y="6">Mod</label>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<connector x="3" y="17" size="13" class="cAUDIO">
 			<connector component-id="c1" alt="in l" />
 		</connector>
-		<label x="17" y="48">L</label>
-		<connector x="28" y="46" size="13" class="cAUDIO">
+		<label x="18" y="18">L</label>
+		<connector x="3" y="44" size="13" class="cAUDIO">
 			<connector component-id="c2" alt="in r" />
 		</connector>
-		<label x="43" y="48">R</label>
-		<connector x="62" y="46" size="13" class="cCONTROL">
+		<label x="18" y="45">R</label>
+		<label x="120" y="45">Mod</label>
+		<connector x="144" y="44" size="13" class="cCONTROL">
 			<connector component-id="c3" alt="mod 1" />
 		</connector>
-		<label x="77" y="48">Mod1</label>
-		<connector x="106" y="46" size="13" class="cCONTROL">
+		<connector x="164" y="44" size="13" class="cCONTROL">
 			<connector component-id="c4" alt="mod 2" />
 		</connector>
-		<label x="121" y="48">Mod2</label>
-		<connector x="196" y="46" size="13" class="cAUDIO">
+		<connector x="238" y="17" size="13" class="cAUDIO">
 			<connector component-id="c5" alt="left" />
 		</connector>
-		<label x="186" y="48">L</label>
-		<connector x="238" y="46" size="13" class="cAUDIO">
+		<label x="231" y="18">L</label>
+		<connector x="238" y="44" size="13" class="cAUDIO">
 			<connector component-id="c6" alt="right" />
 		</connector>
-		<label x="228" y="48">R</label>
+		<label x="231" y="45">R</label>
 	</module>

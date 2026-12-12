@@ -88,4 +88,4 @@ def build(b, new_type):
                 Param("Snappy", 127, at["SNK"], routine=lambda b: b.put(words((at["SNK"], frac3), (at["SL"], look_up(root)),
                                                                               (at["DL"], other_end), (at["RQ"], look_up(r))))),
                 Param("Punch", 127, at["FMK"], frac),
-                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)], led=53)

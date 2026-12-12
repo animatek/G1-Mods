@@ -84,4 +84,4 @@ def build(b, new_type):
                       (at["PDEC"], look_up(decay))))),
                   Param("Click", 127, at["CLK"], click), Param("Pitch", 127, at["PR"], ratio),
                   Param("Fine", 127, at["FINE"], cents), Param("Level", 127, at["LEVEL"], frac)],
-               masters=(0,))
+               masters=(0,), led=62)

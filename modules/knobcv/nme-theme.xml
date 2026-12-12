@@ -1,22 +1,24 @@
 	<module component-id="m119" width="255" height="45">
 		<name>KnobCV</name>
-		<label x="20" y="8">In</label>
-		<connector x="18" y="22" size="13" class="cCONTROL">
+		<connector x="3" y="29" size="13" class="cCONTROL">
 			<connector component-id="c1" alt="in" />
 		</connector>
-		<label x="80" y="3">Knob</label>
-		<knob x="82" y="15" size="20">
-			<parameter component-id="p1" alt="knob" />
-		</knob>
-		<textDisplay x="108" y="19" width="24" height="14">
+		<label x="18" y="30">In</label>
+		<label x="60" y="17">Knob</label>
+		<textDisplay x="84" y="16" width="20" height="14">
 			<parameter component-id="p1" alt="knob" />
 		</textDisplay>
-		<label x="150" y="3">Amount</label>
-		<knob x="156" y="15" size="20">
+		<button x="104" y="16" width="24" height="14" cyclic="false" landscape="true" mode="increment">
+			<parameter component-id="p1" alt="knob" />
+			<btn index="0"><image xlink:href="url(#btn-left-arrow)" /></btn>
+			<btn index="1"><image xlink:href="url(#btn-right-arrow)" /></btn>
+		</button>
+		<label x="146" y="6">Amount</label>
+		<knob x="150" y="17" size="21">
 			<parameter component-id="p2" alt="amount" />
 		</knob>
-		<label x="222" y="8">Thru</label>
-		<connector x="228" y="22" size="13" class="cCONTROL">
+		<connector x="238" y="29" size="13" class="cCONTROL">
 			<connector component-id="c2" alt="thru" />
 		</connector>
+		<label x="216" y="30">Thru</label>
 	</module>

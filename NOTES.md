@@ -307,6 +307,32 @@ opcodes disassembled by G1-Emu's `dspdis` (built once into `out/`).
 - NME: `<light ... type="led">` in `modules.xml` and in the theme. The FlipFlop's panel is now
   laid out like the G2's.
 
+## An audio type's LED (2026-12-12)
+
+- **An audio type registers its LED with `$116874(slot, section, module, value routine, part)`**, as the
+  EqMid does (its `+$0C`, `$13EB2A`), with part 0. `$116832`, the RndPulsGen's, is the same call with the
+  part fixed at 1 (control): an audio type registered through it is polled with its control records,
+  which an audio-only type has empty, and reads nothing. Both add to the same list (`$1168FC`); in the
+  3.03b `$116874` is `$20` up, as its neighbour.
+- **The records an audio LED is polled with give the X base as two words**: the voice area's start at
+  `+4` of the first, the module's place in it at `+6` of the second (`+8` of the first is where the
+  module's X ends). Measured in G1-Emu's X dumps (`G1_DUMP`): a StrikeFold after an OscA has its words at
+  `$6C`, the records' `+4` `$60` and `+6` `$0C`; a Kick8 alone at `$60` with `+6` 0. The EqMid's own value
+  routine reads at `+4` too (through `$10C414`).
+- **Lit means above 0**, as a G1 logic signal is high: a gate's raw value from a bipolar LFO is not 0 on
+  its low half either (the Envelope's LED was lit all the time with "not 0"). The value routine shifts
+  the 24-bit word up by 8 and tests the sign (`lsl.l #8,d0 / tst.l d0 / sgt d0`).
+- The DSP number is pushed as a word after `move.b (a2),d0`; d0 held the address before, so its high
+  byte came along (`$0400` for DSP 0 at an address of `$489`). It is cleared first now (`moveq #0,d0`).
+- Twelve of our modules light from an X word they already had (no DSP code changed): the drums' Trig,
+  Speak's and StrikeFold's, the LPG's ping held, the Organ's gate, Lucy's output (Animatek's String,
+  Envelope and Random: branch `animatek-panels`). `tests/check_leds.py` finds each module's own LED as NME numbers them
+  (`LightMeterLayout`: the poly section first, then the common, by module index, every module as many as
+  its theme's `led` lights) and plays its patch with a note (lit) and without (never lit), or, when the
+  patch clocks the module itself, wants it seen lit and dark.
+- **Op4 is left without one**: its gate word (`GT`, X 36, `$7F0000` when high) is written by its gate
+  job, and in G1-Emu the word read at the record's place stayed 0 while a note was held. Not found yet.
+
 ## Type 122: Noise S&H (2026-10-16)
 
 *Taken out on 2026-10-17 to free type 122: a G1 Noise into a Sample&Hold does it. Its code and

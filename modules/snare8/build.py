@@ -80,4 +80,4 @@ def build(b, new_type):
                 Param("Decay", 127, at["QS"], routine=lambda b: b.put(two_words((at["QS"], look_up(q)), (at["NEDC"], look_up(ned))))),
                 Param("Tone", 127, at["TONE"], frac),
                 Param("Snappy", 127, at["SN"], routine=lambda b: b.put(two_words((at["SN"], frac3), (at["SNG"], noise)))),
-                Param("Accent", 127, at["H"], height), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], height), Param("Level", 127, at["LEVEL"], frac)], led=7)

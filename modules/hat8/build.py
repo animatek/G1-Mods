@@ -74,4 +74,4 @@ def build(b, new_type):
                 Param("Tone", 127, at["GQ"], routine=lambda b: b.put(words((at["GQ"], look_up(gq)), (at["RGB"], look_up(rgb)),
                                                                            (at["HB"], look_up(hb)), (at["HH"], look_up(hh)), (at["TG8"], tg8)))),
                 Param("Noise", 127, at["NZ"], frac),
-                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)], led=28)

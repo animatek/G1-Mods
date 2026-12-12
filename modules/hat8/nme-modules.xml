@@ -6,6 +6,7 @@
     <connector component-id="c2" index="1" name="accent" type="input" signal="control" />
     <connector component-id="c3" index="2" name="open" type="input" signal="control" />
     <connector component-id="c4" index="0" name="out" type="output" signal="audio" />
+    <light component-id="ledTriggerIn" name="LED Trig" index="0" type="led" />
     <!-- parameter(s) -->
     <parameter component-id="p1" index="0" name="tune" class="parameter" defaultValue="104" extension="m1" />
     <parameter component-id="p2" index="1" name="decay" class="parameter" defaultValue="50" extension="m2" />

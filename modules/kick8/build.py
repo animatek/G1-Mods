@@ -74,4 +74,4 @@ def build(b, new_type):
                 Param("Decay", 127, at["QS"], f"41f9 {q:08x} 2030 2c00"),     # lea table,a0 / move.l (a0,d2.l*4),d0
                 Param("Tone", 127, at["TT"], routine=lambda b: b.put(two_words((at["TT"], look_up(tone)), (at["LEAK"], leak)))),
                 Param("Punch", 127, at["AFM"], frac), Param("Bend", 127, at["SFM"], frac),
-                Param("Accent", 127, at["H"], height), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], height), Param("Level", 127, at["LEVEL"], frac)], led=19)

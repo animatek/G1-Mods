@@ -61,4 +61,4 @@ def build(b, new_type):
                 Param("Decay", 127, at["DCC"], f"41f9 {decay:08x} 2030 2c00"),
                 Param("Open", 127, at["DCO"], f"41f9 {decay:08x} 2030 2c00"),
                 Param("Bright", 127, at["DUTY"], count),
-                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)])
+                Param("Accent", 127, at["H"], accent), Param("Level", 127, at["LEVEL"], frac)], led=21)

@@ -1,39 +1,42 @@
-	<module component-id="m116" width="255" height="62">
+	<module component-id="m116" width="255" height="75">
 		<name>TZFM</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="master" />
-		</connector>
-		<connector x="44" y="46" size="13" class="cAUDIO">
-			<connector component-id="c3" alt="fm" />
-		</connector>
-		<connector x="86" y="46" size="13" class="cAUDIO">
-			<connector component-id="c2" alt="cv" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="out" />
-		</connector>
-		<knob x="64" y="20" size="21">
+		<textDisplay x="22" y="24" width="34" height="16">
+			<parameter component-id="p1" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="3">Pitch</label>
+		<knob x="60" y="14" size="29">
 			<parameter component-id="p1" alt="pitch" />
 		</knob>
-		<label x="62" y="6">Pitch</label>
-		<knob x="105" y="20" size="21">
+		<label x="97" y="2">Fine</label>
+		<knob x="97" y="21" size="21">
 			<parameter component-id="p2" alt="fine" />
 		</knob>
-		<label x="103" y="6">Fine</label>
-		<knob x="146" y="20" size="21">
-			<parameter component-id="p3" alt="index" />
-		</knob>
-		<label x="144" y="6">Index</label>
-		<knob x="187" y="20" size="21">
-			<parameter component-id="p4" alt="cv amount" />
-		</knob>
-		<label x="185" y="6">CV amt</label>
-		<knob x="228" y="20" size="21">
+		<resetButton x="103" y="13" width="9" height="6">
+			<parameter component-id="p2" alt="fine" />
+		</resetButton>
+		<label x="134" y="10">Fdbk</label>
+		<knob x="134" y="21" size="21">
 			<parameter component-id="p5" alt="feedback" />
 		</knob>
-		<label x="226" y="6">Fbk</label>
-		<label x="17" y="48">Mst</label>
-		<label x="59" y="48">FM</label>
-		<label x="101" y="48">CV</label>
-		<label x="120" y="48">through-zero FM</label>
+		<label x="3" y="46">Mst</label>
+		<connector x="3" y="58" size="13" class="cAUDIO">
+			<connector component-id="c1" alt="master" />
+		</connector>
+		<connector x="50" y="58" size="13" class="cAUDIO">
+			<connector component-id="c3" alt="fm" />
+		</connector>
+		<label x="64" y="45">Index</label>
+		<knob x="66" y="54" size="21">
+			<parameter component-id="p3" alt="index" />
+		</knob>
+		<connector x="100" y="58" size="13" class="cCONTROL">
+			<connector component-id="c2" alt="cv" />
+		</connector>
+		<label x="121" y="45">CV</label>
+		<knob x="116" y="54" size="21">
+			<parameter component-id="p4" alt="cv amount" />
+		</knob>
+		<connector x="238" y="58" size="13" class="cAUDIO">
+			<connector component-id="c4" alt="out" />
+		</connector>
 	</module>

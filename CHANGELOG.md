@@ -5,6 +5,30 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-12
 
+- [panels] zombieFredrik, Claude: **our panels laid out by the house rules** (Clavia's conventions, in the
+  maintainer's notes, `nme-panels.md`): all of ours but Level, Bits, 8Counter, Divider and Op4. Animatek's
+  modules are untouched here; the same rules for them are a proposal of their own (branch
+  `animatek-panels`). Oscillators as CSaw and Chip (Pitch's value in a display beside its big knob, shown
+  as 0 at the master's with `value-64`; Fine with its reset dot; CV pairs on the bottom row); counts as a
+  display with ◀▶ (Byte's three, KnobCV's Knob, ChipArp's none: its Steps and Oct are buttons); modes as
+  rows of buttons, Clavia's icons where one fits (CZ's waves and window, Organ's Perc, Raw|Cln,
+  Loop|Data|Xor stacked, Stop|Slow|Fast); no describing text; labels clear of the names. Heights: CZ 6,
+  Organ 7, ChipArp, TZFM, Swarm, Triple, Monk, Trio, Wave and Circles 5, Lucy 6 (was 7). Laid out with
+  the maintainer's panel kit; looked at in NME's snapshot mode beside Clavia's panels; `check_nme_data`
+  and `check_web_bundle` pass.
+- [LEDs] zombieFredrik, Claude: **twelve of our modules light an LED, and an audio type can have one.**
+  Lucy's output (by Out, as an LFO's), Organ's gate, the six drums', Speak's and StrikeFold's Trig, LPG's
+  ping (beside the jack, as the ADSR's and the DrumSynth's), each from an X word it already had: no DSP
+  code changed. `audio_type` takes `led=` as `control_type` does; an audio type registers it with
+  `$116874` and part 0, as the EqMid does (`$116832` fixes the part at 1, and an audio type polled with its
+  control records read nothing), and its value routine finds the X words at the first record's `+4` plus
+  the second's `+6`. Lit now means above 0, as a logic signal is high (an LFO's low half lit a gate LED
+  with "not 0"; FlipFlop's, the one LED before these, is 0 or high and lights as before), and the DSP
+  number is pushed clean (`moveq #0,d0` first: the address's high byte came along). NOTES.md, "An audio
+  type's LED". Checked by the new `tests/check_leds.py`: each module's own LED, numbered as NME numbers
+  them, lit with a note and never without one (or, where the patch clocks the module, seen both);
+  FlipFlop's too. Op4 has none yet: its gate word stays 0 where its LED would read it.
+
 - [Fold, StrikeFold] zombieFredrik, Claude: **a Mode parameter, Fold or Wrap.** Wrapped, what passes the
   top comes back from the bottom ((y + 1) mod 2 - 1, the accumulator's low 24 bits), its jumps left sharp:
   the G1's WaveWrap folds, so this is the only wrap in it. The library (`lib/foldcore.asm`) has a second

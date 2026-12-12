@@ -1,10 +1,11 @@
   <module component-id="m119" index="119" name="Lucy" fullname="Lucy's Gym: a clocked lane (G1-Mods)" category="Sequencer (mods)">
-    <image type="screenshot" src="img/modules/module-9.png" width="256" height="90" />
+    <image type="screenshot" src="img/modules/module-9.png" width="256" height="92" />
     <image type="icon16x16" src="img/icons/16x16/module-id-9.png" width="16" height="16" />
     <image type="icon32x32" src="img/icons/32x32/module-id-9.png" width="32" height="32" />
     <connector component-id="c1" index="0" name="clk" type="input" signal="logic" />
     <connector component-id="c2" index="1" name="rst" type="input" signal="logic" />
     <connector component-id="c3" index="0" name="out" type="output" signal="control" />
+    <light component-id="ledControlOut" name="LED Out" index="0" type="led" />
     <!-- parameter(s) -->
     <parameter component-id="p1" index="0" name="rate" class="parameter" defaultValue="8" maxValue="19" extension="m1" />
     <parameter component-id="p2" index="1" name="wave" class="parameter" defaultValue="0" maxValue="7" extension="m2" />
@@ -33,6 +34,6 @@
     <attribute name="prog-mem" type="double" value="1.0" />
     <attribute name="dyn-mem" type="double" value="0.375" />
     <attribute name="zero-page" type="double" value="0.875" />
-    <attribute name="height" type="integer" value="7" />
+    <attribute name="height" type="integer" value="6" />
     <attribute name="background" value="#e5babf" />
   </module>

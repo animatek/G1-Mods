@@ -1,47 +1,49 @@
-	<module component-id="m119" width="255" height="62">
+	<module component-id="m119" width="255" height="60">
 		<name>Rotary</name>
-		<knob x="52" y="20" size="21">
-			<parameter component-id="p1" alt="speed" />
-		</knob>
-		<label x="50" y="6">Spd</label>
-		<knob x="78" y="20" size="21">
+		<label x="56" y="6">Rate</label>
+		<knob x="56" y="17" size="21">
 			<parameter component-id="p2" alt="rate" />
 		</knob>
-		<label x="76" y="6">Rate</label>
-		<knob x="104" y="20" size="21">
+		<label x="82" y="6">Accel</label>
+		<knob x="84" y="17" size="21">
 			<parameter component-id="p3" alt="accel" />
 		</knob>
-		<label x="102" y="6">Acc</label>
-		<knob x="130" y="20" size="21">
+		<label x="112" y="6">Dopp</label>
+		<knob x="112" y="17" size="21">
 			<parameter component-id="p4" alt="doppler" />
 		</knob>
-		<label x="128" y="6">Dop</label>
-		<knob x="156" y="20" size="21">
+		<label x="140" y="6">Trem</label>
+		<knob x="140" y="17" size="21">
 			<parameter component-id="p5" alt="tremolo" />
 		</knob>
-		<label x="154" y="6">Trem</label>
-		<knob x="182" y="20" size="21">
+		<label x="168" y="6">Horn</label>
+		<knob x="168" y="17" size="21">
 			<parameter component-id="p6" alt="horn" />
 		</knob>
-		<label x="180" y="6">Horn</label>
-		<knob x="208" y="20" size="21">
+		<label x="196" y="6">Drum</label>
+		<knob x="196" y="17" size="21">
 			<parameter component-id="p7" alt="drum" />
 		</knob>
-		<label x="206" y="6">Drum</label>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<connector x="3" y="44" size="13" class="cAUDIO">
 			<connector component-id="c2" alt="in" />
 		</connector>
-		<label x="17" y="48">In</label>
-		<connector x="44" y="46" size="13" class="cLOGIC">
+		<label x="18" y="45">In</label>
+		<connector x="46" y="44" size="13" class="cLOGIC">
 			<connector component-id="c1" alt="fast" />
 		</connector>
-		<label x="59" y="48">Fast</label>
-		<connector x="196" y="46" size="13" class="cAUDIO">
+		<label x="61" y="45">Fast</label>
+		<button x="96" y="44" width="90" height="13" cyclic="false" landscape="true">
+			<parameter component-id="p1" alt="speed" />
+			<btn index="0">Stop</btn>
+			<btn index="1">Slow</btn>
+			<btn index="2">Fast</btn>
+		</button>
+		<connector x="238" y="17" size="13" class="cAUDIO">
 			<connector component-id="c3" alt="left" />
 		</connector>
-		<label x="186" y="48">L</label>
-		<connector x="238" y="46" size="13" class="cAUDIO">
+		<label x="231" y="18">L</label>
+		<connector x="238" y="44" size="13" class="cAUDIO">
 			<connector component-id="c4" alt="right" />
 		</connector>
-		<label x="228" y="48">R</label>
+		<label x="231" y="45">R</label>
 	</module>

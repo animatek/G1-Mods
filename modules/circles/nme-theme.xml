@@ -1,50 +1,50 @@
-	<module component-id="m108" width="255" height="62">
+	<module component-id="m108" width="255" height="75">
 		<name>Circles</name>
-		<connector x="2" y="46" size="13" class="cAUDIO">
+		<label x="3" y="14">In</label>
+		<connector x="3" y="26" size="13" class="cAUDIO">
 			<connector component-id="c5" alt="in" />
 		</connector>
-		<connector x="34" y="46" size="13" class="cAUDIO">
-			<connector component-id="c1" alt="master" />
-		</connector>
-		<connector x="76" y="46" size="13" class="cAUDIO">
-			<connector component-id="c2" alt="struct cv" />
-		</connector>
-		<connector x="118" y="46" size="13" class="cAUDIO">
-			<connector component-id="c3" alt="bright cv" />
-		</connector>
-		<connector x="160" y="46" size="13" class="cAUDIO">
-			<connector component-id="c4" alt="damp cv" />
-		</connector>
-		<connector x="238" y="46" size="13" class="cAUDIO">
-			<connector component-id="c6" alt="out" />
-		</connector>
-		<knob x="52" y="20" size="21">
+		<textDisplay x="22" y="24" width="34" height="16">
+			<parameter component-id="p1" alt="pitch" />
+		</textDisplay>
+		<label x="62" y="3">Pitch</label>
+		<knob x="60" y="14" size="29">
 			<parameter component-id="p1" alt="pitch" />
 		</knob>
-		<label x="50" y="6">Pitch</label>
-		<knob x="83" y="20" size="21">
-			<parameter component-id="p2" alt="structure" />
-		</knob>
-		<label x="81" y="6">Stru</label>
-		<knob x="114" y="20" size="21">
-			<parameter component-id="p3" alt="brightness" />
-		</knob>
-		<label x="112" y="6">Brt</label>
-		<knob x="146" y="20" size="21">
-			<parameter component-id="p4" alt="damping" />
-		</knob>
-		<label x="144" y="6">Damp</label>
-		<knob x="177" y="20" size="21">
+		<label x="107" y="10">Pos</label>
+		<knob x="104" y="21" size="21">
 			<parameter component-id="p5" alt="position" />
 		</knob>
-		<label x="175" y="6">Pos</label>
-		<knob x="208" y="20" size="21">
+		<label x="138" y="10">Level</label>
+		<knob x="140" y="21" size="21">
 			<parameter component-id="p6" alt="level" />
 		</knob>
-		<label x="206" y="6">Level</label>
-		<label x="16" y="48">In</label>
-		<label x="48" y="48">Mst</label>
-		<label x="90" y="48">Str</label>
-		<label x="132" y="48">Bri</label>
-		<label x="174" y="48">Dmp</label>
+		<label x="3" y="46">Mst</label>
+		<connector x="3" y="58" size="13" class="cAUDIO">
+			<connector component-id="c1" alt="master" />
+		</connector>
+		<connector x="50" y="58" size="13" class="cCONTROL">
+			<connector component-id="c2" alt="struct cv" />
+		</connector>
+		<label x="64" y="45">Struct</label>
+		<knob x="66" y="54" size="21">
+			<parameter component-id="p2" alt="structure" />
+		</knob>
+		<connector x="100" y="58" size="13" class="cCONTROL">
+			<connector component-id="c3" alt="bright cv" />
+		</connector>
+		<label x="114" y="45">Bright</label>
+		<knob x="116" y="54" size="21">
+			<parameter component-id="p3" alt="brightness" />
+		</knob>
+		<connector x="150" y="58" size="13" class="cCONTROL">
+			<connector component-id="c4" alt="damp cv" />
+		</connector>
+		<label x="166" y="45">Damp</label>
+		<knob x="166" y="54" size="21">
+			<parameter component-id="p4" alt="damping" />
+		</knob>
+		<connector x="238" y="58" size="13" class="cAUDIO">
+			<connector component-id="c6" alt="out" />
+		</connector>
 	</module>

@@ -24,13 +24,12 @@
 			<parameter component-id="p7" alt="bits" />
 		</knob>
 		<label x="194" y="6">Bits</label>
-		<button x="218" y="22" width="32" height="16" cyclic="true" landscape="false">
+		<button x="220" y="3" width="32" height="39" cyclic="false" landscape="false">
 			<parameter component-id="p6" alt="mode" />
 			<btn index="0">Loop</btn>
 			<btn index="1">Data</btn>
 			<btn index="2">Xor</btn>
 		</button>
-		<label x="222" y="6">In</label>
 		<light component-id="ledBits" type="led-array" steps="8" bits="true" x="60" y="47" width="136" height="7" />
 		<connector x="2" y="62" size="13" class="cLOGIC">
 			<connector component-id="c1" alt="clock" />
