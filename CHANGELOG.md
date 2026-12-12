@@ -9,7 +9,8 @@ line here, in the same commit (see `CLAUDE.md`).
   the slave oscillators (OscSlvA, OscA): Mst at the left, Pitch's value in a display beside a big knob,
   Fine with its reset dot, each CV input beside the knob it moves (CSaw's two on a bottom row, as OscA's
   modulation row), Out at the right edge; Chip's eight waves as a row of buttons at the top right,
-  grouped NES · GB and SID, where they were a knob. Fold as WaveWrap: the CV and its amount, the big
+  grouped NES · GB and SID, where they were a knob; each with its icon (Clavia's pulse, noise and
+  triangle; a stepped wave and the SID's two combined waves drawn new in NME, escape-frames). Fold as WaveWrap: the CV and its amount, the big
   Fold knob, Symm and Level, In -> Out at the right. Pitch and Fine show -64..63 (value-64, as Clavia's
   Detune). Chip is 5 rows (was 4), CSaw 5 (4), Fold 3 (4). Panels only: parameters, ports and patches
   are as they were. Checked: NME draws them (pictures in its snapshot mode, beside OscSlvA, OscA and
