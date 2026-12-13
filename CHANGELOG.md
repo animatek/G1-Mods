@@ -5,6 +5,21 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-13
 
+- [Build] zombieFredrik, Claude: **our reads of a DSP give up instead of stopping the synth.** The OS reads a DSP's
+  X word (`$10C32E`, `$10C34E` in the 3.03b) by writing the address and two host commands and waiting for the
+  answer with no way out, so a DSP that does not answer stops the main loop: panel, MIDI and editor together
+  (what the Key showed on 2026-12-13, image 68, on `lucy-talks` right after its voices went 1 -> 2 -> 1; the
+  cause is not known). Every call of it in the package, the three polls' and our LEDs', meters' and steps' value
+  routines, 23 in `all`, now goes to `read_x_bounded` (finish): the same read, the DSP number checked (0-3), an
+  answer left from a read that gave up taken away first, and `$2000` turns of the wait at most. Each answer is
+  kept by DSP and address (64 entries); one that does not come gives the last one, so a poll sees no change
+  and a module goes quiet where the synth would have stopped. Clavia's own reads are untouched.
+  `G1MODS_READ_WAITS=1` leaves the OS's read. Shown in G1-Emu with the bench's lost host commands
+  (`G1_HOSTRACE=lose`, limited to a range of 68k PCs; local): with the OS's read, one command lost from it
+  and the 68k waits for good at `$10C35C`; with ours, 404 lost from it on `lucy-talks` and the main loop goes
+  on to the end of the run, the patch playing. `check_knobcv`, `check_note_out`, `check_ctrl_send` and
+  `check_leds` pass under `G1_REGPOISON` and `G1_HANGCHECK`.
+
 - [Build] zombieFredrik, Claude: **the main loop's polls at most once a millisecond.** Note Out's, CtrlSend's and
   KnobCV's polls chain on the main loop's first call and each took about 300 instructions every turn, where the
   OS's own idle turn is about 270: in G1-Emu, with `both.pch` playing and none of the three in the patch, the

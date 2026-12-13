@@ -115,6 +115,18 @@ TICK = 0x1C57E0             # the timer interrupt's count ($1C5800 in the 3.03b;
 TICK_READ = 0x1008B8        # move.l TICK,d2 in the timer interrupt ($1008A4), at the same place in both
 POLL_TICKS = 4              # 4 / 4096 s: about 1 ms
 POLL_EVERY_TURN = os.environ.get("G1MODS_POLL_EVERY_TURN") == "1"
+# The OS reads a DSP's X word ($10C32E: the address to the host port, host commands $BF and $BB) and waits for
+# the answer with no way out: a DSP that does not answer stops the main loop, and with it the panel, MIDI and
+# the editor (the Key on 2026-12-13, image 68, lucy-talks after its voices went 1 -> 2 -> 1). Every call of it in
+# the package (the polls, the LEDs', meters' and steps' value routines) goes to read_x_bounded instead (finish):
+# the same read, a DSP number checked (0-3), an answer left over from a read that gave up taken away first,
+# and READ_TRIES turns of the wait at most. Each answer is kept, by DSP and address, in READ_CACHE entries;
+# one that does not come gives the last answer from there (0 if there is none), so a poll sees nothing change
+# and a module goes quiet where the synth would have stopped. G1MODS_READ_WAITS=1 leaves the OS's read.
+READ_X, READ_X_PORTS = 0x10C32E, 0x15BD68  # the read; the table of the four DSPs' host ports it indexes
+READ_TRIES = 0x2000                     # turns of the wait: a few ms on a 68331, where an answer takes µs
+READ_CACHE = 64
+READ_WAITS = os.environ.get("G1MODS_READ_WAITS") == "1"
 LIST_LAST_JSR = 0x10DF1E  # the registration list's last jsr (type 17's, $143350)
 LIST_LAST_TARGET = 0x143350
 
@@ -165,6 +177,7 @@ MICRO_ADDR = {
 RACK303B_SHIFT = 0x20
 RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
                                    0x1C57E0,                                                # TICK (RAM: $20 up too)
+                                   0x15BD68,                                                # READ_X_PORTS
                                    0x102C7E,                                                # LABEL_SITE
                                    0x100EE0, 0x10219E} | {   # the panel functions' hook (system/panel)
     0x11D86A, 0x11B00E, 0x11B000, 0x103E78, 0x11DD08, 0x11F23E, 0x112B6E,   # the escape frames' (below)
@@ -346,7 +359,7 @@ def _asm68k(items):
     """Hand-assembled 68k with labels: items are hex strings, ("label", name), ("bcc.s", opcode byte, name),
     ("dbra", register, name), ("lea.pc", opcode word, name) and ("idx.pc", opcode word, index register, name)."""
     size = lambda it: (len(bytes.fromhex(it.replace(" ", ""))) if isinstance(it, str) else
-                       {"label": 0, "bcc.s": 2, "dbra": 4, "lea.pc": 4, "idx.pc": 4}[it[0]])
+                       {"label": 0, "bcc.s": 2, "dbra": 4, "lea.pc": 4, "idx.pc": 4, "dbcc": 4}[it[0]])
     at, labels = 0, {}
     for it in items:
         if not isinstance(it, str) and it[0] == "label":
@@ -362,7 +375,7 @@ def _asm68k(items):
             out += bytes([it[1], d & 0xFF])
         elif it[0] == "dbra":
             out += bytes([0x51, 0xC8 + it[1]]) + ((labels[it[2]] - (len(out) + 2)) & 0xFFFF).to_bytes(2, "big")
-        elif it[0] == "lea.pc":
+        elif it[0] in ("lea.pc", "dbcc"):     # ("dbcc", opcode word with its register, name): a DBcc
             out += it[1].to_bytes(2, "big") + ((labels[it[2]] - (len(out) + 2)) & 0xFFFF).to_bytes(2, "big")
         elif it[0] == "idx.pc":
             d = labels[it[3]] - (len(out) + 2)
@@ -651,6 +664,8 @@ class Build:
             self._label()
         if not POLL_EVERY_TURN and TARGET != "micro" and osa(MAIN_LOOP_CALL) in self.calls:
             self._poll_gate()
+        if not READ_WAITS and TARGET != "micro":
+            self._bounded_reads()
         reg = self.put(register_routine() + b"".join(self.register) + b"\xff\xff")
         if self.boot:       # the types first, then what else there is to do at boot
             reg = self.put(bytes.fromhex("4eb9") + reg.to_bytes(4, "big") + b"".join(self.boot) + bytes.fromhex("4e75"))
@@ -741,6 +756,53 @@ class Build:
             ("label", "skip"), "4ef9" + f"{first:08x}", # jmp the OS's own call
             ("label", "last"), "00000000"])[0])
         self.calls[at] = (first, gate)
+
+    def _bounded_reads(self):
+        """Every jsr to the OS's X read in the package to read_x_bounded (see READ_X)."""
+        read, ports = osa(READ_X), osa(READ_X_PORTS)
+        o = ram_to_rom(read)
+        assert bytes(self.rom[o:o + 36]) == bytes.fromhex("2f0a 7000 102f 0009 207c" + f"{ports:08x}" + "2470 0400 256f 000a 0004"
+                                                         "157c 00bf 0001 157c 00bb 0001"), "the OS's X read is not what it was"
+        call = bytes.fromhex("4eb9") + read.to_bytes(4, "big")
+        if not any(call in data for _, data in self.blocks):
+            return
+        bounded = self.put(_asm68k([
+            "48e7 2020",                                # movem.l d2/a2,-(sp)   (12,sp) the DSP, (14,sp) the address
+            "7000 102f 000d",                           # moveq #0,d0 / move.b (13,sp),d0
+            "0c00 0003", ("bcc.s", 0x62, "fail"),       # cmpi.b #3,d0 / bhi.s: no such DSP
+            "207c" + f"{ports:08x}", "2470 0400",       # movea.l #ports,a0 / movea.l (0,a0,d0.w*4),a2
+            "082a 0000 0002", ("bcc.s", 0x67, "ask"),   # btst #0,(2,a2) / beq.s: nothing left over
+            "222a 0004",                                # move.l (4,a2),d1: an answer that came too late, away
+            ("label", "ask"),
+            "256f 000e 0004",                           # move.l (14,sp),(4,a2)   the address
+            "157c 00bf 0001 157c 00bb 0001",            # move.b #$BF,(1,a2) / move.b #$BB,(1,a2)   as the OS's
+            "343c" + f"{READ_TRIES - 1:04x}",           # move.w #READ_TRIES-1,d2
+            ("label", "wait"), "082a 0000 0002",        # btst #0,(2,a2)
+            ("dbcc", 0x56CA, "wait"),                   # dbne d2,wait: until it is set, or the tries are over
+            ("bcc.s", 0x67, "fail"),                    # beq.s: no answer
+            "202a 0004",                                # move.l (4,a2),d0   the answer
+            ("bcc.s", 0x61, "entry"),                   # bsr.s entry: a0 = its entry, d1 = its key
+            "20c1 2080",                                # move.l d1,(a0)+ / move.l d0,(a0)   kept
+            ("bcc.s", 0x60, "done"),
+            ("label", "fail"),
+            ("bcc.s", 0x61, "entry"),
+            "7000 b298", ("bcc.s", 0x66, "done"),       # moveq #0,d0 / cmp.l (a0)+,d1 / bne.s: none kept
+            "2010",                                     # move.l (a0),d0   the last answer
+            ("label", "done"), "4cdf 0404 4e75",        # movem.l (sp)+,d2/a2 / rts
+            ("label", "entry"),                         # (16,sp) the DSP, (18,sp) the address, under the bsr
+            "222f 0012 0281 00ff ffff",                 # move.l (18,sp),d1 / andi.l #$FFFFFF,d1
+            "7400 142f 0011 e09a 8282",                 # moveq #0,d2 / move.b (17,sp),d2 / ror.l #8,d2 / or.l d2,d1: the key
+            "2401 e19a d481",                           # move.l d1,d2 / rol.l #8,d2 / add.l d1,d2
+            "0242" + f"{READ_CACHE - 1:04x}", "e74a",   # andi.w #READ_CACHE-1,d2 / lsl.w #3,d2
+            ("lea.pc", 0x41FA, "cache"), "d0c2 4e75",   # lea cache(pc),a0 / adda.w d2,a0 / rts
+            ("label", "cache"), "00" * (8 * READ_CACHE)])[0])
+        target = bytes.fromhex("4eb9") + bounded.to_bytes(4, "big")
+        n = 0
+        for i, (at, data) in enumerate(self.blocks):
+            if at != bounded and call in data:
+                n += data.count(call)
+                self.blocks[i] = (at, data.replace(call, target))
+        self.bounded_reads = n
 
     def _label(self):
         """G1MODS_LABEL: the start message's version line with the build's label after it."""
