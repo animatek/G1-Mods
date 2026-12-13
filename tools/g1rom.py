@@ -1434,6 +1434,12 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
     path = asm if os.path.isabs(asm) else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "dsp", asm)   # a module's, or dsp/'s
     code, marks, _ = dspasm.assemble(path)
+    # Control-rate code runs at the main level, and the sample interrupt saves only x, y, a, b and r2-r5 on
+    # its stack: any other register can change between two instructions (Clavia's own audio code changes r1
+    # in half the samples). Lucy jumped by r1 and killed a DSP on the Key (2026-12-14); none may name one.
+    unsaved = sorted({m for line in open(path) for m in
+                      re.findall(r"\b(r[0167]|n[0-7]|m[0-7])\b", line.partition(";")[0])})
+    assert not unsaved, f"{path}: control-rate code names {', '.join(unsaved)}, which the sample interrupt does not save"
     inputs = {int(k[2:]): v for k, v in marks.items() if re.fullmatch(r"in\d+", k)}
     outputs = {int(k[3:]): v for k, v in marks.items() if re.fullmatch(r"out\d+", k)}
     assert sorted(inputs) == list(range(len(inputs))) and sorted(outputs) == list(range(len(outputs)))

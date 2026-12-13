@@ -65,6 +65,11 @@
 ; [55] Width.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
+; No r1 (nor r0, r6, r7, an n or an m): this is control-rate code, run at the main level, and the
+; sample interrupt saves only x, y, a, b and r2-r5 (2026-12-14: Lucy jumped by r1, `move x1,r1` /
+; `bra r1`, and a sample interrupt between the two came back with an audio module's r1: the DSP ran
+; off into nowhere on the Key, Speak with eight Lucy; the docs session's finding). The jumps go by r2,
+; which every turn loads afresh.
 
     move r3,r2
     move #$1,x0
@@ -79,9 +84,9 @@
     move b1,x:(r2)+          ;       the same for Rst
     move a,x:(r2)+
     move x:(r2)+,x1
-    move x1,r1
+    move x1,r2
 jumpt:
-    bra r1                  ;       @to tclock tstart tplace tstep tpattern tdice tchaos tshape
+    bra r2                  ;       @to tclock tstart tplace tstep tpattern tdice tchaos tshape
 ; === turn 0: the clock. A pulse trims the guess by where it had come and counts; else the guess goes on
 tclock:
     move x:(r3+$15),x1
@@ -174,7 +179,6 @@ tplace:
     move x:(r2)+,y0
     move x:(r2)+,y1
     move x:(r2)+,x1
-    move r2,r1
     move x:(r2)+,a
     move x:(r2)+,a0
     move x:(r3+$7),x0
@@ -186,8 +190,8 @@ tplace:
     move y1,b0
     asl #$6,b,b
     add b,a
-    move a1,x:(r1)+         ;       wrapped: a pair is -1..1
-    move a0,x:(r1)+
+    move a1,x:(r3+$24)      ;       wrapped: a pair is -1..1
+    move a0,x:(r3+$25)
 placed:
     move x:(r3+$a),b
     asl b
@@ -342,21 +346,21 @@ tshape:
     lua (r3+$36),r2
     move x:(r2)+,a          ;       Wave, as its shape's distance from the branch (the knob's routine)
     move x:(r2)+,x0
-    move a1,r1
+    move a1,r2
 jumpw:
-    bra r1                  ;       @to gate down up tri sine rnd chaos glide
+    bra r2                  ;       @to gate down up tri sine rnd chaos glide
 rnd:
-    move x:(r2-$4),a        ;       5 Rnd: the random value of the last step that sounded, held
+    move x:(r3+$34),a       ;       5 Rnd: the random value of the last step that sounded, held
     move #$7f,b
     bra level
 chaos:
-    move x:(r2-$6),a        ;       6 Chaos: the chaos's value, held, through the steps that do not sound too
+    move x:(r3+$32),a       ;       6 Chaos: the chaos's value, held, through the steps that do not sound too
     move #$7f,b
     bra level
 glide:
-    move x:(r2-$5),x0       ;       7 Glide: from the last value to this step's (the same two when it does not sound)
+    move x:(r3+$33),x0      ;       7 Glide: from the last value to this step's (the same two when it does not sound)
     move #$7f,b
-    move x:(r2-$6),a
+    move x:(r3+$32),a
     sub x0,a
     move a,y1
     tfr x0,a

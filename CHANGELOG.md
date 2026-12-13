@@ -3,6 +3,23 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-14
+
+- [Fix] zombieFredrik, Claude: **Lucy jumped by r1, which the sample interrupt does not save: the dead DSP on
+  the Key.** Control-rate code runs at the main level, and Clavia's sample-interrupt handler saves only x, y, a,
+  b and r2-r5 (the docs session's finding, from the handler's first words; on Clavia's own OS half the sample
+  interrupts come back with r1 changed). Lucy's two jumps (`move x1,r1` / `bra r1`, and Wave's) and its place
+  store went through r1: an interrupt between the move and the branch sent the DSP off with an audio module's
+  r1, a dead DSP until power (the Key, R1, Speak with eight Lucy on a ClkGen, lucy-talks; "the Lucys behave
+  strangely" where it landed inside itself). The jumps now go by r2, which every turn loads afresh, the shapes
+  read their words by r3, and the place is stored by r3 (`x:(r3+$24)`, `x:(r3+$25)`). And **`control_type`
+  refuses control-rate code that names r0, r1, r6, r7 or an n or m register**: checked by building the old Lucy
+  (refused). Of the 17 control types only Lucy named one; 16 audio types use r1, which is theirs inside the
+  interrupt, as in Clavia's. G1-Emu (the docs session's `G1_R1CHECK` and `G1_CYCLE_STRETCH`, local): Speak with
+  eight Lucy at 20 % dearer instructions goes silent on the old build and plays on the new one; nine Lucy with
+  Speak comes back at a `bra r1` 3 times on the old, 0 on the new. `check_lucy` passes under poison and
+  `G1_HANGCHECK`.
+
 ## 2026-12-13
 
 - [Build] zombieFredrik, Claude: **a DSP that stopped answering is left alone for a while, and a diagnostic build
