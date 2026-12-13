@@ -97,11 +97,13 @@ FREE_END = 0x1E8000        # (the OS leaves $1C57F0-$1EFECF alone; 32 KB kept be
 HELLO = os.environ.get("G1MODS_HELLO") == "1"
 HELLO_SITE = 0x102CA2       # ($102CC2 in the 3.03b)
 HELLO_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "hello", "hello.m68k")
-# G1MODS_LABEL=<text> (off unless asked for): the start message's version line says which build it is, as
-# "V3.03 G1-Mods 68" where it said "V3.03", from the first screen on, so a G1 shows which image it has. The
-# OS writes that line with sprintf(buffer, "V%d.%02d", 3, 3) into 18 bytes of its frame; the format is pointed
-# at one of ours. The line has 16 characters: a longer label gets a shorter name. A G1 with the expansion
-# keeps its own line ("V3.03 EXPANDED").
+# G1MODS_LABEL=<text> (off unless asked for): the start message's version line says which image it is, as
+# "G1-Mods $1A" where it said "V3.03", from the first screen on, so a G1 shows which image it has. Only an image
+# that goes out on hardware gets one (a series in hex from $1A, Fredrik 2026-12-13); the base OS is always the
+# 3.03b and is named in the maintainer's notes. The OS writes that line with sprintf(buffer, "V%d.%02d", 3, 3)
+# into 18 bytes of its frame; the format is pointed at our text, which has no conversions (sprintf leaves the
+# two numbers unread). 16 characters: a label of up to 8. A G1 with the expansion keeps its own line
+# ("V3.03 EXPANDED"), and the OS's version stays what its IAm and its menus say.
 LABEL = os.environ.get("G1MODS_LABEL")
 LABEL_SITE = 0x102C7E       # pea "V%d.%02d" ($102C9E in the 3.03b)
 # The main loop's first call ($100E6E: jsr $1156BE) is where Note Out's, CtrlSend's and KnobCV's polls chain
@@ -805,11 +807,10 @@ class Build:
         self.bounded_reads = n
 
     def _label(self):
-        """G1MODS_LABEL: the start message's version line with the build's label after it."""
+        """G1MODS_LABEL: the start message's version line as "G1-Mods <label>"."""
         assert TARGET != "micro", "no label on the Micro yet"
-        fmt = next((f for f in (f"V%d.%02d G1-Mods {LABEL}", f"V%d.%02d G1Mods {LABEL}", f"V%d.%02d G1M {LABEL}")
-                    if len(f) - 3 <= 16), None)      # as written, "%d.%02d" is "3.03": three characters fewer
-        assert fmt and "%" not in LABEL, f"G1MODS_LABEL {LABEL!r}: at most 6 characters, no %"
+        fmt = f"G1-Mods {LABEL}"
+        assert len(fmt) <= 16 and "%" not in LABEL, f"G1MODS_LABEL {LABEL!r}: at most 8 characters, no %"
         site = osa(LABEL_SITE)
         o = ram_to_rom(site)
         old = bytes(self.rom[o:o + 6])
