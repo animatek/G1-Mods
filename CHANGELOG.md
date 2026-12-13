@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-13
 
+- [Build] zombieFredrik, Claude: **the start message says which build it is: `G1MODS_LABEL=<text>`** (off unless
+  asked for; Fredrik's wish, to see which image a G1 has). The version line reads "V3.03 G1-Mods 68" where it
+  read "V3.03", from the first screen on and under the synth's name after it: the OS writes that line with
+  `sprintf(buffer, "V%d.%02d", 3, 3)` into 18 bytes of its frame, and the format is pointed at one of ours in
+  the package. 16 characters: a label of three to six gets "G1Mods" or "G1M". A G1 with the expansion keeps
+  "V3.03 EXPANDED". Seen in G1-Emu with `G1_BOOTLOG` (registers poisoned, `G1_HANGCHECK`): the line from
+  1.7 s on, IAm after.
+
 - [frames] zombieFredrik, Claude: **the hang at a quick restart, found and fixed.** The frames' `scan` took
   the slot as a whole word, where Clavia's OS only defines its low byte: the settings loader (`$12875C` in
   the 3.03b) counts the slots in a register started with `clr.b` that nothing else sets, so the word's high

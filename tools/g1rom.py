@@ -97,6 +97,13 @@ FREE_END = 0x1E8000        # (the OS leaves $1C57F0-$1EFECF alone; 32 KB kept be
 HELLO = os.environ.get("G1MODS_HELLO") == "1"
 HELLO_SITE = 0x102CA2       # ($102CC2 in the 3.03b)
 HELLO_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "hello", "hello.m68k")
+# G1MODS_LABEL=<text> (off unless asked for): the start message's version line says which build it is, as
+# "V3.03 G1-Mods 68" where it said "V3.03", from the first screen on, so a G1 shows which image it has. The
+# OS writes that line with sprintf(buffer, "V%d.%02d", 3, 3) into 18 bytes of its frame; the format is pointed
+# at one of ours. The line has 16 characters: a longer label gets a shorter name. A G1 with the expansion
+# keeps its own line ("V3.03 EXPANDED").
+LABEL = os.environ.get("G1MODS_LABEL")
+LABEL_SITE = 0x102C7E       # pea "V%d.%02d" ($102C9E in the 3.03b)
 LIST_LAST_JSR = 0x10DF1E  # the registration list's last jsr (type 17's, $143350)
 LIST_LAST_TARGET = 0x143350
 
@@ -146,6 +153,7 @@ MICRO_ADDR = {
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
 RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
+                                   0x102C7E,                                                # LABEL_SITE
                                    0x100EE0, 0x10219E} | {   # the panel functions' hook (system/panel)
     0x11D86A, 0x11B00E, 0x11B000, 0x103E78, 0x11DD08, 0x11F23E, 0x112B6E,   # the escape frames' (below)
     0x12349A, 0x1237B6} | {                                                  # the DSP libraries' (below)
@@ -627,6 +635,8 @@ class Build:
             self._libraries()
         if HELLO:
             self._hello()
+        if LABEL:
+            self._label()
         reg = self.put(register_routine() + b"".join(self.register) + b"\xff\xff")
         if self.boot:       # the types first, then what else there is to do at boot
             reg = self.put(bytes.fromhex("4eb9") + reg.to_bytes(4, "big") + b"".join(self.boot) + bytes.fromhex("4e75"))
@@ -697,6 +707,19 @@ class Build:
             code = code.replace(m, value)
         at = self.put(code)
         self.edits.append((site, old, bytes.fromhex("4ef9") + at.to_bytes(4, "big") + bytes.fromhex("4e71")))
+
+    def _label(self):
+        """G1MODS_LABEL: the start message's version line with the build's label after it."""
+        assert TARGET != "micro", "no label on the Micro yet"
+        fmt = next((f for f in (f"V%d.%02d G1-Mods {LABEL}", f"V%d.%02d G1Mods {LABEL}", f"V%d.%02d G1M {LABEL}")
+                    if len(f) - 3 <= 16), None)      # as written, "%d.%02d" is "3.03": three characters fewer
+        assert fmt and "%" not in LABEL, f"G1MODS_LABEL {LABEL!r}: at most 6 characters, no %"
+        site = osa(LABEL_SITE)
+        o = ram_to_rom(site)
+        old = bytes(self.rom[o:o + 6])
+        assert old[:2] == bytes.fromhex("4879") and self.rom_bytes(int.from_bytes(old[2:], "big"), 9) == b"V%d.%02d\0", old.hex()
+        at = self.put(fmt.encode() + b"\0")
+        self.edits.append((site, old, bytes.fromhex("4879") + at.to_bytes(4, "big")))
 
     def _frames(self):
         """The escape frames' part of the build: their code into the package, the OS's five places pointed at
