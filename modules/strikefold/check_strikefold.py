@@ -73,7 +73,9 @@ def main():
         still = lambda fold: play(fold, 96, "--note", "-1", "--seconds", "1")[48000:]
         y0, y19, y38, y100, y127 = (still(f) for f in (0, 19, 38, 100, 127))
         report("Fold 0", peak(y0) < 1e-5, f"peak {peak(y0):.6f}")
-        report("Fold 19 and 38", abs(peak(y19) / peak(y38) - 0.5) < 0.03 and crossings(y19) == crossings(y38) and abs(peak(y38) / 0.179 - 1) < 0.03,
+        # unfolded, both cross zero as often as the wave; two recordings start at different phases of it, so
+        # their counts may differ by the one crossing at the window's edge (a fold adds hundreds: Fold 100)
+        report("Fold 19 and 38", abs(peak(y19) / peak(y38) - 0.5) < 0.03 and abs(crossings(y19) - crossings(y38)) <= 1 and abs(peak(y38) / 0.179 - 1) < 0.03,
                f"peaks {peak(y19):.4f} and {peak(y38):.4f}, {crossings(y19)} and {crossings(y38)} zero crossings")
         report("Fold 100", abs(crossings(y100) - 3 * crossings(y38)) <= 3, f"{crossings(y100)} zero crossings (unfolded: {crossings(y38)})")
         report("Fold 127", at_peak(y127) > 3 * at_peak(y100) and abs(peak(y127) / peak(y100) - 1) < 0.02,

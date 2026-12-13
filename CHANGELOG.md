@@ -15,6 +15,9 @@ line here, in the same commit (see `CLAUDE.md`).
   Note Out loses nothing (its DSP counts the gate's edges), a module put in a patch is found within about
   128 ms instead of 43. `G1MODS_POLL_EVERY_TURN=1` leaves the gate out. Checked under `G1_REGPOISON` and
   `G1_HANGCHECK`: `check_knobcv`, `check_note_out` (live Chan and Mute too) and `check_ctrl_send` pass.
+- [tests] zombieFredrik, Claude: `check_strikefold`'s Fold 19 and 38 take the two recordings' zero crossings as equal
+  within the one at the window's edge: they start at different phases of the wave, and the main loop's gate
+  moved that phase (174 and 175 with it, 174 and 174 without). A fold adds hundreds (524 at Fold 100).
 
 - [Build] zombieFredrik, Claude: **the start message says which build it is: `G1MODS_LABEL=<text>`** (off unless
   asked for; Fredrik's wish, to see which image a G1 has). The version line reads "V3.03 G1-Mods 68" where it
