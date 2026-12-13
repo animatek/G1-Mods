@@ -5,6 +5,20 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-13
 
+- [Build] zombieFredrik, Claude: **a DSP that stopped answering is left alone for a while, and a diagnostic build
+  says which.** On the Key (R1) a DSP dies a moment after certain patches start (Speak with eight Lucy on a
+  ClkGen; the cause is not known, and G1-Emu plays them all); the bounded read kept the Key up, but every read of
+  the dead DSP waited its whole bound again, and with nine Lucy LEDs on it the main loop crawled and MIDI died.
+  `read_x_bounded` is now `tools/readx.s`, assembled (GNU as, `readx.m68k`), in place of the hand-assembled
+  bytes: the same read, and a DSP that gave up is marked with the tick, its reads answered from the cache at
+  once and the DSP asked again after 250 ms; an answer clears the mark. It keeps every register but d0.
+  `G1MODS_READ_DIAG=1` builds `readx_diag.m68k` (`DIAG=1`): a read that gives up prints, the first time and
+  every 16th, `DSPn dead <caller>` and `X<address> C<CVR> I<ISR> <give-ups>`, the host port's CVR saying
+  whether the DSP took the host command at all ($BB: never taken; $3B: taken, no answer). Seen in G1-Emu with
+  the bench's lost host commands limited to the package (`lucy-talks`, poison, `G1_HANGCHECK`): the patch plays,
+  no HANG, and the diagnostic build's display reads `DSP0 dead 1D36CA` / `X031F C3B I06 11`. `check_knobcv`,
+  `check_note_out`, `check_ctrl_send` and `check_leds` pass.
+
 - [Build] zombieFredrik, Claude: **our reads of a DSP give up instead of stopping the synth.** The OS reads a DSP's
   X word (`$10C32E`, `$10C34E` in the 3.03b) by writing the address and two host commands and waiting for the
   answer with no way out, so a DSP that does not answer stops the main loop: panel, MIDI and editor together

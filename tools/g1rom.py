@@ -122,13 +122,16 @@ POLL_EVERY_TURN = os.environ.get("G1MODS_POLL_EVERY_TURN") == "1"
 # the editor (the Key on 2026-12-13, image 68, lucy-talks after its voices went 1 -> 2 -> 1). Every call of it in
 # the package (the polls, the LEDs', meters' and steps' value routines) goes to read_x_bounded instead (finish):
 # the same read, a DSP number checked (0-3), an answer left over from a read that gave up taken away first,
-# and READ_TRIES turns of the wait at most. Each answer is kept, by DSP and address, in READ_CACHE entries;
+# and a bounded wait (a few ms). Each answer is kept, by DSP and address (tools/readx.s has the figures);
 # one that does not come gives the last answer from there (0 if there is none), so a poll sees nothing change
 # and a module goes quiet where the synth would have stopped. G1MODS_READ_WAITS=1 leaves the OS's read.
 READ_X, READ_X_PORTS = 0x10C32E, 0x15BD68  # the read; the table of the four DSPs' host ports it indexes
-READ_TRIES = 0x2000                     # turns of the wait: a few ms on a 68331, where an answer takes µs
-READ_CACHE = 64
 READ_WAITS = os.environ.get("G1MODS_READ_WAITS") == "1"
+# The routine (tools/readx.s): a DSP that gave up is asked again only after 250 ms, its reads answered from the
+# cache meanwhile. G1MODS_READ_DIAG=1 (a diagnostic build) takes readx_diag.m68k, the same with DIAG=1: a read
+# that gives up prints the DSP, the caller, the address and the host port's CVR and ISR on the display.
+READ_DIAG = os.environ.get("G1MODS_READ_DIAG") == "1"
+READ_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "readx_diag.m68k" if READ_DIAG else "readx.m68k")
 LIST_LAST_JSR = 0x10DF1E  # the registration list's last jsr (type 17's, $143350)
 LIST_LAST_TARGET = 0x143350
 
@@ -195,6 +198,8 @@ RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B
 RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A,
                            # system/panel's: the button handler, Shift, the mode, the Play screen, the display's print,
                            0x10219E, 0x1C39D4, 0x1C3A04, 0x15EC9C, 0x1048CC,
+                           # readx.s's: the DSPs' host ports, the tick
+                           0x15BD68, 0x1C57E0,
                            # the active slot, apply and store a parameter, the poly section's module pointers,
                            # the morph values and the type table's parameter counts (+$18)
                            0x1C3ABE, 0x10D8D8, 0x1107E8, 0x1AB988 + 0x4C66, 0x1AB988 + 0x5D64, 0x1C3B00 + 0x18,
@@ -768,36 +773,7 @@ class Build:
         call = bytes.fromhex("4eb9") + read.to_bytes(4, "big")
         if not any(call in data for _, data in self.blocks):
             return
-        bounded = self.put(_asm68k([
-            "48e7 2020",                                # movem.l d2/a2,-(sp)   (12,sp) the DSP, (14,sp) the address
-            "7000 102f 000d",                           # moveq #0,d0 / move.b (13,sp),d0
-            "0c00 0003", ("bcc.s", 0x62, "fail"),       # cmpi.b #3,d0 / bhi.s: no such DSP
-            "207c" + f"{ports:08x}", "2470 0400",       # movea.l #ports,a0 / movea.l (0,a0,d0.w*4),a2
-            "082a 0000 0002", ("bcc.s", 0x67, "ask"),   # btst #0,(2,a2) / beq.s: nothing left over
-            "222a 0004",                                # move.l (4,a2),d1: an answer that came too late, away
-            ("label", "ask"),
-            "256f 000e 0004",                           # move.l (14,sp),(4,a2)   the address
-            "157c 00bf 0001 157c 00bb 0001",            # move.b #$BF,(1,a2) / move.b #$BB,(1,a2)   as the OS's
-            "343c" + f"{READ_TRIES - 1:04x}",           # move.w #READ_TRIES-1,d2
-            ("label", "wait"), "082a 0000 0002",        # btst #0,(2,a2)
-            ("dbcc", 0x56CA, "wait"),                   # dbne d2,wait: until it is set, or the tries are over
-            ("bcc.s", 0x67, "fail"),                    # beq.s: no answer
-            "202a 0004",                                # move.l (4,a2),d0   the answer
-            ("bcc.s", 0x61, "entry"),                   # bsr.s entry: a0 = its entry, d1 = its key
-            "20c1 2080",                                # move.l d1,(a0)+ / move.l d0,(a0)   kept
-            ("bcc.s", 0x60, "done"),
-            ("label", "fail"),
-            ("bcc.s", 0x61, "entry"),
-            "7000 b298", ("bcc.s", 0x66, "done"),       # moveq #0,d0 / cmp.l (a0)+,d1 / bne.s: none kept
-            "2010",                                     # move.l (a0),d0   the last answer
-            ("label", "done"), "4cdf 0404 4e75",        # movem.l (sp)+,d2/a2 / rts
-            ("label", "entry"),                         # (16,sp) the DSP, (18,sp) the address, under the bsr
-            "222f 0012 0281 00ff ffff",                 # move.l (18,sp),d1 / andi.l #$FFFFFF,d1
-            "7400 142f 0011 e09a 8282",                 # moveq #0,d2 / move.b (17,sp),d2 / ror.l #8,d2 / or.l d2,d1: the key
-            "2401 e19a d481",                           # move.l d1,d2 / rol.l #8,d2 / add.l d1,d2
-            "0242" + f"{READ_CACHE - 1:04x}", "e74a",   # andi.w #READ_CACHE-1,d2 / lsl.w #3,d2
-            ("lea.pc", 0x41FA, "cache"), "d0c2 4e75",   # lea cache(pc),a0 / adda.w d2,a0 / rts
-            ("label", "cache"), "00" * (8 * READ_CACHE)])[0])
+        bounded = self.put(relocate_code(open(READ_CODE, "rb").read()))
         target = bytes.fromhex("4eb9") + bounded.to_bytes(4, "big")
         n = 0
         for i, (at, data) in enumerate(self.blocks):
