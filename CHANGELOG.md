@@ -14,8 +14,10 @@ line here, in the same commit (see `CLAUDE.md`).
   scan now takes the low byte and returns at once for a slot past D (`hook42` goes through it too). Shown in
   G1-Emu with registers started at `$A5A5A5A5` (`G1_REGPOISON`) and a run ended at an access no chip select
   answers (`G1_HANGCHECK`), both local bench additions: without the fix a patch's boot hangs (exit 3), with it
-  the whole suite passes under both (56 of 56). On the Key: an image without the scan's work did not hang in
-  many quick restarts; the fixed image there is still to come.
+  the whole suite passes under both (56 of 56). On a Nord Modular Key: an image with every module and the
+  fix (room as it was on 2026-12-12 morning, `all+panel`) went through ten to twenty quick restarts and many
+  more with other patches chosen between them, without a hang, where the image without the fix hung at the
+  third.
 
 ## 2026-12-12
 
