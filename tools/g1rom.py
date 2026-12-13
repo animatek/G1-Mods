@@ -395,6 +395,13 @@ def escape_code(frames, built=()):
         ("label", "iclr"), "4212",                                          # clr.b (a2)
         ("label", "idone"), ESC_SITE_INIT[1],
         ("label", "scan"),
+        # The slot comes down the OS as a byte in a word: the OS's callers leave the word's high byte as their
+        # register had it (the settings loader, $12875C in the 3.03b, starts its slot counter with clr.b d2, and main never
+        # set d2: it is what the reset left there), and the OS's own code reads only the low byte. So does the
+        # scan: the low byte, and no slot past D. With the whole word, a high byte that is not 0 made the scan
+        # read at slots + $600000 and up, where no chip select answers: a real G1's CPU stops for good (the
+        # hang at a quick restart, 2026-12-13).
+        "0241 00ff 0c41 0003 6302 4e75",                                    # andi.w #$ff,d1 / cmpi.w #3,d1 / bls.s / rts
         "48e7 f8f0",                                                        # movem.l d0-d4/a0-a3,-(sp)
         "0281 0000 ffff c2fc 6000", "0681" + f"{slots + 0x467A:08x}", "2241",   # a1 = the slot's poly pointers
         "7600 7401",                                                        # d3 = changed; d2: two tables

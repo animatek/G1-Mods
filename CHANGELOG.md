@@ -3,6 +3,20 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-13
+
+- [frames] zombieFredrik, Claude: **the hang at a quick restart, found and fixed.** The frames' `scan` took
+  the slot as a whole word, where Clavia's OS only defines its low byte: the settings loader (`$12875C` in
+  the 3.03b) counts the slots in a register started with `clr.b` that nothing else sets, so the word's high
+  byte is what the reset left there, and a 68331's reset does not clear D0-D7 (after a quick power cycle they
+  hold remains). With a high byte that was not 0 the scan read the slot's pointer tables at `$600000` and up,
+  where no chip select answers, and with the boot ROM's bus monitor off a real G1's CPU stops for good. The
+  scan now takes the low byte and returns at once for a slot past D (`hook42` goes through it too). Shown in
+  G1-Emu with registers started at `$A5A5A5A5` (`G1_REGPOISON`) and a run ended at an access no chip select
+  answers (`G1_HANGCHECK`), both local bench additions: without the fix a patch's boot hangs (exit 3), with it
+  the whole suite passes under both (56 of 56). On the Key: an image without the scan's work did not hang in
+  many quick restarts; the fixed image there is still to come.
+
 ## 2026-12-12
 
 - [panels] zombieFredrik, Claude: **our panels laid out by the house rules** (Clavia's conventions, in the
