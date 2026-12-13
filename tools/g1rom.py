@@ -87,7 +87,12 @@ _PACKOS = os.environ.get("G1MODS_PACKOS", "data")
 assert _PACKOS in ("0", "1", "data"), "G1MODS_PACKOS is 0, 1 or data"
 PACKOS = _PACKOS in ("1", "data")
 PACKOS_DATA = _PACKOS == "data"
-PKG_FLASH, DATA_FLASH, DATA_FLASH_END = 0x330000, 0x340000, 0x360000
+# The packed OS ends near $3238C0 (145,260 bytes from $300020 in `all+panel`; it moves by tens of bytes with
+# the build). The package lies right above it with a margin, and has as much flash as it has RAM beside the
+# panel functions' variations ($1C6000-$1DB000, 86,016): no sector boundary is needed, since the update
+# erases sectors 0-5 whole and writes the image as one stream, and nothing erases or writes them at run time
+# (2026-12-13; it was $330000, the package's 65,536 the limit). packos.compose refuses an overlap.
+PKG_FLASH, DATA_FLASH, DATA_FLASH_END = 0x326000, 0x33B000, 0x360000
 FREE = RUN = 0x1C6000      # where the package runs: every address in it is a RUN address
 FREE_END = 0x1E8000        # (the OS leaves $1C57F0-$1EFECF alone; 32 KB kept below its stacks)
 # G1MODS_HELLO=1 (off unless asked for): the start dressed up. A screen of G1-Mods' own in the OS's start

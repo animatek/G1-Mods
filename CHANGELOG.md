@@ -40,6 +40,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-13
 
+- [room] zombieFredrik, Claude: **the package's border moved: 86,016 bytes for it instead of 65,536.** The
+  package now lies in the flash from `$326000`, right above the packed OS (which ends near `$3238C0`), where
+  it lay in a sector of its own at `$330000`; the data left in the flash start at `$33B000` (was `$340000`),
+  20 KB more for them. No sector boundary is needed (the update erases sectors 0-5 whole and writes one
+  stream; nothing writes them at run time); only `tools/g1rom.py`'s three constants change. With the shared
+  parameter routines (`G1MODS_PARAMS=shared`, still off) this is PORTING's step 3. NOTES.md, "The package's
+  border". Checked in G1-Emu with `G1_REGPOISON=a5a5a5a5` and `G1_HANGCHECK=1`: the whole suite (56 of 56)
+  with 22,528 bytes of zeros put first in the package, so that the modules' code runs past 64 KB into it
+  (82,590 bytes). Not on a real G1 yet.
 - [Build] zombieFredrik, Claude: **a DSP that stopped answering is left alone for a while, and a diagnostic build
   says which.** On the Key (R1) a DSP dies a moment after certain patches start (Speak with eight Lucy on a
   ClkGen; the cause is not known, and G1-Emu plays them all); the bounded read kept the Key up, but every read of
@@ -83,6 +92,13 @@ line here, in the same commit (see `CLAUDE.md`).
   within the one at the window's edge: they start at different phases of the wave, and the main loop's gate
   moved that phase (174 and 175 with it, 174 and 174 without). A fold adds hundreds (524 at Fold 100).
 
+- [Build] zombieFredrik, Claude: **the start message says which build it is: `G1MODS_LABEL=<text>`** (off unless
+  asked for; Fredrik's wish, to see which image a G1 has). The version line reads "V3.03 G1-Mods 68" where it
+  read "V3.03", from the first screen on and under the synth's name after it: the OS writes that line with
+  `sprintf(buffer, "V%d.%02d", 3, 3)` into 18 bytes of its frame, and the format is pointed at one of ours in
+  the package. 16 characters: a label of three to six gets "G1Mods" or "G1M". A G1 with the expansion keeps
+  "V3.03 EXPANDED". Seen in G1-Emu with `G1_BOOTLOG` (registers poisoned, `G1_HANGCHECK`): the line from
+  1.7 s on, IAm after.
 - [Build] zombieFredrik, Claude: **the start message says which image it is: `G1MODS_LABEL=<text>`** (off unless
   asked for; Fredrik's wish, to see which image a G1 has). The version line reads "G1-Mods R1" where it read
   "V3.03", from the first screen on and under the synth's name after it: the OS writes that line with

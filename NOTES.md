@@ -1811,7 +1811,7 @@ built since the drums: beside the panel functions the package had 45,056. Two ch
 **The layout.** A build without `G1MODS_PACKOS` is now what `G1MODS_PACKOS=data` was: the OS stored
 packed, the package (what has to be written to, and the 68k code) copied to RAM at boot, and what a
 module only has read (its DSP words, its initial X words, tables, banks) left in the flash from
-`$340000` and read where it lies, with the patch store's erases waiting for their end ("The patch store's
+`$33B000` (`$340000` until 2026-12-13, "The package's border" below) and read where it lies, with the patch store's erases waiting for their end ("The patch store's
 erase", above). `G1MODS_PACKOS=0` gives the layouts before it and, for `all`, the same image as before byte
 for byte. The Micro is as it was (it has neither).
 
@@ -1822,6 +1822,18 @@ is refused ("too big"), as before. The blocks are 2,048 now (`VAR_SIZE`, the onl
 `VARS` = `$1DE000` and the type table at `$1DB000`), so the package beside the panel has 86,016 bytes.
 `panel.m68k` is `panel.s` through `tools/m68kasm.sh`, which gave the committed file byte for byte before
 the change.
+
+**The package's border (2026-12-13).** The package lay in the flash at `$330000`, a sector of its own, so
+65,536 bytes were its limit while the RAM beside the panel functions' variations gives it 86,016
+(`$1C6000`-`$1DB000`). Nothing needs that sector boundary: the update erases sectors 0-5 whole and writes
+the image as one stream from `$300020`, nothing erases or writes those sectors at run time, and a read is by
+address. The packed OS ends near `$3238C0` (145,260 bytes in `all+panel`, moving by tens of bytes with the
+build), so the package now starts at `$326000` (10 KB of margin) and has 86,016 bytes there too, and the
+data start at `$33B000` (151,552 bytes to `$360000`, 20 KB more). Only the three constants in
+`tools/g1rom.py` changed: the boot's copy counts in 32 bits, and `packos.compose` refuses any overlap of
+the OS, the package and the data. Shown in G1-Emu with registers started dirty and a run ended at any
+access no chip select answers (`G1_REGPOISON`, `G1_HANGCHECK`): the whole suite with 22,528 bytes of zeros
+put first in the package (82,590 bytes, the modules' code from `$1CB800` to past `$1D6000`). The layout was worked out by the maintainer's documentation session. Not on a real G1 yet.
 
 | `all` on the 3.03b | Package in RAM | Left | Data in the flash (of 131,072) |
 |---|---|---|---|
