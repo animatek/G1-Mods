@@ -38,9 +38,9 @@ line here, in the same commit (see `CLAUDE.md`).
   asked for; Fredrik's wish, to see which image a G1 has). The version line reads "G1-Mods R1" where it read
   "V3.03", from the first screen on and under the synth's name after it: the OS writes that line with
   `sprintf(buffer, "V%d.%02d", 3, 3)` into 18 bytes of its frame, and the format is pointed at our text in the
-  package, which has no conversions. Up to 8 characters of label. Only an image that goes out on hardware gets
-  one, the release series `R1`, `R2`, ...; a lab build has none (the images already flashed keep their build
-  numbers in the history). The base OS, always the 3.03b, is in the maintainer's notes, and the
+  package, which has no conversions. Up to 8 characters of label. Proposed, to be agreed with Javier: one counter
+  `R1`, `R2`, ... for every image built for a G1 (the images flashed before it keep their build numbers in the
+  history). The base OS, always the 3.03b, is in the maintainer's notes, and the
   OS's version stays what its IAm and menus say. A G1 with the expansion keeps "V3.03 EXPANDED". Seen in G1-Emu
   with `G1_BOOTLOG` (registers poisoned, `G1_HANGCHECK`).
 - [frames] zombieFredrik, Claude: **the hang at a quick restart, found and fixed.** The frames' `scan` took

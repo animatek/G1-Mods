@@ -98,8 +98,8 @@ HELLO = os.environ.get("G1MODS_HELLO") == "1"
 HELLO_SITE = 0x102CA2       # ($102CC2 in the 3.03b)
 HELLO_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "hello", "hello.m68k")
 # G1MODS_LABEL=<text> (off unless asked for): the start message's version line says which image it is, as
-# "G1-Mods R1" where it said "V3.03", from the first screen on, so a G1 shows which image it has. Only an image
-# that goes out on hardware gets one, the release series R1, R2, ... (2026-12-13); a lab build has none. The base OS is always the
+# "G1-Mods R1" where it said "V3.03", from the first screen on, so a G1 shows which image it has. A proposal, to
+# be agreed with Javier: one counter R1, R2, ... for every image built for a G1 (2026-12-13). The base OS is always the
 # 3.03b and is named in the maintainer's notes. The OS writes that line with sprintf(buffer, "V%d.%02d", 3, 3)
 # into 18 bytes of its frame; the format is pointed at our text, which has no conversions (sprintf leaves the
 # two numbers unread). 16 characters: a label of up to 8. A G1 with the expansion keeps its own line
