@@ -104,6 +104,17 @@ HELLO_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sys
 # keeps its own line ("V3.03 EXPANDED").
 LABEL = os.environ.get("G1MODS_LABEL")
 LABEL_SITE = 0x102C7E       # pea "V%d.%02d" ($102C9E in the 3.03b)
+# The main loop's first call ($100E6E: jsr $1156BE) is where Note Out's, CtrlSend's and KnobCV's polls chain
+# (chain_call). The OS's loop is short when it has nothing to do (about 270 instructions a turn in G1-Emu)
+# and each poll about 300, every turn: with the three, 2,943 turns a second where it made 12,806, with none
+# of the modules in the patch (2026-12-13). So the chain runs at most once a millisecond: a gate put in
+# front of it (finish) reads the OS's tick, which its timer interrupt counts up 4,096 times a second, and
+# otherwise goes straight to the OS's own call. G1MODS_POLL_EVERY_TURN=1 leaves the gate out.
+MAIN_LOOP_CALL, MAIN_LOOP_FIRST = 0x100E6E, 0x1156BE
+TICK = 0x1C57E0             # the timer interrupt's count ($1C5800 in the 3.03b; read at $1008B8 in both)
+TICK_READ = 0x1008B8        # move.l TICK,d2 in the timer interrupt ($1008A4), at the same place in both
+POLL_TICKS = 4              # 4 / 4096 s: about 1 ms
+POLL_EVERY_TURN = os.environ.get("G1MODS_POLL_EVERY_TURN") == "1"
 LIST_LAST_JSR = 0x10DF1E  # the registration list's last jsr (type 17's, $143350)
 LIST_LAST_TARGET = 0x143350
 
@@ -153,6 +164,7 @@ MICRO_ADDR = {
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
 RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
+                                   0x1C57E0,                                                # TICK (RAM: $20 up too)
                                    0x102C7E,                                                # LABEL_SITE
                                    0x100EE0, 0x10219E} | {   # the panel functions' hook (system/panel)
     0x11D86A, 0x11B00E, 0x11B000, 0x103E78, 0x11DD08, 0x11F23E, 0x112B6E,   # the escape frames' (below)
@@ -637,6 +649,8 @@ class Build:
             self._hello()
         if LABEL:
             self._label()
+        if not POLL_EVERY_TURN and TARGET != "micro" and osa(MAIN_LOOP_CALL) in self.calls:
+            self._poll_gate()
         reg = self.put(register_routine() + b"".join(self.register) + b"\xff\xff")
         if self.boot:       # the types first, then what else there is to do at boot
             reg = self.put(bytes.fromhex("4eb9") + reg.to_bytes(4, "big") + b"".join(self.boot) + bytes.fromhex("4e75"))
@@ -707,6 +721,26 @@ class Build:
             code = code.replace(m, value)
         at = self.put(code)
         self.edits.append((site, old, bytes.fromhex("4ef9") + at.to_bytes(4, "big") + bytes.fromhex("4e71")))
+
+    def _poll_gate(self):
+        """The main loop's chain of polls at most once every POLL_TICKS of the OS's tick (see TICK)."""
+        tick = osa(TICK)
+        o = ram_to_rom(TICK_READ)
+        assert bytes(self.rom[o:o + 2]) == bytes.fromhex("2439") and int.from_bytes(self.rom[o + 2:o + 6], "big") == tick, \
+            "the timer interrupt does not read the tick where it is expected"
+        at = osa(MAIN_LOOP_CALL)
+        first, chain = self.calls[at]
+        gate = self.put(_asm68k([
+            ("lea.pc", 0x41FA, "last"),                 # lea last(pc),a0
+            "2039" + f"{tick:08x}",                     # move.l TICK,d0
+            "2200 9290",                                # move.l d0,d1 / sub.l (a0),d1: ticks since the chain last ran
+            "0c81" + f"{POLL_TICKS:08x}",               # cmpi.l #POLL_TICKS,d1
+            ("bcc.s", 0x65, "skip"),                    # bcs.s: not yet
+            "2080",                                     # move.l d0,(a0)
+            "4ef9" + f"{chain:08x}",                    # jmp the chain (its first routine calls the OS's)
+            ("label", "skip"), "4ef9" + f"{first:08x}", # jmp the OS's own call
+            ("label", "last"), "00000000"])[0])
+        self.calls[at] = (first, gate)
 
     def _label(self):
         """G1MODS_LABEL: the start message's version line with the build's label after it."""

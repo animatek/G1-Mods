@@ -5,6 +5,17 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-13
 
+- [Build] zombieFredrik, Claude: **the main loop's polls at most once a millisecond.** Note Out's, CtrlSend's and
+  KnobCV's polls chain on the main loop's first call and each took about 300 instructions every turn, where the
+  OS's own idle turn is about 270: in G1-Emu, with `both.pch` playing and none of the three in the patch, the
+  loop made 2,943 turns a second against 12,806 without them. A gate in front of the chain (`_poll_gate`, ten
+  instructions) reads the tick the OS's timer interrupt counts at 4,096 Hz (`$1C57E0`, `$1C5800` in the 3.03b,
+  checked against the interrupt's own read) and runs the chain only when four ticks have passed, else goes
+  straight to the OS's call: 9,146 turns a second, the longest gap 0.42 ms. The modules' own code is untouched;
+  Note Out loses nothing (its DSP counts the gate's edges), a module put in a patch is found within about
+  128 ms instead of 43. `G1MODS_POLL_EVERY_TURN=1` leaves the gate out. Checked under `G1_REGPOISON` and
+  `G1_HANGCHECK`: `check_knobcv`, `check_note_out` (live Chan and Mute too) and `check_ctrl_send` pass.
+
 - [Build] zombieFredrik, Claude: **the start message says which build it is: `G1MODS_LABEL=<text>`** (off unless
   asked for; Fredrik's wish, to see which image a G1 has). The version line reads "V3.03 G1-Mods 68" where it
   read "V3.03", from the first screen on and under the synth's name after it: the OS writes that line with
