@@ -58,6 +58,12 @@ def main():
             out = subprocess.run([BIN, rom, patch, "--note", "60", "--seconds", "1", "--wav", wav, *extra],
                                  env=dict(os.environ, G1_MODULES_XML=xml, G1_BOOTMS="4000", **env),
                                  capture_output=True, text=True, timeout=900).stdout
+            # a bench with G1_HANGCHECK ends the run where a real G1's CPU would stop: no recording at all.
+            # With G1MODS_PARAMS=shared the store as Clavia has it does that (the parameter tables read as
+            # the chip's status), which is its fault showing; for the erase that waits it is a failure.
+            hang = re.search(r"^HANG .*", out, re.M)
+            if hang:
+                return 0.0, 0.0, None, hang.group(0)
             w = wave.open(wav)
             n, ch = w.getnframes(), w.getnchannels()
             raw = w.readframes(n)
@@ -65,7 +71,7 @@ def main():
             # no frame at all: the OS stopped (a routine's address read from the flash as the chip's status)
             peak = lambda c: max((abs(v) for v in a[c::ch][n // 2:]), default=0.0)
             m = re.search(r"FLASH: (\d+) sectors erased, (\d+) bytes programmed, \d+ reads answered with the chip's status, (\d+) of them", out)
-            return peak(0), peak(1), tuple(int(x) for x in m.groups()) if m else None
+            return peak(0), peak(1), tuple(int(x) for x in m.groups()) if m else None, None
 
         live = os.path.join(tmp, "live.pch")
         text = open(PATCH).read()
@@ -77,11 +83,13 @@ def main():
             subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "all", ROM, roms[name]],
                            env=dict(os.environ, G1MODS_PACKOS="data", G1MODS_ERASE_WAITS=waits), check=True, capture_output=True)
         first = os.path.join(tmp, "first.bin")
-        l0, r0, flash = play(roms["waiting"], PATCH, G1_FLASH_OUT=first, G1_FLASH_ERASE_MS="0")
+        l0, r0, flash, hang = play(roms["waiting"], PATCH, G1_FLASH_OUT=first, G1_FLASH_ERASE_MS="0")
+        assert not hang, hang
         if flash is None:
             print("left out: this g1patchtest's flash erases at once (no G1_FLASH_ERASE_MS)")
             return
-        _, r1, _ = play(roms["waiting"], live, "--custom-at", "0.05:1:5:2", G1_FLASH_ERASE_MS="0")
+        _, r1, _, hang = play(roms["waiting"], live, "--custom-at", "0.05:1:5:2", G1_FLASH_ERASE_MS="0")
+        assert not hang, hang
         for name, rom in roms.items():      # each OS with a store whose sectors 7-14 are dead pages, 15 free
             f = bytearray(open(first, "rb").read())
             f[0x20:0x70000] = open(rom, "rb").read()[0xC800:0xC800 + 0x70000 - 0x20]
@@ -99,15 +107,22 @@ def main():
                 for name in roms:
                     res[name] = play(roms[name], patch, *extra, G1_FLASH_IN=flashes[name], G1_FLASH_CHIP=chip,
                                      G1_FLASH_ERASE_MS="3000", G1_PREPRESS=keys)
-                (lc, rc, fc), (lw, rw, fw) = res["as Clavia's"], res["waiting"]
+                (lc, rc, fc, hc), (lw, rw, fw, hw) = res["as Clavia's"], res["waiting"]
                 # the AMD reads its contents again by itself once the erase has ended: nothing to show 12 s later
                 expected = not (chip == "amd" and "12 s" in what)
-                shown = fc[2] > 0 and not (near(lc, l0) and near(rc, ref))
-                report(f"{chip}, {what}, the store as Clavia has it", shown == expected and fc[0] == 2,
-                       f"{fc[0]} sectors erased, {fc[2]} reads of $300020-$35FFFF given the status, peaks {lc:.4f} and {rc:.4f}"
-                       f" ({'the fault, as it has to show' if shown else 'no fault' + ('' if expected else ', as this chip reads again by itself')})")
-                report(f"{chip}, {what}, the erase waiting", fw[2] == 0 and fw[0] == 2 and near(lw, l0) and near(rw, ref),
-                       f"{fw[0]} sectors erased, {fw[2]} such reads, peaks {lw:.4f} and {rw:.4f} (with no store: {l0:.4f}, {ref:.4f})")
+                if hc:
+                    report(f"{chip}, {what}, the store as Clavia has it", expected,
+                           f"the OS stopped: {hc} (the fault, as it has to show)")
+                else:
+                    shown = fc[2] > 0 and not (near(lc, l0) and near(rc, ref))
+                    report(f"{chip}, {what}, the store as Clavia has it", shown == expected and fc[0] == 2,
+                           f"{fc[0]} sectors erased, {fc[2]} reads of $300020-$35FFFF given the status, peaks {lc:.4f} and {rc:.4f}"
+                           f" ({'the fault, as it has to show' if shown else 'no fault' + ('' if expected else ', as this chip reads again by itself')})")
+                if hw:
+                    report(f"{chip}, {what}, the erase waiting", False, f"the OS stopped: {hw}")
+                else:
+                    report(f"{chip}, {what}, the erase waiting", fw[2] == 0 and fw[0] == 2 and near(lw, l0) and near(rw, ref),
+                           f"{fw[0]} sectors erased, {fw[2]} such reads, peaks {lw:.4f} and {rw:.4f} (with no store: {l0:.4f}, {ref:.4f})")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)

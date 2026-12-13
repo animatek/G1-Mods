@@ -48,7 +48,13 @@ line here, in the same commit (see `CLAUDE.md`).
   parameter routines (`G1MODS_PARAMS=shared`, still off) this is PORTING's step 3. NOTES.md, "The package's
   border". Checked in G1-Emu with `G1_REGPOISON=a5a5a5a5` and `G1_HANGCHECK=1`: the whole suite (56 of 56)
   with 22,528 bytes of zeros put first in the package, so that the modules' code runs past 64 KB into it
-  (82,590 bytes). Not on a real G1 yet.
+  (82,590 bytes); again without them (56 of 56); and with `G1MODS_PARAMS=shared` as well (the package
+  41,372 bytes of 86,016: 56 of 56 with the change to `check_erase` below). Not on a real G1 yet.
+- [tests] zombieFredrik, Claude: `check_erase` takes a run that a bench with `G1_HANGCHECK` ends (a `HANG`
+  line, no recording) as the OS stopping: for the store as Clavia has it that is the fault showing (with
+  `G1MODS_PARAMS=shared` the Intel's case 12 s after the store jumps through a parameter table read as the
+  chip's status, as the docstring said it would), for the erase that waits a failure. It crashed on the
+  missing recording. Checked with and without shared, both under `G1_REGPOISON` and `G1_HANGCHECK`.
 - [Build] zombieFredrik, Claude: **a DSP that stopped answering is left alone for a while, and a diagnostic build
   says which.** On the Key (R1) a DSP dies a moment after certain patches start (Speak with eight Lucy on a
   ClkGen; the cause is not known, and G1-Emu plays them all); the bounded read kept the Key up, but every read of
