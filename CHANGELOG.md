@@ -24,6 +24,22 @@ line here, in the same commit (see `CLAUDE.md`).
   for it), 275 words of code (261), X 41 words (39). `check_rotary` passes (17 of 17, poisoned registers):
   Tremolo's and Doppler's expected figures by the new laws, two cases more for Accel at 0 and 127.
 
+- [Fix] zombieFredrik, Claude: **Monk's Breath is a breath that follows the vowel, and has range.** On the
+  Key Breath did very little: it was two fixed high resonators struck with the voice. Now Breath also adds a
+  noise (a multiplicative generator, x * $0343fd, as Snare8's) to the strike, by the knob, up to +-1/8, so
+  all five resonators ring with it: the three formants shape it by the vowel, the two high ones hiss. What
+  Breath adds against the voice alone (G1-Emu, Pitch 64, the runs aligned and subtracted), at Breath 127 for
+  oo, oh, ah, eh, ee: before -8.9, -7.6, -10.3, -2.6, -10.8 dB; now +2.3, +3.6, +0.8, +8.5, +0.4 dB. At 64:
+  before -14.8 to -16.7 (eh -8.5), now -2.9 to -6.1 (eh +2.1); about 11 dB more at every place. Breath 0 is
+  as before, sample for sample (G1-Emu, Vowel 0 and 96 against the build before). Cheaper too: the formants' reads
+  and writes moved into the parallel moves of the instructions beside them (ten cycles), which pays for the
+  noise: 130 cycles (134), 260 words of code (264), X 58 words (55). `check_monk` passes (17 of 17, poisoned
+  registers): the harmonic cases with Breath 0, and new ones for the noise, by a comb (a sample less the
+  one a period before leaves only the noise): at Breath 127 +1.5, -0.4, -1.8 dB against the voice at oo,
+  ah, ee; at 64 6.5 dB under that (the high resonators' part goes by the square, their strike and the
+  noise both following the knob); 22 dB louder at 600 Hz for oo than for ee, 9 dB louder at 2950 Hz for ee; a
+  hiss at 4950 Hz (+6 dB against 6500 Hz).
+
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.
