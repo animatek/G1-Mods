@@ -1584,8 +1584,19 @@ that interrupts it between the two steps lands wherever the module left r0. We s
 one module changes another" and as a MasterOsc's pitch change (74 writes, a glide) silencing an oscillator
 elsewhere; a trace of the host ports showed every write correctly addressed, and the DSP's memory changed
 somewhere else. With r0 untouched the same pitch change moves exactly the master's two words. So: **never
-r0 in a module** (r1, r2, r5 are free; r3 and r4 are the chain's X and Y pointers, r6 the kernel's save
-pointer). `dspasm.py` could refuse it.
+r0 in a module** (r3 and r4 are the chain's X and Y pointers, r6 the kernel's save pointer; which of the
+others are free depends on the rate, below).
+
+**Control-rate code may name only r2-r5 of the address registers (2026-12-14).** Control-rate types run at
+the main level, under the sample interrupt, and Clavia's sample-interrupt handler saves x, y, a, b and r2-r5
+on its r6 stack and nothing else. Its audio-rate code changes r1 in about half of all samples, so a value a
+control-rate module keeps in r1 (or r0, r6, r7, any n or m) across two instructions is lost whenever a sample
+interrupt falls between them. Lucy did it (`move x1,r1` / `bra r1`), and on the Key a DSP died for good
+whenever the control chain ran across the next interrupt (Speak with eight Lucy, nine Lucy with a Speak,
+lucy-talks); the emulator never showed it, as its JIT never parts two neighbouring instructions. Audio-rate
+code runs inside the interrupt and may use r1, as Clavia's does (16 of our audio types do). The builder
+refuses control-rate code that names r0, r1, r6, r7 or an n or m register (`control_type` in
+`tools/g1rom.py`). CHANGELOG 2026-12-14 has the measurements.
 
 ## Frames and the panel functions in one build (2026-12-07, zombieFredrik)
 

@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Docs] zombieFredrik, Claude: NOTES.md's register rule brought up to the sample interrupt: it said r1, r2 and
+  r5 were free; control-rate code may name only r2-r5 of the address registers (what the interrupt saves),
+  audio-rate code may use r1, and the builder refuses the rest.
+
 - [Fix] zombieFredrik, Claude: **the bounded read writes its host commands with the 68k's interrupts off,
   each waited on until the DSP has taken it.** On the Key R3's display said a read on DSP0 gave up with CVR
   $47 and ISR $06 (once, the sound unharmed): the command in CVR was someone else's, taken, and no answer
