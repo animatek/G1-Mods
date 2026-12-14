@@ -288,13 +288,12 @@ TABLE_MOVED = TABLE_BELOW_VARIATIONS
 
 
 def set_table(panel):
-    """Where a build with escape frames puts the type table: below the panel functions' variations, or,
-    in a build without them, at the top of the free RAM. G1MODS_TABLE=top or below asks for the other
-    place: below in a build without the panel functions (the RAM above it then lies unused), top in one
-    with them, whose variations then lie right below the table (system/panel/build.py). For telling
-    apart, on a real G1, what a place in RAM does from what the panel functions do."""
+    """Where a build with escape frames puts the type table: at the top of the free RAM, with the panel
+    functions' variations (if built) right below it (system/panel/build.py). That is what every image on
+    the Key has had, and the default since 2026-12-14; G1MODS_TABLE=below puts it below the variations,
+    where it was before (the RAM above it then lies unused in a build without the panel functions)."""
     global TABLE_MOVED
-    where = os.environ.get("G1MODS_TABLE") or ("below" if panel else "top")
+    where = os.environ.get("G1MODS_TABLE") or "top"
     assert where in ("top", "below"), "G1MODS_TABLE is top or below"
     TABLE_MOVED = TABLE_BELOW_VARIATIONS if where == "below" else TABLE_AT_TOP
     assert TABLE_MOVED + 256 * 0x30 <= FREE_END
@@ -1146,14 +1145,17 @@ def write_audio_x_routine(x_word, transform=""):
                 "4e75")               # rts
 
 
-# G1MODS_PARAMS=shared (lab, off by default: without it every routine is as it was). A build's parameter
+# Shared parameter routines, the default since 2026-12-14 (every image on the Key since R1 has them);
+# G1MODS_PARAMS=own builds every type's routines of its own, as before. A build's parameter
 # code is the same few routines over and over: `all` has 115 parameters and 27 different transforms; a type's
 # +$04 differs from the next one's only in the routines it names. Shared, a transform's routine is there once
 # and takes the X word in d1 (write_x_law, write_audio_x_law); a parameter is ten bytes that load its X word
 # and jump there (shared_param); a type's +$04 is twelve bytes that load the address of its table of routines
 # and jump to the one routine that looks the parameter up in it (param_routines); +$00 is there once. The
 # table is data: with G1MODS_PACKOS=data it stays in the flash.
-SHARED_PARAMS = os.environ.get("G1MODS_PARAMS") == "shared"
+PARAMS = os.environ.get("G1MODS_PARAMS") or "shared"
+assert PARAMS in ("shared", "own"), "G1MODS_PARAMS is shared (the default) or own"
+SHARED_PARAMS = PARAMS == "shared"
 
 
 def write_x_law(transform=""):

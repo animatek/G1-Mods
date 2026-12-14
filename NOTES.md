@@ -1841,7 +1841,7 @@ put first in the package (82,590 bytes, the modules' code from `$1CB800` to past
 | now | 49,958 | 77,018 of 126,976 | 73,888 |
 | now, with the panel | 52,058 | 33,958 of 86,016 | 73,888 |
 
-`G1MODS_PARAMS=shared` takes another 15 KB off the package (34,618) and stays a switch. A block of 2,048 holds a
+`G1MODS_PARAMS=shared` takes another 15 KB off the package (34,618); it is the default since 2026-12-14 (`G1MODS_PARAMS=own` leaves it out). A block of 2,048 holds a
 patch of 200 modules with six parameters each. Of the 553 patches in one Nord Modular Key's banks (factory
 and its owner's), a variation of the largest is 479 bytes (44 modules), the median 161, none over 512.
 

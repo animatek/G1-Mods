@@ -31,8 +31,8 @@ CLAVIA = os.path.join(ROOT, "Roms", "clavia-original", "clavia-3.03b-os.bin")
 PATCH = os.path.join(ROOT, "modules", "frame8", "both.pch")
 STORE_A, RECALL_A = "h2.6,1.5,u2.6,0.2", "h2.6,1.7,u2.6,0.2"     # as system/panel/check_panel.py
 UP, DOWN = "h2.6,1.4,u2.6", "h2.6,1.6,u2.6"
-# the variations in a RAM dump (system/panel/build.py): above the moved type table, or with G1MODS_TABLE=top below it
-VARS = (0x1DB000 if os.environ.get("G1MODS_TABLE") == "top" else 0x1DE000) - 0x100000
+# the variations in a RAM dump (system/panel/build.py): above the moved type table, or, the table at the top (the default), below it
+VARS = (0x1DB000 if (os.environ.get("G1MODS_TABLE") or "top") == "top" else 0x1DE000) - 0x100000
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 

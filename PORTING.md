@@ -61,8 +61,8 @@ package: mean 1,225 bytes, median 1,038; the large ones have many parameters: Op
 | Step | Package left | Modules more |
 | --- | --- | --- |
 | 1. `room` as it is | 1,200 of 65,536 | 1 |
-| 2. and the shared parameter routines (`G1MODS_PARAMS=shared`, built, off: a module 812 bytes on the mean) | 21,024 | about 25 |
-| 3. and the border at `$330000` moved (RAM `$1C6000`-`$1DB000` the ceiling; branch `border`, 2026-12-13: the package at `$326000`, shown in G1-Emu, not on a G1 yet) | 41,504 | about 50 |
+| 2. and the shared parameter routines (a module 812 bytes on the mean; the default since 2026-12-14, `G1MODS_PARAMS=own` leaves it out) | 21,024 | about 25 |
+| 3. and the border at `$330000` moved (RAM `$1C6000`-`$1DB000` the ceiling; since 2026-12-13 the package at `$326000`, on the Key since R1) | 41,504 | about 50 |
 
 The order agreed (Javier, 2026-12-11), one step at a time: first `room` as it is, merged and
 running on a real G1 without the hang at start-up; then the shared routines turned on, once the

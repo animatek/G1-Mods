@@ -130,7 +130,7 @@ def main():
             dump = os.path.join(tmp, "ram.bin")
             run({"G1_OS": ours, "G1_PREPRESS": ",".join(["0.2", *keys, STORE_A]), "G1_RAMDUMP": dump},
                 PATCH, "--note", "-1", "--seconds", "0.1")
-            at = 0xDB000 if os.environ.get("G1MODS_TABLE") == "top" else 0xDE000     # the variations (build.py)
+            at = 0xDB000 if (os.environ.get("G1MODS_TABLE") or "top") == "top" else 0xDE000     # the variations (build.py)
             return open(dump, "rb").read()[at:at + 0x800]
         orig, one, two = values(), values(UP), values(UP, UP)
         good = orig[:4] == b"G1MV" and len({orig, one, two}) == 3 \

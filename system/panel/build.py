@@ -8,7 +8,7 @@ CODE = os.path.join(HERE, "panel.m68k")   # panel.s, by tools/m68kasm.sh
 KEYS_CALL = 0x100EE0                      # the main loop's jsr to the button handler
 OS_KEYS = 0x10219E
 VARS = 0x1DE000                           # the variations' RAM (panel.s): the package must end before it
-VARS_BELOW = 0x1DB000                     # with the moved type table at the top (G1MODS_TABLE=top): right below it
+VARS_BELOW = 0x1DB000                     # with the moved type table at the top (the default; G1MODS_TABLE=below puts it above): right below it
 VARS_SIZE = 4 * 5 * 2048                  # four slots of four variations and the randoms' base (panel.s, VAR_SIZE)
 
 

@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Build] zombieFredrik, Claude: **the branch builds what the Key runs with no switches.** The package's border
+  (`$326000`) and Lorenz are in (their condition of 2026-12-12, room in the package, was met by the shared
+  parameter routines), and the two switches every Key image since R1 was built with are now the defaults: the
+  shared parameter routines (`G1MODS_PARAMS=own` gives every type routines of its own, as before) and the type
+  table at the top of the free RAM (`G1MODS_TABLE=below` puts it below the panel's variations, as before in a
+  build with them). `patch_rom.py all+panel` with the label, the local banks and `G1MODS_READ_DIAG=1` is the
+  R image. PORTING and NOTES say so.
+
 - [Fix] zombieFredrik, Claude: **Lorenz's Rho glides, no zipper.** On the Key Rho zippered: Z is put out about
   its centre, rho - 1, and a knob step moved that centre at once, a step in Z each step (G1-Emu: Rho 30 to 40
   a step each 20 ms on a resting Lorenz, Z jumped 0.006 in a sample; X moves smoothly, its state being
