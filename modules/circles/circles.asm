@@ -12,6 +12,13 @@
 ; as 1 - 2 (n/16) (1 - b), down to none. Position p: the gain follows |sin(pi n (0.03 + p/2))|,
 ; the comb of where a string is struck. A partial past a quarter of the sample rate (24 kHz) is
 ; silent. The three CVs add to their knobs, 4 times, held to 0..1.
+; The level: g carries the level's share (d^2 + 1/4) f0 / fs / 4. A two-pole's response to a
+; strike is g / sin(w), so without f0 / fs the level fell 6 dB an octave more than the exciter's
+; own (and the demo's struck C4 was 22 dB over full scale inside, clipped); with it the demo's
+; struck C4 peaks where a stock oscillator does (-55.8 dBFS in G1-Emu, -53.7 at Level 127; OscA
+; -54.1); from C4 to C6 it falls 9 dB where it fell 21 (the demo's noise is darker than white).
+; A quieter exciter keeps less of its weakest partials: a partial whose g x is under the last
+; bit of a sample does not build up.
 ; A module costs what its dearest sample costs. One partial's three coefficients are worked out
 ; in four stages, one a sample (all 16 in 64 samples, 1.5 kHz each): 0 f0 / fs, the three knobs
 ; with their CVs, the level's share and eps; 1 the partial's r, the brightness's weight and the
@@ -34,7 +41,7 @@
 ; [16] the last word of the partials,, [17] the first partial's coefficients,
 ; [18] stage 0: the next stage's distance,, [19] Pitch's ratio (8.16),, [20] 1,, [21] f0 / fs,,
 ; [22] Structure,, [23] Structure with its CV,, [24] Brightness,, [25] Brightness with its CV,,
-; [26] Damping,, [27] 1/4,, [28] the level's share, (d^2 + 1/4) / 16,,
+; [26] Damping,, [27] 1/4,, [28] the level's share, (d^2 + 1/4) f0 / fs / 4,,
 ; [29] 1e-3: eps = d^4 / 1000 + 4e-6,, [30] 4e-6,, [31] eps,
 ; [32] stage 2: the next stage's distance,, [33] Position,,
 ; [34] 0.06: Position's offset, 0.03, times u,, [35] 1,,
@@ -250,7 +257,7 @@ down:
     tfr a,b
     bra out
 ; === stage 0: f0 / fs from the master and Pitch's ratio; Structure, Brightness and Damping with their CVs; the
-;     level's share (d^2 + 1/4) / 16 and eps = d^4 1e-3 + 4e-6, d = 1 - damping
+;     level's share (d^2 + 1/4) f0 / fs / 4 and eps = d^4 1e-3 + 4e-6, d = 1 - damping
 s0:
     lua (r3+$12),r2
     move x:(r2)+,x1
@@ -259,6 +266,7 @@ s0:
     mpy y0,x0,a x:(r2)+,x1
     asl #$6,a,a
     move a,x:(r2)+
+    move a,y0               ;       f0 / fs, for the level's share
     move x:$0,y1            ; @in1  y1 = Struct CV
     tfr y1,a x:(r2)+,x0
     asl #$2,a,a
@@ -286,7 +294,9 @@ s0:
     mpy x0,x0,a x:(r2)+,b
     move a,x0               ;       d^2
     add x0,b
-    asr #$4,b,b
+    asr #$2,b,b
+    move b,x1
+    mpy x1,y0,b             ;       the level's share, (d^2 + 1/4) / 4 f0 / fs
     move b,x:(r2)+
     mpy x0,x0,a x:(r2)+,y1
     move a,x0               ;       d^4

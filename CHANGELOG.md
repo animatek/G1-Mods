@@ -5,6 +5,30 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Circles] zombieFredrik, Claude: **its level sits with Clavia's oscillators; it no longer clips inside.** On
+  the Key it was much louder than the other modules: in G1-Emu circles.pch's struck C4 peaked at -44.2 dBFS,
+  which is full scale times Level, the resonators' sum clipped (22 dB over, by the level with the input
+  turned down), against -54.1 for a stock OscA alone. And a two-pole's response to a strike is g / sin(w), so
+  the level fell 6 dB an octave on top of the exciter's own (C4 to C6: 21 dB down). The input's gain, the
+  level's share, now carries f0 / fs: (d^2 + 1/4) f0 / fs / 4 where it was (d^2 + 1/4) / 16. circles.pch's C4
+  peaks at -55.8 (-53.7 at Level 127, OscA -54.1), C4 to C6 falls 9 dB; at its knobs nothing clips from C2
+  (-49.1) up, Damping 0 -47.7. Three instructions more in stage 0 (183 to 186 cycles), the dearest sample
+  still 191. A quieter exciter keeps less of its weakest partials (a partial whose g x is under the last bit
+  does not build up), so drive.pch's Mixer goes from 20 to 36: at 20 the eighth partial sank under it at
+  Brightness 64 where the law has it 6 dB under 127. The Brightness check's old 11 dB at 0, "not explained",
+  was the clipping's: the eighth partial is now silent there, as its law says. `check_circles` gets the level
+  against drive.pch's stock OscA (-1.3 dB; window -4 to +1) and passes (8 of 8, poisoned registers).
+- [LPG] zombieFredrik, Claude: **Level glides, no zipper.** On the Key Level zippered: a knob step jumped the
+  gate's amount, which the vactrol follows up in 2 ms and whose rise strikes the filter. The knob now writes
+  X word 38, and word 18, the Level the code uses, moves 1/128 of the way to it in turn 0 (each fourth
+  sample: 5 ms), as Lorenz's Rho. G1-Emu, a stock Constant at In, Level turned a step each 20 ms: the largest
+  jump in a sample 0.00034 to 0.000045 (40-70, Ring 48; -17 dB), 0.00069 to 0.00010 (Ring 127), 0.00062 to
+  0.000015 (90-120; -32 dB), at the bench's +36 dB. Six instructions in turn 0, the one with room (87 to 96
+  cycles): the dearest sample stays 96. Its level is not changed: fully open it passes In at the level it
+  came in (a stock OscA's sine -54.3 dBFS through it, -54.1 alone; a saw's RMS -58.6 against -59.0, its peak
+  +5.6 dB from the filter's ringing at Ring 48); the demo is lower (-65.9) because its Ping opens it half
+  way. `check_lpg` gets the glide (largest jump under 0.00015) and passes (7 of 7, poisoned registers).
+
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.

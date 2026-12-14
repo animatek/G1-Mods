@@ -15,7 +15,7 @@ FULL = lambda v: (v << 16) + (v << 9) + (v << 2)                       # value /
 fr = lambda x: round(x * 2 ** 23)
 # the X words, in lpg.asm's order (its list says what each is)
 NAMES = ("TJ HELD CNT C V V4 VS PING PLO N73 K25 KSTR KR KS NWORDS ND0 PHI ND1 LEVEL FMIN FMAX ND2 ONEV ND3 "
-         "K75 VCA ONEG ONEB KB1 KB0 F BP LP Q STR THIRD BL GAIN").split()
+         "K75 VCA ONEG ONEB KB1 KB0 F BP LP Q STR THIRD BL GAIN LEVELK").split()
 CONSTANTS = dict(
     ONEV=0x7FFFFF, ONEG=0x7FFFFF, ONEB=0x7FFFFF,
     PHI=fr(0.1), PLO=fr(0.05),      # the ping fires above the one and is armed again below the other
@@ -54,13 +54,13 @@ def build(b, new_type):
             " 2202 e581 d081 ef81 d081")      # move.l d2,d1 / asl.l #2,d1 / add.l d1,d0 / asl.l #7,d1 / add.l d1,d0
     turns = distances("jumpt", [f"t{k}" for k in range(4)])
     at = {n: i for i, n in enumerate(NAMES)}
-    values = dict(CONSTANTS, TJ=turns[0], KS=KSHORT(80), LEVEL=FULL(0), VCA=FULL(127), Q=DAMP(48), PING=FULL(64),
+    values = dict(CONSTANTS, TJ=turns[0], KS=KSHORT(80), LEVEL=FULL(0), LEVELK=FULL(0), VCA=FULL(127), Q=DAMP(48), PING=FULL(64),
                   F=CONSTANTS["FMIN"], BL=fr(0.008), NWORDS=len(NAMES))
     values.update({f"ND{k}": turns[(k + 1) % 4] for k in range(4)})
     x = [0] * len(NAMES)
     for name, v in values.items():
         x[at[name]] = v
     audio_type(b, new_type, ASM, tuple(x),
-               [Param("Decay", 127, at["KS"], kshort), Param("Level", 127, at["LEVEL"], full),
+               [Param("Decay", 127, at["KS"], kshort), Param("Level", 127, at["LEVELK"], full),
                 Param("VCA", 127, at["VCA"], full), Param("Ring", 127, at["Q"], damp),
                 Param("Ping", 127, at["PING"], full)], led=1)

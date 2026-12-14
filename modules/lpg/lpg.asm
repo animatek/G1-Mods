@@ -17,7 +17,10 @@
 ; gate's amount, the ping's count, the cutoff's factor; 2 the vactrol, by four samples' worth a
 ; step; 3 the VCA's vactrol and gain, and how much of the top passes by. x0 is In all the way:
 ; no turn uses it.
-; X data (38 words):
+; Level glides: the knob writes word 38, and word 18, the Level the code uses, moves 1/128 of the
+; way to it in turn 0 (5 ms), so a knob step does not jump the gate's amount, which the vactrol
+; follows up in 2 ms and whose rise strikes the filter (zipper, heard on the Key).
+; X data (39 words):
 ; [0] this sample's turn, as its distance from the jump, [1] the ping is held (not armed),
 ; [2] the ping's turns left, and one (1: its last turn), [3] the gate's amount c,
 ; [4] the vactrol v, [5] v^4, [6] the VCA's vactrol, [7] Ping,
@@ -33,7 +36,7 @@
 ; [29] 0.0016: the top that passes by is 0.0016 + 0.0064 (1 - v)^2,
 ; [30] the sample's stream: the cutoff's factor f,, [31] the bandpass,, [32] the lowpass,,
 ; [33] Ring as the filter's damping q,, [34] a rising gate's strike, a sample,, [35] 1/3,,
-; [36] how much of In's top passes by,, [37] the VCA's gain.
+; [36] how much of In's top passes by,, [37] the VCA's gain, [38] Level's knob (word 18 glides to it).
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
@@ -47,6 +50,12 @@ t0:
     lua (r3+$f),r2
     move x:(r2)+,x1
     move x1,x:(r3)
+    move x:(r3+$12),a       ;       Level, gliding: 1/128 of the way to the knob a turn
+    move x:(r3+$26),b       ;       Level's knob
+    sub a,b
+    asr #$7,b,b
+    add b,a
+    move a,x:(r3+$12)
     move x:$0,y0            ; @in1  y0 = Ping
     tfr y0,a x:(r2)+,x1
     cmp x1,a

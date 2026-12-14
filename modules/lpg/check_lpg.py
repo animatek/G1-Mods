@@ -14,6 +14,9 @@ With Level 0 and a note at 0.1 s (a ping):
 The same with nothing at In (the filter struck by the ping alone):
 - Ring 127 still rings 20-40 ms later, Ring 0 does not;
 - the Ping knob is its pitch: more zero crossings at 100 than at 32.
+A stock Constant at In instead (the output still but for what Level does to it), Level turned from
+40 to 70 and back a step each 20 ms: Level glides, so no sample jumps more than 0.00015 from the
+one before (0.00034 before Level glided, 2026-12-14; 0.00005 since).
 Exit code 0 when all hold.
 """
 import os
@@ -92,6 +95,18 @@ def main():
         low = struck(ring=127, ping=32, cabled=False)
         c_low, c_high = crossings(low[9600:19200]), crossings(rings[9600:19200])
         report("the Ping knob", c_high >= 3 * c_low > 0, f"{c_low} zero crossings in 0.1 s at 32, {c_high} at 100")
+
+        # Level glides: a Constant (127, bipolar) at In, Level turned a step each 20 ms from 40 to 70 and back
+        dc = base.replace("1 7 0 7 \n", "1 43 0 7 \n").replace("1 7 10 65 64 64 64 0 0 0 0 0 0 \n", "1 43 2 127 0 \n")
+        dc = dc.replace("[CustomDump]\n1 \n1 1 0 \n", "[CustomDump]\n1 \n").replace(BASE, "2 109 8 80 40 127 48 64 0 0 0 ")
+        turn, t = [], 0.3
+        for v in list(range(41, 71)) + list(range(69, 39, -1)):
+            turn += ["--param-at", f"{t:.3f}:1:2:1:{v}"]
+            t += 0.02
+        y = record(rom, xml, dc, tmp, "--note", "-1", "--seconds", f"{t + 0.2:.2f}", *turn)
+        jump = max(abs(y[i] - y[i - 1]) for i in range(int(0.3 * 96000), len(y)))
+        report("Level glides", 0 < jump < 0.00015 and peak(y[int(0.3 * 96000):]) > 2 * peak(y[int(0.15 * 96000):int(0.3 * 96000)]),
+               f"Level turned 40-70-40 on a still In: the largest jump in a sample {jump:.6f}")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
