@@ -44,6 +44,5 @@
   "notes": "From NM 3.03 Dirty's Swarm (type 123 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions; 186 words of code where the first had the seven saws written out twice. The CVs only add (a negative CV counts as none). Since 2026-12-11 the seven phases are two words: saw i runs at inc + (i - 3) delta, so its phase is P + (i - 3) Q + where it began, P the sum of the increments and Q the sum of the deltas; a saw is three instructions and nothing is written. The increment and delta, the highpass's factor, and the inverse Clean divides by are three turns, one a sample (the two CVs are taken 32,000 times a second where it was every sample). 135 cycles on its dearest sample where it was 245; 170 words of code, 35 of X.",
   "patch_notes": {
     "swarm.pch": "A MasterOsc into Master, Out to both outputs."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

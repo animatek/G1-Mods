@@ -41,6 +41,5 @@
   "notes": "From NM 3.03 Dirty's Chip (type 93 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions; 212 words of code, 100 of X with its eight waves. Since 2026-12-11 the pitch, the Shape with its CV and what the modes take from it are three turns, one a sample (the Shape's CV is taken 32,000 times a second where it was every sample); the mode's code is reached by one jump, whose distance Mode's routine sends; and a shift register steps in its own mode only. 104 cycles on its dearest sample where it was 220; 193 words of code, 102 of X with the tables. Two modes do what this page says since then, which they did not: Mode 6's triangle has its falling half when Shape is over 64 (it was silent there: the phase's sign was left over the word and the sum was held at -1), and Mode 7's register is clocked 16 times a period (it was 32: the test for the even steps looked at a register that had just been written over), so its noise is an octave lower than before at the same Pitch.",
   "patch_notes": {
     "chip.pch": "A MasterOsc into Master, Out to both outputs."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

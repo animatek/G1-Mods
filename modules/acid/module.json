@@ -39,6 +39,5 @@
   "notes": "From NM 3.03 Dirty's Acid (type 55 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions; The coefficients are worked out in four turns, one a sample (the cutoff; b0, with a division of 24 steps; k; the resonance and the gain), so each is new 24,000 times a second, as a stock filter's are, and the sound's own path reads its words in the order they lie in: 153 cycles on its dearest sample where it was 312 with all of it every sample; 190 words of code, 47 of X. Drive is sent as an eighth of the gain it gives.",
   "patch_notes": {
     "acid.pch": "An OscA (a saw) into In and a Keyboard's note into CV; Out to output 1, the saw as it is to output 2."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

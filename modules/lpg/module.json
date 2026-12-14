@@ -42,6 +42,5 @@
   "notes": "From NM 3.03 Dirty's LPG (type 109 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions. Since 2026-12-11 only the filter, the top that passes by and the VCA run every sample; the ping, the gate's amount, both vactrols, the cutoff's factor and the VCA's gain are four turns, one a sample, so each is done 24,000 times a second, the G1's control rate (a trigger of one control step at Ping is always seen), and a vactrol's step is four samples' worth. 96 cycles on its dearest sample where it was 251; 174 words of code, 38 of X.",
   "patch_notes": {
     "lpg.pch": "A Keyboard's gate into Ping, an OscA into In, Out to both outputs."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

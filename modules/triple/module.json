@@ -43,6 +43,5 @@
   "notes": "From NM 3.03 Dirty's Triple (type 125 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions. The pitches are worked out in eight turns, one a sample (each oscillator's increment, and for the band-limited shapes the inverse of four increments as a shift and a 16-bit number, so the sample's path multiplies where it divided), the three increments taken together in the last so the oscillators keep their places against each other; the sample's path is one of six, a straight run for each shape, chosen by one jump. 175 cycles on its dearest sample where it was 533 with all of it every sample; 580 words of code, 144 of X with the three tables. The master's word is taken 12,000 times a second: an audio-rate modulation of the master reaches the three at that rate.",
   "patch_notes": {
     "triple.pch": "A MasterOsc into Master, Out to both outputs."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

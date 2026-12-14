@@ -13,7 +13,7 @@
   "tests": [
     "check_lorenz.py"
   ],
-  "real_g1": "New, never put on a real G1.",
+  "real_g1": "Played on the Key on R3 (2026-12-14); Rho's glide, added after that, has not been played on one yet.",
   "about": [
     "Three signals that move together and never repeat: the Lorenz attractor, the weather model in which chaos was first seen. The point it follows circles one of two centres, the wings, and every so often, never at the same time twice, crosses to the other.",
     "X and Y swing round the wing they are on and change sign when it changes wing; Z rises once a loop and is the same on both wings. Slow, they are a modulation that has phrases without a loop; fast, a sound that buzzes and hisses at once.",

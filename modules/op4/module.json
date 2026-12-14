@@ -85,6 +85,5 @@
   "notes": "New in G1-Mods, not from NM 3.03 Dirty. The operators are worked out 48,000 times a second, two a sample, and the output is held for two samples; an envelope moves 12,000 times a second and the other slow work (the gate, the velocity, Bright, each operator's step and level) 4,000 times. The envelopes are one piece of code on four blocks of words. 329 words of code, 105 of X.",
   "patch_notes": {
     "op4.pch": "A MasterOsc into Master, a Keyboard's Gate into Gate and its Vel into Vel, Out to both outputs: the electric piano."
-  },
-  "real_g1": "Not played on a real G1 yet: it came after the last build put on one."
+  }
 }

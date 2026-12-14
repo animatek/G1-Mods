@@ -43,6 +43,5 @@
   "notes": "From NM 3.03 Dirty's CZ (type 41 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions. Since 2026-12-11 what does not change with the sample is worked out in four turns, one a sample (the increment and the DCW with its CV; the chip's limit and the pivot; a quarter over 1 - the pivot; the pivot as a shift and a quarter over it so shifted), so the DCW's CV is taken 24,000 times a second, the G1's control rate, where it was every sample; the sample's path multiplies where it divided (24 steps), and a wave's code and a window's are reached by one jump each, whose distances the three selectors' routines send. 143 cycles on its dearest sample where it was 273; 263 words of code, 35 of X. The phase counts two periods to the word (its top bit is which of the two waves), so the pitch's smallest step is 0.011 Hz where it was 0.006: at most 0.6 cents flat at C1.",
   "patch_notes": {
     "cz.pch": "A MasterOsc into Master, Out to both outputs."
-  },
-  "real_g1": "Played on a real G1 before it was rewritten for cycles on 2026-12-11; the rewritten code has not been played on one yet."
+  }
 }

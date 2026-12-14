@@ -53,6 +53,5 @@
   "patch_notes": {
     "lucy.pch": "Four Lucys on a ClkGen at 120 beats a minute: lane 1 a beat, lane 2 eighths, lane 3 sixteenths with triplet swing, lane 4 sixteenths in the pattern of 3 in 8; on the synth's four outputs.",
     "lucy-chaos.pch": "The chaos as a line, three Lucys on a ClkGen: lane 1 (sixteenths, Chaos, eight steps) into an oscillator's pitch, lane 2 (Down, 5 in 8) its level, lane 3 (a beat, Glide) its pulse width. Loop is at 3, so the five notes are the same every bar; Loop 0 lets it run free, another number is another line, and lane 1's Width how wild."
-  },
-  "real_g1": "Not played on a real G1 yet: it came after the last build put on one."
+  }
 }

@@ -37,6 +37,5 @@
   "patch_notes": {
     "knobcv.pch": "A Constant into In, knob 1 assigned to an oscillator's coarse pitch: turn the Constant and the pitch follows in semitones; turn Amount to 0 and it is back.",
     "lucy-talks.pch": "Four Lucys (a lane each), a KnobCV, Speak and an acid bass, a ClkGen into every Lucy's Clk. Lane 1 (a step every two beats, a quarter of a step late) is Speak's trigger; lane 2 (Chaos, a pattern of four, Loop at 3) chooses the word: a sentence of four words, the same every round; lane 3 (a Gate in a pattern of its own, 2 in 7) is added to lane 2 in a control mixer before the KnobCV, whose knob 1 is assigned to Speak's Phrase: at its steps another word is said, and against the sentence's four steps that comes round after 28. Lane 4 (sixteenths, Chaos, a bar of sixteen) is the bass's notes: through a control mixer (how wide) and the scale quantiser into a saw's pitch, the saw through the Acid filter, an AD envelope on the ClkGen's four pulses a beat opening the filter and shaping the note. Loop is which sentence and which bass line; lane 2's and 4's Width how wild each is; lane 3's Fill how often the sentence is broken (0: never). The one voice fits: four lanes are about a quarter of a DSP, and the Acid filter was halved. With the build's own three phrases it says less than with sixteen."
-  },
-  "real_g1": "Played on the Key: on 2026-12-13 in the evening's playthrough, and lucy-talks (four Lucy into it, Speak's word) on R3 on 2026-12-14, running on with the clock."
+  }
 }

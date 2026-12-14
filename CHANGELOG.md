@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Docs] zombieFredrik, Claude: **every module of ours has now played on a real G1.** The `real_g1` notes went
+  out of eleven `module.json` (Acid, Chip, Circles, CSaw, CZ, LPG, Swarm and Triple, played on the Key on
+  2026-12-13 after their rewrite for cycles; Op4 and KnobCV the same evening; Lucy on R3 and R4 on
+  2026-12-14); Lorenz's says it played on R3 and that Rho's glide has not yet. Animatek's fourteen were
+  loaded and played on R4 on 2026-12-14 (by ear, CCOut's and NoteOut's MIDI not yet seen).
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.
