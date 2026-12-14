@@ -14,63 +14,62 @@
 ; Mode 1 wraps where it folds: what goes past the top comes back from the bottom, its jumps sharp.
 ; The fold, the rounding, the wrap and the DC blocker are the library's (lib/foldcore.asm, fold_core
 ; and wrap_core), shared with Fold.
-; X data (17 words): [0] Fold, [1] Symm, [2] CV amt, [3] Out, [4] Decay's gain a sample (written
-; by their routines), [5-9] the library's five words: 1 ($7FFFFF), 1/3, the DC blocker's factor,
-; its state, a word of the library's, [10] the envelope, [11] Strike's last value, [12] 5/6
-; (t * 4 * 5/6 = t / 0.3), [13] 0.3, [14] 5/7 ((t - 0.3) * 2 * 5/7 = (t - 0.3) / 0.7), [15] 3/8
-; (the top, 3, over 8), [16] 18, [17] Mode.
+; Fold, Symm and Out glide: each knob writes a word of its own, and the word the code uses moves 1/512
+; of the way to it each sample (5 ms at 96 kHz), so a knob step does not jump the wave (a tick a step,
+; heard on the Key). t and the level g are held to 1 by moves to a register (the data ALU's limiter),
+; not by compares.
+; X data (20 words), in the order the code meets them; r3 walks through them:
+; [0] Strike's last value, [1] Decay's gain a sample, [2] the envelope, [3] Fold's knob, [4] Fold
+; (gliding), [5] CV amt, [6] 5/6 (t * 4 * 5/6 = t / 0.3), [7] 0.3, [8] 5/7 ((t - 0.3) * 2 * 5/7 =
+; (t - 0.3) / 0.7), [9] Symm's knob, [10] Symm (gliding), [11] 3/8 (the top, 3, over 8), [12] Mode,
+; [13-17] the library's five words: 1 ($7FFFFF), 1/3, the DC blocker's factor, its state, a word of
+; the library's, [18] Out's knob, [19] Out (gliding). Fold, Symm and CV amt are fractions (value / 128),
+; Out a fraction scaled to the stock oscillators' level (build.py), Mode 0 or 1.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
     move x:$0,y1            ; @in2  y1 = Strike
-    move x:(r3+$b),a        ;       a = its last value
-    move y1,x:(r3+$b)
+    move x:(r3),a           ;       a = its last value
+    move y1,x:(r3)+
     tst a
     bgt nostrike            ;       Strike was high already
     tfr y1,a
     tst a
     ble nostrike            ;       Strike is low
-    move x:(r3+$5),x0       ;       a strike: the envelope to 1
-    move x0,x:(r3+$a)
+    move x:(r3+$c),x0       ;       a strike: the envelope to 1 (the library's 1)
+    move x0,x:(r3+$1)
 nostrike:
-    move x:(r3+$a),x0       ;       x0 = the envelope
-    move x:(r3+$4),y0       ;       Decay's gain
+    move x:(r3)+,y0         ;       Decay's gain
+    move x:(r3),x0          ;       x0 = the envelope
     mpy y0,x0,a
-    move a,x:(r3+$a)        ;       the envelope, a sample later
+    move a,x:(r3)+          ;       the envelope, a sample later
+; --- Fold glides: g += (knob - g) / 512
+    move x:(r3)+,a          ;       Fold's knob
+    move x:(r3),y0          ;       Fold
+    sub y0,a
+    asr #$9,a,a
+    add y0,a                ;       a = Fold, a sample on
 ; --- t = Fold + CV amt * CV * 4 + the envelope, 0..1
     move x:$0,y1            ; @in0  y1 = CV
-    move y1,b
+    tfr y1,b a,x:(r3)+      ;       b = CV; Fold kept
     asl #$2,b,b             ;       CV * 4
     tst b
     clr b iflt              ;       below 0: 0
     move b,y1
-    move x:(r3+$2),x1       ;       x1 = CV amt
-    mpy y1,x1,a
-    move x:(r3),b           ;       b = Fold
-    add a,b
-    add x0,b                ;       and the envelope
-    move x:(r3+$5),x1       ;       x1 = 1
-    cmp x1,b
-    ble tok
-    move x1,b               ;       t at most 1
-tok:
+    move x:(r3)+,x1         ;       x1 = CV amt
+    mac y1,x1,a             ;       Fold + CV amt * CV * 4
+    add x0,a                ;       and the envelope
+    move a,x0               ;       x0 = t, at most 1 (the limiter)
+    tfr x0,b x:(r3)+,y0     ;       b = t; y0 = 5/6
 ; --- the level g = t / 0.3, at most 1
-    move b,x0               ;       x0 = t
-    move x:(r3+$c),y0       ;       5/6
-    mpy y0,x0,a
+    mpy y0,x0,a x:(r3)+,y0  ;       y0 = 0.3
     asl #$2,a,a             ;       t / 0.3
-    cmp x1,a
-    ble gok
-    move x1,a
-gok:
-    move a,y1               ;       y1 = g
+    move a,y1               ;       y1 = g, at most 1 (the limiter)
 ; --- the fold f = (t - 0.3) / 0.7, at least 0
-    move x:(r3+$d),a        ;       0.3
-    sub a,b                 ;       t - 0.3
+    sub y0,b x:(r3)+,y0     ;       t - 0.3; y0 = 5/7
     tst b
     clr b iflt
     move b,x0
-    move x:(r3+$e),y0       ;       5/7
     mpy y0,x0,b
     asl b
     move b,x1               ;       x1 = f
@@ -82,15 +81,18 @@ gok:
     tfr a,b
     asl #$4,a,a             ;       16 f g x
     sub b,a                 ;       15 f g x
-    add x0,a                ;       g x (1 + 15 f)
-    move x:(r3+$1),b        ;       Symm
-    asr b
+    add x0,a x:(r3)+,b      ;       g x (1 + 15 f); b = Symm's knob
+; --- Symm glides as Fold
+    move x:(r3),y0          ;       Symm
+    sub y0,b
+    asr #$9,b,b
+    add y0,b                ;       b = Symm, a sample on
+    asr b b,x:(r3)+         ;       Symm / 2; Symm kept
     add b,a                 ;       y
 ; --- past the last fold: y held to -3..3
     tfr a,b
-    abs b
+    abs b x:(r3)+,x0        ;       x0 = 3/8
     asr #$3,b,b             ;       |y| / 8
-    move x:(r3+$f),x0       ;       3/8
     cmp x0,b
     ble inside
     move x0,b
@@ -100,22 +102,24 @@ gok:
     tfr b,a
 inside:
 ; --- the fold, the rounded tips, the DC blocker: the library; or the wrap
-    lua (r3+$5),r2          ;       its five words
-    move x:(r3+$11),b       ;       Mode
+    move x:(r3)+,b          ;       Mode
+    move r3,r2              ;       the library's five words
     tst b
     beq fold
     jsr wrap_core           ;       a = y -> b
     bra level
 fold:
     jsr fold_core           ;       a = y -> b
-; --- the level
+; --- the level, Out gliding as Fold
 level:
+    lua (r3+$5),r3          ;       r3 -> Out's knob
+    move x:(r3)+,a          ;       Out's knob
+    move x:(r3),y1          ;       Out
+    sub y1,a
+    asr #$9,a,a
+    add y1,a
+    move a,x:(r3)+ a,y1     ;       y1 = Out, kept; r3 -> past the data
     move b,x0
-    move x:(r3+$3),y1       ;       Out
     mpy x0,y1,b
-    move r3,a
-    move x:(r3+$10),x0
-    add x0,a
-    move a1,r3              ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

@@ -26,7 +26,7 @@
     "fold": "How hard the input is driven into the fold, up to 16 times: a sine grows new harmonics as it rises. At 0 it passes clean; with an oscillator's sine the tops start to fold at 32 and have folded back once on each side at 64.",
     "symm": "Adds an offset before the fold, which brings in even harmonics: a hollower, more nasal colour as it rises. At 0 there is none.",
     "cv amount": "How much the CV input adds to Fold. At 0 the CV does nothing; turned up, an envelope or an LFO makes the fold follow it.",
-    "out": "Output level: silent at 0, and 64 is 6 dB below 127.",
+    "out": "Output level: silent at 0, and 64 is 6 dB below 127. At 110, its default, a folded wave peaks as Clavia's own oscillators do.",
     "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
   },
   "inputs": {
@@ -36,7 +36,7 @@
   "outputs": {
     "out": "The folded sound, with the offset that Symm adds taken out again, at the level the Out knob sets."
   },
-  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 40 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; 95 cycles on its dearest way.",
+  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 43 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick (2026-12-14). 89 cycles on its dearest way.",
   "patch_notes": {
     "fold.pch": "An OscA through the Fold to both outputs."
   },

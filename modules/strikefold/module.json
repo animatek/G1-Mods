@@ -26,7 +26,7 @@
     "fold": "One amount for level and fold. At 0 it is silent; the first third only raises the level (half at 19, full at 38); above that the wave folds more and more, and near the top it has no folds left and flattens.",
     "symm": "An offset added to the wave before it folds, so that its upper and lower halves do not fold alike. At 0 there is none.",
     "cv amount": "How much the CV input adds to Fold: nothing at 0, more as it is turned up.",
-    "out": "How loud the Out output is: silent at 0, loudest at 127.",
+    "out": "How loud the Out output is: silent at 0, loudest at 127. At 110, its default, a folded wave peaks as Clavia's own oscillators do.",
     "decay": "How long a strike takes to fall back: short at low settings, long at high ones. At 70 it is gone in 0.2 seconds; at 115 it is still loud a second later.",
     "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
   },
@@ -38,7 +38,7 @@
   "outputs": {
     "out": "The sound after the level stage and the folder, at the Out knob's level."
   },
-  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's; 162 cycles on its dearest way.",
+  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way.",
   "patch_notes": {
     "strikefold.pch": "A Keyboard's gate into Strike, an OscA into In, Out to both outputs."
   }

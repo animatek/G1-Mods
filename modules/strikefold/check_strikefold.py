@@ -15,6 +15,9 @@ Without a note (the last half second of 1 s measured):
 With Fold 0 and a note at 0.1 s (a strike):
 - silence before it, the full level right after it, and less and less after (Decay 96);
 - Decay 70 is gone 0.2 s later, Decay 115 still rings after 0.9 s.
+The glide: with a constant at In (the output at rest, the DC blocker having taken it out), Fold stepped 60
+to 80 and then Symm 30 to 50, a step every 20 ms: no sample moves more than 0.0002 from the one before
+(without the glide a Fold step jumped 0.009 at this level, a Symm step 0.0005).
 The library: its words are at the top of every DSP's program memory, and the module's code
 calls it there.
 Exit code 0 when all hold.
@@ -32,6 +35,9 @@ BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (pat
 EMU = os.path.join(ROOT, "..", "G1-Emu")
 BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 BASE = "2 109 8 0 0 0 127 96 0 0 0 "
+# Out's scale against a plain fraction (build.py's OUT_SCALE / 2^16): since 2026-12-14 the module puts out its full
+# swing at a quarter at Out 110, as Clavia's oscillators do; the levels below were measured before at value / 128
+LEVEL = round(2 ** 21 / 110) / 2 ** 16
 
 
 def record(rom, xml, patch, tmp, *extra, env=None):
@@ -75,7 +81,7 @@ def main():
         report("Fold 0", peak(y0) < 1e-5, f"peak {peak(y0):.6f}")
         # unfolded, both cross zero as often as the wave; two recordings start at different phases of it, so
         # their counts may differ by the one crossing at the window's edge (a fold adds hundreds: Fold 100)
-        report("Fold 19 and 38", abs(peak(y19) / peak(y38) - 0.5) < 0.03 and abs(crossings(y19) - crossings(y38)) <= 1 and abs(peak(y38) / 0.179 - 1) < 0.03,
+        report("Fold 19 and 38", abs(peak(y19) / peak(y38) - 0.5) < 0.03 and abs(crossings(y19) - crossings(y38)) <= 1 and abs(peak(y38) / (0.179 * LEVEL) - 1) < 0.03,
                f"peaks {peak(y19):.4f} and {peak(y38):.4f}, {crossings(y19)} and {crossings(y38)} zero crossings")
         report("Fold 100", abs(crossings(y100) - 3 * crossings(y38)) <= 3, f"{crossings(y100)} zero crossings (unfolded: {crossings(y38)})")
         report("Fold 127", at_peak(y127) > 3 * at_peak(y100) and abs(peak(y127) / peak(y100) - 1) < 0.02,
@@ -90,11 +96,20 @@ def main():
         part = lambda y, a, b: peak(y[int(a * 96000):int(b * 96000)])
         y = struck(96)
         steps = [part(y, 0.10, 0.12), part(y, 0.70, 0.72), part(y, 1.10, 1.12)]
-        report("Strike", part(y, 0, 0.09) < 1e-5 and steps[0] > 0.45 and steps[0] > 2 * steps[1] > 4 * steps[2] > 0,
+        report("Strike", part(y, 0, 0.09) < 1e-5 and steps[0] > 0.45 * LEVEL and steps[0] > 2 * steps[1] > 4 * steps[2] > 0,
                f"before {part(y, 0, 0.09):.6f}; then {steps[0]:.3f}, 0.6 s later {steps[1]:.3f}, 1 s later {steps[2]:.4f}")
         short, long = struck(70), struck(115)
-        report("Decay", part(short, 0.30, 0.32) < 0.01 and part(long, 1.10, 1.12) > 0.45,
+        report("Decay", part(short, 0.30, 0.32) < 0.01 * LEVEL and part(long, 1.10, 1.12) > 0.45 * LEVEL,
                f"Decay 70: {part(short, 0.30, 0.32):.4f} after 0.2 s; Decay 115: {part(long, 1.10, 1.12):.3f} after 1 s")
+
+        # a Constant (type 43, at 127: about 1) in place of the OscA
+        still = base.replace("1 7 0 7", "1 43 0 7").replace("1 7 10 65 64 64 64 0 0 0 0 0 0", "1 43 2 127 0")
+        steps = [a for i in range(20) for a in ("--param-at", f"{0.5 + 0.02 * i:.2f}:1:2:0:{61 + i}")]
+        steps += [a for i in range(20) for a in ("--param-at", f"{0.95 + 0.02 * i:.2f}:1:2:1:{31 + i}")]
+        ys = record(rom, xml, still.replace(BASE, "2 109 8 60 30 0 127 96 0 0 0 "), tmp, "--note", "-1",
+                    "--seconds", "1.4", *steps)[int(0.45 * 96000):]
+        jump = max(abs(ys[i] - ys[i - 1]) for i in range(1, len(ys)))
+        report("Glide", jump < 0.0002, f"the largest step from a sample to the next {jump:.6f}")
 
         dump = os.path.join(tmp, "dump")
         os.mkdir(dump)

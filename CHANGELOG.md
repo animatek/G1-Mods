@@ -105,6 +105,22 @@ line here, in the same commit (see `CLAUDE.md`).
   `check_nme_data` checks it is the module's. The bottom row moved to make room (jack, knob, display, twice).
 - [Wave] zombieFredrik, Claude: **the Position CV's amount knob has a label, PosMod.** Fredrik on the Key asked
   what the unlabelled knob was.
+- [Fold, StrikeFold] zombieFredrik, Claude: **as loud as Clavia's oscillators, and no tick when Fold or Symm is
+  turned** (both heard on the Key: "level high", a tick a knob step). *Level:* Out's routine is now value *
+  2^21 / 110 (mulu, no DSP cost), so at 110, the default, the fold's full swing goes out at a quarter, as an
+  OscA's does. G1-Emu, note 60, the same 2Output at 127: an OscA's sine peaks at -18.1 dBFS (RMS -21.2); a
+  default Fold (Fold 40, Symm 0, Out 110) peaked at -7.4 (RMS -9.4) and now at -18.1 (RMS -20.2); a struck
+  StrikeFold at Out 127 -6.2, now -16.9 (-18.1 at Out 110). Every patch with them is 10.7 dB quieter, nothing
+  else changes. *Glide:* Fold, Symm and Out each write a knob word, and the word the code uses moves 1/512 of
+  the way to it each sample (5 ms at 96 kHz, as Lorenz's Rho). With a Constant at In (the output at rest), a
+  step every 20 ms, at the old level: Fold's largest sample-to-sample jump 0.0187 -> 0.00004 (Fold 40-60),
+  Symm's 0.0021 -> 0.00001; StrikeFold's Fold 0.0307 -> 0.00006, Symm 0.0016 -> 0.00001; Out on a slow
+  sine 0.00036 -> 0.00003 (the wave's own step). *Cycles:* the X words laid out in the order the code meets
+  them (r3 walks through them, most reads in parallel moves), the clamps of f, t and g to 1 done by the
+  data ALU's limiter in place of compares and branches, and the tails without the add: Fold 95 -> 89,
+  StrikeFold 162 -> 139, with the three glides. StrikeFold's LED reads X word 0 (Strike's last value, as
+  before). `check_fold` gains Level (a default Fold against the OscA, within 0.5 dB) and Glide, and
+  `check_strikefold` Glide; its absolute levels are scaled by the new Out.
 
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
