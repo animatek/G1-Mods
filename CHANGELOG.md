@@ -5,6 +5,12 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Fix] zombieFredrik, Claude: **Lorenz's Rho glides, no zipper.** On the Key Rho zippered: Z is put out about
+  its centre, rho - 1, and a knob step moved that centre at once, a step in Z each step (G1-Emu: Rho 30 to 40
+  a step each 20 ms on a resting Lorenz, Z jumped 0.006 in a sample; X moves smoothly, its state being
+  continuous). The knob now writes X word 16, and word 8, the rho the code uses, moves 1/512 of the way to it
+  each sample (5 ms at 96 kHz): the largest jump is 0.00005 (41 dB less). Six instructions more, X 17 words.
+  `check_lorenz` passes (11 of 11, poisoned registers).
 - [Docs] zombieFredrik, Claude: KnobCV's module.json gets its `controls`, `inputs` and `outputs` texts (the only
   module of ours without them, so its page showed the knobs and jacks bare), and its `real_g1` mark: played
   on the Key on 2026-12-13, and `lucy-talks` on R3 on 2026-12-14.

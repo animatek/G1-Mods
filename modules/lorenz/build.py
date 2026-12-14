@@ -30,10 +30,10 @@ def build(b, new_type):
     rate, rho, sigma, level = 48, 56, 80, 100
     n = 127 - rate
     # lorenz.asm's X words: m, k, y, x, sigma, 1/4, the constant, x low, rho, z, 1/128, y low, beta, z low,
-    # Level, 1/128; x starts at 0.1 (12.8 of Lorenz's), y and z at 0
+    # Level, 1/128, Rho's knob (word 8 glides to it); x starts at 0.1 (12.8 of Lorenz's), y and z at 0
     x = (MANTISSA[n & 7], 2 + n // 8, 0, 0x0CCCCD, sigma << 16, 1 << 21, 8, 0,
-         rho << 15, 0, 1 << 16, 0, round(8 / 3 / 128 * 2 ** 23), 0, level << 16, 1 << 16)
+         rho << 15, 0, 1 << 16, 0, round(8 / 3 / 128 * 2 ** 23), 0, level << 16, 1 << 16, rho << 15)
     audio_type(b, new_type, ASM, x,
-               [Param("Rate", 127, 0, routine=rate_routine), Param("Rho", 127, 8, half),
+               [Param("Rate", 127, 0, routine=rate_routine), Param("Rho", 127, 16, half),
                 Param("Sigma", 127, 4, frac), Param("Level", 127, 14, frac)],
                led=3)

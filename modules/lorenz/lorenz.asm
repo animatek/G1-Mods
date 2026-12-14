@@ -11,10 +11,12 @@
 ; In is added to dx (a quarter of it): an LFO or a sound pushes the system. A tiny constant there too, so
 ; that the states never settle on 0, where the system would stay.
 ; Out: X, Y, and Z less its centre (rho - 1), each times Level, four times over.
-; X data (16 words), in the order the code meets them:
+; Rho glides: the knob's value is word 16, and word 8, the rho the code uses, moves 1/512 of the way to it
+; each sample (5 ms at 96 kHz), so a knob step does not jump Z's centre (a click a step, heard on the Key).
+; X data (17 words), in the order the code meets them:
 ; [0] m, [1] k, [2] y, [3] x, [4] sigma / 16, [5] 1/4, [6] the constant added to dx, [7] x's low word,
 ; [8] rho / 128, [9] z, [10] 1/128, [11] y's low word, [12] beta / 128, [13] z's low word, [14] Level,
-; [15] 1/128.
+; [15] 1/128, [16] Rho's knob, rho / 128.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or after it.
 
     move x:$0,y1            ; @in0  y1 = In
@@ -37,7 +39,13 @@
     move b,x:(r3+$3)
     move b,x0               ;       x0 = x, new
 ; --- y: g = 8 (rho x - x z - y / 128)
-    move x:(r2)+,y0         ;       rho / 128
+    move x:(r2),a           ;       rho / 128, gliding
+    move x:(r3+$10),b       ;       Rho's knob
+    sub a,b
+    asr #$9,b,b
+    add b,a
+    move a,x:(r2)+
+    move a,y0               ;       rho / 128
     mpy y0,x0,a x:(r2)+,y0  ;       rho x; z
     mac -y0,x0,a x:(r2)+,x1 ;       - x z; 1/128
     move x:(r3+$2),b        ;       y (and b0 = 0)
@@ -80,6 +88,6 @@
     move b,x1
     mpy x1,y0,b
     asl #$2,b,b
-    lua (r3+$10),r3         ;       r3 -> past the data
+    lua (r3+$11),r3         ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out2 Z
