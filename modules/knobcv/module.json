@@ -23,10 +23,20 @@
     "A slow LFO into In, Knob at the knob assigned to Wave's Bank or Op4's Algo, Amount to taste.",
     "Lucy's Chaos into In with Steps and Loop: a line of values on any parameter, the same every bar."
   ],
+  "controls": {
+    "knob": "Which panel knob's parameter it moves, 1 to 18; the knob is assigned on the G1 (Assign) or in the editor's knobs window. A knob assigned to nothing or to a morph group is left alone.",
+    "amount": "How far In moves the parameter: at 127, In at +64 units is the parameter's whole range up and -64 the whole range down; at 0 the parameter stays at its own value."
+  },
+  "inputs": {
+    "in": "The control signal the parameter follows, around the value it has in the patch; in the poly section the first voice's In counts."
+  },
+  "outputs": {
+    "thru": "In, unchanged, for the next module."
+  },
   "notes": "A prototype (2026-12-11, Fredrik's idea). One knob a patch moves one parameter, so one module in a patch a knob; in the poly section the first voice's In counts. A knob assigned to a morph group is left alone for now, and so is a knob assigned to nothing. The editor is not told, and the patch does not change: the value goes to the DSP only, with the OS's own routine, as a knob's turn does before it is stored. The 68k reads the module's word from the OS's main loop (as Note Out and CtrlSend do, whose polls this one is chained with) and acts only when the value to give has changed, for one module a turn. A patch loaded again (from a bank, or sent again) puts every parameter at its own value and may leave the module's record where it was: the module's word has a bit that is set for half a second after its data is set up, and when it goes out the parameter is given its value again, so after a load the parameter is at its own value for that half second. A parameter it turned and no longer does (Knob turned to another knob, the knob assigned to something else, the module deleted) gets its own value back. What it cannot know: some parameters are worked out together from the patch's values (an oscillator's coarse and fine pitch are one frequency), so when the other of such a pair is turned, by hand or by a second KnobCV, the one this module turned is at its own value again until In next moves; two KnobCVs on such a pair: the last to move wins. The main loop has very little to spare (the FlipFlop's own test shows it when it is overdrawn), so a turn of it looks at one module pointer and at one of the KnobCVs it follows, eight at most, each in its turn: a new module is found within a third of a second, and a parameter is given a new value some hundreds of times a second at most. 938 bytes of 68k code with its state; the DSP side is 21 words.",
   "patch_notes": {
     "knobcv.pch": "A Constant into In, knob 1 assigned to an oscillator's coarse pitch: turn the Constant and the pitch follows in semitones; turn Amount to 0 and it is back.",
     "lucy-talks.pch": "Four Lucys (a lane each), a KnobCV, Speak and an acid bass, a ClkGen into every Lucy's Clk. Lane 1 (a step every two beats, a quarter of a step late) is Speak's trigger; lane 2 (Chaos, a pattern of four, Loop at 3) chooses the word: a sentence of four words, the same every round; lane 3 (a Gate in a pattern of its own, 2 in 7) is added to lane 2 in a control mixer before the KnobCV, whose knob 1 is assigned to Speak's Phrase: at its steps another word is said, and against the sentence's four steps that comes round after 28. Lane 4 (sixteenths, Chaos, a bar of sixteen) is the bass's notes: through a control mixer (how wide) and the scale quantiser into a saw's pitch, the saw through the Acid filter, an AD envelope on the ClkGen's four pulses a beat opening the filter and shaping the note. Loop is which sentence and which bass line; lane 2's and 4's Width how wild each is; lane 3's Fill how often the sentence is broken (0: never). The one voice fits: four lanes are about a quarter of a DSP, and the Acid filter was halved. With the build's own three phrases it says less than with sixteen."
   },
-  "real_g1": "Not played on a real G1 yet: it came after the last build put on one."
+  "real_g1": "Played on the Key: on 2026-12-13 in the evening's playthrough, and lucy-talks (four Lucy into it, Speak's word) on R3 on 2026-12-14, running on with the clock."
 }

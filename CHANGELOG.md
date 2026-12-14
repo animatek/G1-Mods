@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Docs] zombieFredrik, Claude: KnobCV's module.json gets its `controls`, `inputs` and `outputs` texts (the only
+  module of ours without them, so its page showed the knobs and jacks bare), and its `real_g1` mark: played
+  on the Key on 2026-12-13, and `lucy-talks` on R3 on 2026-12-14.
+
 - [Docs] zombieFredrik, Claude: NOTES.md's register rule brought up to the sample interrupt: it said r1, r2 and
   r5 were free; control-rate code may name only r2-r5 of the address registers (what the interrupt saves),
   audio-rate code may use r1, and the builder refuses the rest.
