@@ -957,7 +957,7 @@ def m68k(*parts):
     return bytes.fromhex("".join(out))
 
 
-def led_routine(x_word, on_when_set=True, audio=False):
+def led_routine(x_word, on_when_set=True, audio=False, above=0):
     """A plain LED's value routine, for $116832: reads the module's X word through the DSP's host
     port ($10C32E, address = the X bases of its two records, word at +8 of each, + x_word) and
     returns 1 when it is above 0 (or when it is not), as a G1 logic signal is high: a gate's raw value
@@ -965,7 +965,8 @@ def led_routine(x_word, on_when_set=True, audio=False):
     audio: an audio type's (registered with $116874 and part 0): the X base is the voice area's start, the
     word at +4 of the first record, plus the module's place in it, the word at +6 of the second (measured in
     G1-Emu's X dumps: a StrikeFold after an OscA at $6C, the records' +4 $60 and +6 $0C; a Kick8 alone at
-    $60, its +6 0)."""
+    $60, its +6 0).
+    above: the LED is lit when the word is above this (24 bits, signed) instead of above 0."""
     fields = ("0004", "0006") if audio else ("0008", "0008")
     return m68k("48e7 2030",          # movem.l d2/a2-a3,-(sp)
                 "246f 0010",          # movea.l (16,sp),a2
@@ -978,7 +979,8 @@ def led_routine(x_word, on_when_set=True, audio=False):
                 "7000 1012 3f00",     # moveq #0,d0 / move.b (a2),d0 / move.w d0,-(sp)   the DSP (d0 held the address)
                 "4eb9 0010c32e",      # jsr $10C32E           read X
                 "5c8f",               # addq.l #6,sp
-                "e188 4a80",          # lsl.l #8,d0 / tst.l d0   the 24-bit word, its sign at the top
+                "e188",               # lsl.l #8,d0             the 24-bit word, its sign at the top
+                f"0c80 {(above << 8) & 0xFFFFFFFF:08x}" if above else "4a80",   # cmpi.l #above,d0 / tst.l d0
                 "5ec0" if on_when_set else "5fc0",   # sgt d0 / sle d0
                 "0280 00000001",      # andi.l #1,d0
                 "4cdf 0c04",          # movem.l (sp)+,d2/a2-a3
@@ -1464,7 +1466,8 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
         fields[0x00], fields[0x04] = param_routines(
             b, [p.routine(b) for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
-    led_at = b.put(led_routine(led)) if led is not None else None
+    # led: the X word, or a dict of led_routine's arguments
+    led_at = b.put(led_routine(**led) if isinstance(led, dict) else led_routine(led)) if led is not None else None
     meter_at = (b.put(value_routine(*steps)) if steps is not None
                 else b.put(bits_routine(*bits)) if bits is not None else None)
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],

@@ -31,7 +31,7 @@ CLOCKED = {"lucy", "flipflop", "lorenz"}     # their patches clock them (an LFO 
 PATCH = {"lucy": "lucy.pch", "organ": "organ.pch",
          "hat8": "hat8.pch", "hat9": "hat9.pch", "kick8": "kick8.pch", "kick9": "kick9.pch", "snare8": "snare8.pch",
          "snare9": "snare9.pch", "speak": "speak.pch", "strikefold": "strikefold.pch",
-         "lpg": "lpg.pch", "flipflop": "flipflop-lfo.pch", "lorenz": "lorenz.pch"}
+         "lpg": "lpg.pch", "flipflop": "flipflop-lfo.pch", "lorenz": "lorenz.pch", "slope": "slope.pch"}
 
 
 def led_index(name, patch):
