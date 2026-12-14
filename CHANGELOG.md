@@ -5,6 +5,25 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Fix] zombieFredrik, Claude: **Rotary: Horn, Drum and Tremolo glide, and Accel, Doppler and Tremolo get laws
+  that use their travel.** On the Key (2026-12-13) it zippered a little and its knobs were hard: set fast with
+  Doppler and Tremolo both at 127 to sound like a Leslie, at the defaults it did too little. The three levels
+  were worked out once a round and taken at once; each now moves 1/32 of the way a round (2.7 ms) to what its
+  job works out, so a knob step is a ramp: the largest sample-to-sample jump from a one-step turn (G1-Emu, A/B
+  against no turn, the session's settings, fast, 127) goes from -44 to -65 dB re peak for Drum, -61 to -78
+  for Horn and -57 to -75 for Tremolo with a 104 Hz sine; -47..-50 to -66..-68 dB (second difference) with
+  987 Hz. Rate, Accel and Doppler did not step (Doppler's delay already followed its goal). The laws, in
+  tables (the 68k looks the knob up): **Accel** was linear in rate (3.4 s at 0, 0.6 s at 32, 0.2 s at 127:
+  three quarters of the travel within half a second), now the time halves each 32 steps (1.49 s at 0, 0.37 s
+  at 64 as before, 0.095 s at 127; the drum four times each). **Doppler** goes by the root of the knob, the
+  same most at 127 (the line's 64 samples allow no more): 32 gives half of 127, the old 50 is about 20.
+  **Tremolo** is the same dB a step, to 20 dB at 127 (it was 14), 10 dB at 64 (4.4); the old 127 is about
+  89; the drum's is 0.53 of the horn's in dB (10.6 at 127; it was 0.53 of the depth, 4.7 dB). Felucca's
+  depths are now Doppler about 20 and Tremolo about 28. The parameters and their order are as they were.
+  161 cycles as before (the glides sit in the three cheapest jobs; the drum's cosine job two cycles cheaper
+  for it), 275 words of code (261), X 41 words (39). `check_rotary` passes (17 of 17, poisoned registers):
+  Tremolo's and Doppler's expected figures by the new laws, two cases more for Accel at 0 and 127.
+
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.
