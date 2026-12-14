@@ -72,7 +72,7 @@ connects to a 3.09.
 | 109 / 26 | Hat8 | A hi-hat after the TR-808's circuit, from Plaits' model: Trig, Accent, Open; Tune, Decay, Tone, Noise, Accent, Level. |
 | 109 / 27 | Kick9 | A bass drum of the TR-909's kind, from Plaits' synthetic bass drum: Trig, Accent, Pitch; Tune, Decay, Tone, Punch, Bend, Dirt, Accent, Level. |
 | 109 / 28 | Snare9 | A snare drum of the TR-909's kind, from Plaits' synthetic snare drum: Trig, Accent, Pitch; Tune, Decay, Snappy, Punch, Accent, Level. |
-| 109 / 29 | Hat9 | A closed and an open hi-hat as two-bit samples in the module's own data, played as pulses: Trig, Accent, Open; Tune, Decay, Open, Bright, Accent, Level. |
+| 109 / 29 | Hat9 | A closed and an open hi-hat as three-bit samples in the module's own (Y) data, played as pulses: Trig, Accent, Open; Tune, Decay, Open, Bright, Accent, Level. |
 | 109 / 30 | Trio | Three chip oscillators that work on each other, after Felucca-Engines' TRIO: 16 sets of waves with ring, sync and ANDed waves. Master, PW; Wave, Int2, Int3, Detune, PW, Pitch, Fine, Level. |
 | 109 / 31 | Rotary | A rotary speaker: a horn and a drum split at 800 Hz, each with its turning's pitch swing and tremolo, the horn in stereo; made for the Organ. Fast, In; Speed, Rate, Accel, Doppler, Tremolo, Horn, Drum. |
 | 109 / 32 | Monk | A voice that sings vowels, after MonkSynth: three formants rung at every period of the note, and a breath that follows the vowel. Master, Vowel; Vowel, Vowel CV, Head, Breath, Pitch, Fine, Level. |

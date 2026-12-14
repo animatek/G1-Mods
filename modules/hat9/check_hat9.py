@@ -7,10 +7,13 @@ hat9.pch without its velocity cable (and, for the closed hi-hat, without the Key
 Open): a note at 0.1 s strikes it. The module plays its bank as pulses, and nothing in it is
 left to chance, so each case is compared sample by sample with the same player written here in
 the DSP's own arithmetic, from the first sample that sounds: every sample's sign has to be the
-model's (the bank's bits, as they lie in the module's X data, in order), and its size the
+model's (the bank's bits, as they lie in the module's Y data, in order, its loop's words again
+and again), and its size the
 model's by one factor for the whole case, within 0.5 % and 3 steps of the output (the output's
 values come in steps of 32 of the 24 bits). That factor is the way out of the synth, the same
 for every module: half (6 dB down) by the output module's 127 of 128, about 0.495.
+Any bank: two bits and no loop (as made before 2026-12-14) or three or four bits with a loop;
+G1MODS_HAT9_BANK=path checks another than this folder's.
 - The closed and the open recording with the patch's knobs, each to its end, and silence after.
 - Tune 110 (faster and shorter) and 62 (an octave down); Decay 40 and Open 40 (cut short by the
   envelope of ours); Bright 0 (a pulse of one sample) and 127 (held); Level 64.
@@ -37,13 +40,17 @@ W = lambda v: round(v * ONE)
 mpy = lambda a, b: a * b * 2
 top = lambda acc: max(-ONE, min(ONE - 1, acc >> 24))
 hz = lambda v: 20.6017 * 2 ** (v / 24)
+GAIN = {2: 0.5, 3: 0.586, 4: 0.67}               # build.py's: a bank's levels by its bits
 
 
 def model(bank, n, tune, decay, opened_knob, bright, accent, level, opened=False, accent_in=0.0):
     """hat9.asm, turn by turn, from the turn after the one that sets a strike's recording up; n samples of the
     module's output."""
     seg = bank["open" if opened else "closed"]
-    words, levels = seg["words"], seg["levels"]
+    bits = bank.get("bits", 2)
+    words, levels = seg["words"], [round(v * GAIN[bits]) for v in seg["levels"]]
+    play, loop = seg.get("play", len(words)), seg.get("loop", 0)
+    mask, half = ((1 << bits) - 1) << (24 - bits), 1 << (23 - bits)
     rate_word = W(seg["rate"] / 96000 / (hz(86) / 3000) / 4)
     inc = min(0x3F0000, top(mpy(rate_word, W(hz(tune) / 3000)) << 2))
     dce = W(0.002 * 2 ** (-10 * (opened_knob if opened else decay) / 127))
@@ -51,7 +58,7 @@ def model(bank, n, tune, decay, opened_knob, bright, accent, level, opened=False
     acc = min(ONE - 1, max(0, W(accent_in)) * 4)
     den = top(mpy(accent * round(0.4 / 127 * ONE), acc)) + W(0.6)
     lev = target = levels[0]
-    lptr, lcnt, ptr, left, nbit, sr = 1, 256, 0, len(words), 0, 0
+    lptr, lcnt, ptr, left, nbit, sr = 1, 256, 0, play, 0, 0
     phase, val, pcnt, due = 0x3F0000, 0, 0, False
     out = []
     for k in range(n):
@@ -64,17 +71,19 @@ def model(bank, n, tune, decay, opened_knob, bright, accent, level, opened=False
                     val, pcnt = 0, 0
                 else:
                     nbit -= 1
-                    s = sr & 0xC00000
-                    sample = (s - (1 << 24) if s & 0x800000 else s) + 0x200000
-                    sr = (sr << 2) & 0xFFFFFF
+                    s = sr & mask
+                    sample = (s - (1 << 24) if s & 0x800000 else s) + half
+                    sr = (sr << bits) & 0xFFFFFF
                     a = lcnt - 1
                     if a <= 0:
                         due, a = True, 256               # turn T fetches the next level
                     lcnt = a
-                    val = top(mpy(level << 16, top(mpy(den, top(mpy(sample, lev) >> 1)))))
+                    val = top(mpy(level << 16, top(mpy(den, top(mpy(sample, lev))))))
                     pcnt = duty
         elif nbit == 0 and left:                         # turn T does one thing: the next word of samples,
-            left, sr, ptr, nbit = left - 1, words[ptr], ptr + 1, 12
+            left, sr, ptr, nbit = left - 1, words[ptr], ptr + 1, 24 // bits
+            if ptr == len(words):                        # past the stored words: back by the loop's
+                ptr -= loop
         elif due:                                        # or the next level,
             target, lptr, due = levels[lptr], lptr + 1, False
         else:                                            # or the level and the envelope move

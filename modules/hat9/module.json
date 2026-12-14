@@ -3,7 +3,7 @@
   "sub": 29,
   "name": "Hat9",
   "fullname": "Hi-hat, sampled",
-  "summary": "A closed and an open hi-hat as two short recordings of two bits a sample, kept in the module's own memory and played back as pulses: the way of the TR-909's hi-hat, with less. Trig, an Accent and an Open input; Tune, Decay, Open, Bright, Accent, Level.",
+  "summary": "A closed and an open hi-hat as two short recordings of three bits a sample, kept in the module's own memory and played back as pulses: the way of the TR-909's hi-hat, with less. Trig, an Accent and an Open input; Tune, Decay, Open, Bright, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
@@ -15,10 +15,10 @@
   ],
   "about": [
     "A trigger plays a recording: the closed hi-hat, or the open one if the Open input is high at that moment. The next trigger starts again, so a closed hat cuts an open one short, as a foot does. Tune is the playing rate, a tape's speed: higher is shorter too.",
-    "The recordings are stored flat, without their own fall, at two bits a sample and a low rate; their level over time is kept beside them, and Decay (closed) and Open (open) add a fall of ours on top: at 127 a recording sounds as it was made, lower cuts it short.",
+    "The recordings are stored flat, without their own fall, at three bits a sample and 16 kHz; their level over time is kept beside them, and Decay (closed) and Open (open) add a fall of ours on top: at 127 a recording sounds as it was made, lower cuts it short. The open hi-hat keeps only its first 0.4 s and plays its last 0.2 s of those again and again under its level, to 0.77 s: its tone hardly changes after its start.",
     "Each sample is played as a short pulse and not held until the next. That is what keeps a hi-hat bright at a low rate: what the rate folds down comes back up. Bright is the pulse's length: short is bright and thin, long is dark and loud.",
     "A strike is always 0.6 of a full one; the Accent input, read at the trigger, adds the rest by the Accent knob's share.",
-    "The recordings are a bank the build is given. This repository's bank is made of its own Hat8, so it sounds like a rougher Hat8. A bank of anything else (one's own cymbals, a sample ROM one has) is made with make_bank.py and named to the build by G1MODS_HAT9_BANK; it is its owner's and does not belong in the repository."
+    "The recordings are a bank the build is given. This repository's bank is made of Hat8's recipe (own_hats.py renders it at 96 kHz, a brighter Tone than Hat8's patch), so it sounds like a Hat8. A bank of anything else (one's own cymbals, a sample ROM one has) is made with make_bank.py and named to the build by G1MODS_HAT9_BANK; it is its owner's and does not belong in the repository."
   ],
   "usage": [
     "A clock or a sequencer's gate into Trig, Out to a mixer.",
@@ -42,7 +42,7 @@
   "outputs": {
     "out": "The hi-hat that was triggered, closed or open."
   },
-  "notes": "New in G1-Mods, not from NM 3.03 Dirty. The bank is about a thousand words of X data: the module with the most data here, and most of what a DSP has for a patch (about 1440 words of X), so a patch with it has little X left; its code is short. Its data past the first 34 words is reached through pointers (r1, r2). A trigger must last two samples.",
+  "notes": "New in G1-Mods, not from NM 3.03 Dirty. The bank is about 1,250 words of Y data: the module with the most data here, and most of what a DSP has for a patch (about 1440 words of Y), so a patch with it has little Y left (Clavia's modules use little Y; the Delay, the Reverb and the Vocoder the most); it takes 46 words of X. The bank is reached through pointers (r1, r2). A trigger must last two samples.",
   "patch_notes": {
     "hat9.pch": "A Keyboard: its Gate into Trig and into Open (so the open hi-hat plays), its velocity into Accent; Out to both outputs."
   }
