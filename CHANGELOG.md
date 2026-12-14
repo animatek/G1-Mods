@@ -5,6 +5,26 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Modules] zombieFredrik, Claude: **Hat9: three bits a sample in Y, the open hat at 16 kHz with a loop.** On the Key
+  (909 bank) "could have better samples". Measured against the TR-909 ROM the bank was made of: the source was not
+  the limit, the coding was. Two bits a sample gave 9.5 dB signal to coding noise and clipped the strike (crest
+  factor 6.5 dB where the ROM's is 9.7); the open hat's 12 kHz folded its top over (2.1 dB from the ROM's spectrum
+  for the closed hat at 16 kHz, 4.1 for the open one at 12). Neither a low-pass before thinning (closed 2.7 dB:
+  the pulses give back what folds over) nor ADPCM (the hats are near white at these rates: under 1 dB of
+  prediction gain) helped. Now: the bank is the module's Y data (X 1,126 words -> 46, Y 0 -> 1,246; Clavia's
+  modules use little Y, so Hat9 now fits beside a Wave or a Speak), its bits are the bank's (`bits`: 2, 3 or 4;
+  `make_bank.py` makes 3: 14.5 dB, crest 9.4 dB), both hats at 16 kHz, and the open one keeps its first 0.4 s and
+  plays the last 0.2 s of those again and again under its levels to 0.77 s (its tone is steady after its first
+  50 ms: centroid 8.0 +- 0.4 kHz). 909 bank in G1-Emu: closed 2.0 dB from the ROM, open 2.0 (was 4.1); peak
+  -18.8 dBFS (was -21.5), RMS of the first 100 ms -28.4 (-28.7) closed, -31.6 (-33.3) open. The bank's gain is
+  in its levels (the `asr` is gone), so any bits play as loud as two. 97 cycles (was 98: the strike, T's dearest
+  way, is written last and falls into the end); flash +764 bytes. A bank of before (two bits, no loop) builds
+  and plays as it did: `check_hat9` passes with it and the old peaks (0.0870, 0.0801). The same command makes
+  the new coding (`make_bank.py out.json --raw r909hh.bin 32000 --closed-at 24576:6144 --open-at 0:24576`);
+  the old one is `--bits 2 --open-rate 12000 --open-keep 0`. This repository's bank is now made by
+  `own_hats.py` (Hat8's recipe in floating point at 96 kHz, Tone 112: the old one was Hat8 recorded at Tone 80,
+  a centroid of 2.9 kHz). NME's memory figures for Hat9 corrected (X 3.2 %, Y 86.6 %; they said X 0.25 %).
+  `check_hat9` passes with the shipped, the 909 (local) and the old banks, poisoned registers.
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.

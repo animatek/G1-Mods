@@ -22,8 +22,8 @@
     <parameter component-id="m6" index="5" name="morph:level" class="morph" role="morph"  minValue="-127" maxValue="127"/>
     <!-- custom attributes -->
     <attribute name="cycles" type="double" value="4.5" />
-    <attribute name="x-mem" type="double" value="0.25" />
-    <attribute name="y-mem" type="double" value="0.0" />
+    <attribute name="x-mem" type="double" value="3.2" />
+    <attribute name="y-mem" type="double" value="86.6" />
     <attribute name="prog-mem" type="double" value="0.5" />
     <attribute name="dyn-mem" type="double" value="0.375" />
     <attribute name="zero-page" type="double" value="0.875" />
