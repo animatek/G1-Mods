@@ -1,0 +1,65 @@
+[Header]
+Version=Nord Modular patch 3.0
+0 127 0 127 2 0 0 4 4000 2 1 1 0 0 0 0 1 1 1 1 1 1 1 
+[/Header]
+[ModuleDump]
+1 
+4 97 0 2 
+1 119 0 5 
+2 4 0 16 
+3 1 0 0 
+[/ModuleDump]
+[ModuleDump]
+0 
+[/ModuleDump]
+[CurrentNoteDump]
+64 0 0 64 0 0 
+[/CurrentNoteDump]
+[CableDump]
+1 
+0 1 0 0 4 0 1 
+0 1 1 0 3 1 1 
+1 1 2 0 3 2 1 
+0 2 0 0 1 0 1 
+0 2 1 0 1 0 1 
+[/CableDump]
+[CableDump]
+0 
+[/CableDump]
+[ParameterDump]
+1 
+4 97 5 64 64 64 0 0 
+1 119 40 1 0 64 127 0 0 127 12 0 2 0 64 110 0 0 127 12 0 3 0 64 100 0 0 127 12 0 4 0 64 92 0 0 127 12 0 7 0 127 90 
+2 4 3 127 0 0 
+[/ParameterDump]
+[ParameterDump]
+0 
+[/ParameterDump]
+[MorphMapDump]
+0 0 0 0 
+[/MorphMapDump]
+[KeyboardAssignment]
+0 0 0 0 
+[/KeyboardAssignment]
+[KnobMapDump]
+[/KnobMapDump]
+[CtrlMapDump]
+[/CtrlMapDump]
+[CustomDump]
+1 
+4 1 0 
+1 1 2 
+[/CustomDump]
+[CustomDump]
+0 
+[/CustomDump]
+[NameDump]
+1 
+1 Op4
+2 2Output
+3 Keyboard
+4 MasterOsc
+[/NameDump]
+[NameDump]
+0 
+[/NameDump]

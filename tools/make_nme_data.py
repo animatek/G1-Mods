@@ -57,6 +57,45 @@ def with_load(m, mods):
     return mods
 
 
+def patch_values(m, path):
+    """The module's own parameter values in one of its patches: the ParameterDump line of the one instance
+    of its type (for a frame's variant, the frame's type with the subtype in its custom value 0)."""
+    dumps, part = {"ParameterDump": [], "CustomDump": []}, None
+    for line in open(path, encoding="latin-1").read().splitlines():
+        line = line.strip()
+        if line.strip("[/]") in dumps and line.startswith("[/"):
+            part = None
+        elif line.strip("[]") in dumps:
+            part = line.strip("[]")
+            dumps[part].append({})          # a section's dump: the poly section's first, then the common one's
+        elif part and line:
+            row = [int(v) for v in line.split()]
+            if len(row) > 1:                # (the dump's first line is its section alone)
+                dumps[part][-1][row[0]] = row[1:]
+    wire, sub = m.variant if m.variant else (m.type, None)
+    found = []
+    for params, custom in zip(dumps["ParameterDump"], dumps["CustomDump"]):
+        for index, (t, count, *values) in params.items():
+            if t == wire and (sub is None or custom.get(index, [0, None])[1] == sub):
+                found.append(values[:count])
+    assert len(found) == 1, f"{path}: {len(found)} instances of {m.meta['name']}, a preset needs one"
+    own = len(re.findall(r'<parameter [^>]*class="parameter"', open(os.path.join(m.dir, "nme-modules.xml")).read()))
+    return found[0][:own]
+
+
+def with_presets(m, mods):
+    """The entry with the presets module.json names (its "presets": a patch in the folder -> a name), each a
+    <preset name values> of the module's own parameters in their order, read from that patch: NME offers
+    them as the module's factory presets. The patch is the one source; the line is written from it."""
+    presets = m.meta.get("presets") or {}
+    if not presets:
+        return mods
+    lines = "".join(f'\n    <preset name="{name}" values="{" ".join(map(str, patch_values(m, os.path.join(m.dir, f))))}" />'
+                    for f, name in presets.items())
+    at = mods.index("\n    <!-- custom attributes -->")
+    return mods[:at] + "\n    <!-- preset(s), from the module's patches (module.json, \"presets\") -->" + lines + mods[at:]
+
+
 def entries(m):
     """A module's two entries for NME, (modules.xml's, the theme's), each starting with a newline.
     A frame's variant keeps its own entries as they would be for a module of its own, and gets here what
@@ -65,7 +104,7 @@ def entries(m):
     it stands) and the custom parameter that holds the subtype."""
     read = lambda f: "\n" + open(os.path.join(m.dir, f), encoding="utf-8").read().rstrip("\n")
     mods, theme = read("nme-modules.xml"), read("nme-theme.xml")
-    mods = with_load(m, mods)
+    mods = with_presets(m, with_load(m, mods))
     if not m.variant:
         return mods, theme
     frame, sub = m.variant

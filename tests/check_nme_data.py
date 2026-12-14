@@ -75,6 +75,30 @@ def main():
     good = len(names) == len(scales)
     print(f"scale names: NME {len(names)}, OS {len(scales)} -> {'ok' if good else 'WRONG'}")
     ok &= good
+    # Triple's interval knobs are shown by NME's fmtTripleInterval, from its own copy of the module's table
+    m = re.search(r"TRIPLE_INTERVALS\[65\] = \{([^}]*)\}", fmt)
+    nme_table = tuple(int(w, 16) for w in re.findall(r"0x([0-9A-Fa-f]+)", m.group(1))) if m else ()
+    table = patch_rom.Module("triple").code.INTERVALS
+    good = nme_table == tuple(table)
+    print(f"Triple's intervals: NME's fmtTripleInterval {len(nme_table)}, the module's {len(table)}"
+          f" -> {'the same' if good else 'WRONG'}")
+    ok &= good
+    # a module's presets (module.json "presets", written into its entry as <preset>): one value a parameter of
+    # its own, each within that parameter's range
+    for entry in re.findall(r'\n  <module .*?\n  </module>', xml, re.S):
+        presets = re.findall(r'<preset name="([^"]*)" values="([^"]*)"', entry)
+        if not presets:
+            continue
+        params = [p for p in re.findall(r'<parameter [^>]*class="parameter"[^>]*/>', entry) if 'name="unused' not in p]
+        lo = [int(re.search(r'minValue="(\d+)"', p).group(1)) if "minValue" in p else 0 for p in params]
+        hi = [int(re.search(r'maxValue="(\d+)"', p).group(1)) if "maxValue" in p else 127 for p in params]
+        module = re.search(r' name="([^"]*)"', entry).group(1)
+        for pname, values in presets:
+            v = [int(x) for x in values.split()]
+            good = len(v) == len(params) and all(a <= x <= b for a, x, b in zip(lo, v, hi))
+            print(f"{module}'s preset {pname}: {len(v)} values for {len(params)} parameters"
+                  f" -> {'ok' if good else 'WRONG'}")
+            ok &= good
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

@@ -88,6 +88,24 @@ line here, in the same commit (see `CLAUDE.md`).
   `own_hats.py` (Hat8's recipe in floating point at 96 kHz, Tone 112: the old one was Hat8 recorded at Tone 80,
   a centroid of 2.9 kHz). NME's memory figures for Hat9 corrected (X 3.2 %, Y 86.6 %; they said X 0.25 %).
   `check_hat9` passes with the shipped, the 909 (local) and the old banks, poisoned registers.
+- [Op4] zombieFredrik, Claude: **five sounds with the module, and as presets in NME.** On the Key (2026-12-13)
+  Fredrik found Op4's 40 knobs hard to handle: "it must have some presets". The four patches made on the spot
+  then (`op4-brass`, `op4-bell`, `op4-bass`, `op4-drawbars`) come with the module now, beside the demo's
+  electric piano, each with its line on the site (`patch_notes`). A module.json may name some of its patches as
+  `presets` (patch -> name): `tools/make_nme_data.py` reads the module's values out of each (its one instance,
+  a variant's by its subtype) and writes them into its NME entry as `<preset name values>`, which NME (branch
+  r5-panel) offers as the type's factory presets in the Inspector; recalling one sets the knobs through NME's
+  usual parameter changes, one undo step. The patch stays the one source. `check_nme_data` checks every preset
+  against its module's parameters (count and ranges). No DSP or parameter change.
+- [Triple] zombieFredrik, Claude: **the intervals in a display, named at a whole semitone.** Fredrik on the Key:
+  a hint when the two other voices sit on real note steps. Int2 and Int3 have a display each beside their
+  knob (`fmtTripleInterval`, new in NME): "+7 5th", "-12 Oct", "0 Uni" on a whole semitone, a bare number for
+  the detunes and quarter tones between ("+0.03", "+7.03"), worked out from the module's own table of 65
+  intervals and the half step between two (as triple.asm does). NME keeps a copy of that table;
+  `check_nme_data` checks it is the module's. The bottom row moved to make room (jack, knob, display, twice).
+- [Wave] zombieFredrik, Claude: **the Position CV's amount knob has a label, PosMod.** Fredrik on the Key asked
+  what the unlabelled knob was.
+
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
   in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.

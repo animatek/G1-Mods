@@ -24,7 +24,8 @@
     "A MasterOsc into Master, a Keyboard's Gate into Gate and its Vel into Vel, Out to a mixer: a voice a key.",
     "Algorithm 5, operators 1 and 3 at Ratio 1 with a long Decay, 2 at Ratio 14 with a short one and a high Velocity: an electric piano, the tine in operator 2.",
     "Algorithm 1 with Feedback and all at Ratio 1: brass, the Bright input from an envelope. Algorithm 8: four drawbars with envelopes.",
-    "An oscillator, a noise or another Op4 into In 1: the operator that is heard, moved from outside."
+    "An oscillator, a noise or another Op4 into In 1: the operator that is heard, moved from outside.",
+    "Five sounds come with it, a place to start from: its patches (the electric piano, brass, a bell, a bass and drawbars), and the same five in NME as the module's factory presets (the Inspector's Presets, under Factory): one click sets all forty knobs."
   ],
   "controls": {
     "ratio 1": "Operator 1's pitch as a multiple of the note: 1 to 31 times it, and 0 is half the note.",
@@ -84,6 +85,17 @@
   },
   "notes": "New in G1-Mods, not from NM 3.03 Dirty. The operators are worked out 48,000 times a second, two a sample, and the output is held for two samples; an envelope moves 12,000 times a second and the other slow work (the gate, the velocity, Bright, each operator's step and level) 4,000 times. The envelopes are one piece of code on four blocks of words. 329 words of code, 105 of X.",
   "patch_notes": {
-    "op4.pch": "A MasterOsc into Master, a Keyboard's Gate into Gate and its Vel into Vel, Out to both outputs: the electric piano."
+    "op4.pch": "A MasterOsc into Master, a Keyboard's Gate into Gate and its Vel into Vel, Out to both outputs: the electric piano.",
+    "op4-bass.pch": "The same patching, a bass: algorithm 5, operator 1 at Ratio 0 (half the note) moved by operator 2, which falls to a third of its level, so every note starts bright; operator 4 with Feedback into operator 3.",
+    "op4-bell.pch": "The same patching, a bell: algorithm 5, operator 2 at Ratio 3 raised by Fine to about 4.5 and operator 4 a little above 7, so the partials are not the note's; long decays with nothing held, so it rings and dies away.",
+    "op4-brass.pch": "The same patching, brass: algorithm 1, the four in one stack at Ratio 1, Feedback on operator 4, the operators that move the others a little slower to rise than the one heard, so the brightness swells in.",
+    "op4-drawbars.pch": "The same patching, an organ: algorithm 8, all four heard at Ratios 1 to 4 as four drawbars, held at full level while the key is down."
+  },
+  "presets": {
+    "op4.pch": "E.Piano",
+    "op4-brass.pch": "Brass",
+    "op4-bell.pch": "Bell",
+    "op4-bass.pch": "Bass",
+    "op4-drawbars.pch": "Drawbars"
   }
 }
