@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
+  suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
+  in a fresh clone of the three. The lab text of 2026-12-08 is gone; its branches are history.
+
 - [Fix] zombieFredrik, Claude: `tests/check_leds.py` read Clavia's theme from `../NME-025`, our own folder's
   name, so it failed in the usual three folders (`../Nomad2026`, as `check_nme_data.py` has it). Found by
   running the suite in a fresh checkout of the three.

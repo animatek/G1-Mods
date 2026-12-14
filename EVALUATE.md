@@ -1,137 +1,76 @@
-# A lab branch to try: frames, shared DSP code, a smaller package
+# Try `next`: what runs on a Nord Modular Key, in G1-Emu
 
-From zombieFredrik (NM 3.03 Dirty), with Claude. **Not a pull request**: a stack of commits on top of
-`main` (fa1d4a8, the panel functions) to run in G1-Emu and judge. Each layer stands on the ones under it and can be taken
-without the ones above. Nothing here has run on a real G1.
+From zombieFredrik, with Claude, 2026-12-14. **Not a pull request**: branch `next` of
+`zombiefredrik/G1-Mods`, to pull and try in G1-Emu if you are curious. It is the source of the
+images on Fredrik's Nord Modular Key (the R images, below). `CHANGELOG.md` has every change with what
+it was checked with; `NOTES.md` and `PORTING.md` the why.
 
-The one layer that needs nothing else is also a branch of its own, **`packer-only`**: the second packing, one
-commit directly on `main`. If only one thing of this is of use now, it is that one (below, "What fits").
+## Three folders side by side
 
-## Branch `more-modules`: eight more of our modules
-
-On top of `frames-lab`, eight modules ported from NM 3.03 Dirty as frame8's variants 16-23, each with its
-test and each compared with its first version in the other build (the changelog has the numbers): **CSaw**
-and **Swarm** (Braids' CSAW and SAW SWARM), **Byte** (bytebeat, sixteen formulas), **Acid** (the TB-303's
-filter after Open303), **CZ** (Casio's phase distortion), **Triple** (three oscillators at intervals),
-**Chip** (NES, Game Boy and SID waves), **Circles** (a modal resonator of 16 partials). For NME: branch
-`more-modules` of `zombiefredrik/Animatek-NME`, the same five commits and the layer written again.
-
-What they showed about the frames and the builder:
-
-- **A variant's parameter can have a maximum of its own** (`audio_type`): in a patch each is 7 bits, as the
-  frame's, and its table holds its real maximum, so a selector is a selector (CZ's Wave A is 0-6).
-- **An unplugged master input reads E4**, 329.6 Hz whatever the note, as Clavia's slaves: `g1rom.py`'s
-  comments and the TZFM's text said "the note's own". Corrected there.
-- **Twelve of our modules are 12,566 bytes packed** with your fourteen (`all`, no panel): sector 6, by far.
-  A build chooses its modules; nothing else is possible in 8,046 bytes.
-- **The package's RAM is nearly full in that build**: 44,702 bytes of the 45,056 a build with frames has
-  (`$1C6000`-`$1D1000`, since the moved type table went below the panel functions' variations). The next
-  module does not fit an `all`. Where the table goes, or what `all` is, is the next thing to decide.
-
-**`tests/run_all.py` on this branch: 30 of 34 pass, 4 do not**, for two reasons, neither in a module:
-
-- `check_panel.py` and `check_panel_frames.py`: `all+panel` no longer builds. The panel functions' 2,100
-  bytes do not fit the 354 the package has left (above). They pass on `frames-lab`.
-- `check_flipflop.py` and its alias in `check_aliases.py`, the case "RS, Clk unplugged": Q is high 4
-  samples (one control step) before the recorded In turns positive. **This is on `main` too** (fa1d4a8,
-  nothing of ours): the case passes there because the patch's LFO starts high, so In is high at sample 0
-  and nothing is tested. With the LFO's seventh parameter at 0 or 127 it starts low and the case fails the
-  same way; at 100 (In a little under zero at the start) Q is high from the first sample. Here the LFO
-  starts low without touching the patch: this `all` is big enough to be stored from `$15FFE0` on in the
-  rack ROM's image, which is also what the OS's RAM there starts as, and the LFO's start follows it.
-
-**Licences.** Our modules are MIT (`module.json`), and each folder has its `LICENSE`. Six are written after
-someone else's code, in DSP56300 assembler, and carry that work's own notice there: CSaw, Swarm and Triple
-(Braids), LPG (Plaits' LPGEnvelope), both Emilie Gillet's, MIT; Acid (Open303, Robin Schmidt, MIT); CZ (MAME's
-`upd933.cpp`, Devin Acker, BSD-3-Clause). All GPL-compatible. The resonator is not from Mutable's code, only in the
-manner of its Rings; it was pushed under that name first and is Circles since, as Mutable asks that a module's
-name is not kept.
-
-Not ported, and why: ChipArp and Source are control-rate (`control_type` does not take a frame yet); Divider
-has 36 parameters; Wave and Speak keep banks in the flash; the Reverb needs 2,754 words of X and Y.
-
-## Try it
-
-Three folders side by side, as usual:
-
-| Folder | What |
-|---|---|
-| `G1-Mods` | this branch |
-| `Nomad2026` | branch `escape-frames` of `zombiefredrik/Animatek-NME` (five commits on 7bfdc3f): variants as modules of their own |
-| `G1-Emu` | your `main` as it is (run on 5bc2afa; fa75174 changes no source) |
-
-    python3 tests/run_all.py          # every module's test, system/panel's, the cross checks, tests/check_aliases.py
-                                      # and tests/check_panel_frames.py (the panel functions with variants in the patch)
-    ./run-g1emu.sh                    # then NME from that branch: Fold, TZFM, StrikeFold, LPG in the palette
-
-Patches to play: `modules/lpg/lpg.pch`, `modules/strikefold/strikefold.pch`, `modules/frame8/both.pch`.
-
-## What is in it
-
-| Layer (commit subject starts with) | In short | Read in NOTES.md |
+| Folder | Branch | Fork |
 |---|---|---|
-| Fold, TZFM | two audio modules of ours in this repository's conventions, as plain types; `masters=` for master inputs | |
-| Escape frames | a type number that holds up to 32 modules: the subtype is the instance's custom value 0. Five small OS patches and the type table moved | "More than 128 types: escape frames" |
-| Room: sector 6 | two bytes of RAM make the boot ROM's update erase sector 6 too | "Room: the flash's sector 6" |
-| A frame's variants reach NME | NME's data for variants | |
-| DSP libraries | code several modules call, once in each DSP; Fold on it, and StrikeFold | "Shared code: DSP libraries" |
-| LPG | a vactrol low pass gate, frame8's variant 4 | |
-| Every module as a variant | twelve of your modules as variants too (aliases, the same code), played by their own tests; a second frame of 16 parameters; a fault of the frames found and fixed (parameters lost after a relink) | "Every module as a variant" |
-| A second packing | another format for `tools/lz.py` and `tools/unlz.s`. Your `all+panel` on the 3.03b: 7,981 bytes packed with main's, 6,841 with this one, of 8,046 | "The package's packing, again" |
-| The 68k assembler for anyone | a Dockerfile for `m68kasm.sh`'s image; the script on macOS | |
-| lib/foldcore.asm | two sources with one file name shared one file of assembled words | |
-| (NOTES only) | the entry's seven routines, and why a module must not use r0: the notes you asked for | "A type's seven routines, and r0" |
-| Frames and the panel functions | the two in one build: the moved type table out of the variations' RAM, the panel's code reading the moved table, the random leaving variants alone | "Frames and the panel functions in one build" |
+| `G1-Mods` | `next` | `zombiefredrik/G1-Mods` |
+| `Nomad2026` | `next` (your NME with our layer: the new modules' data and panels) | `zombiefredrik/Animatek-NME` |
+| `G1-Emu` | `hang-tools` (`bench-tools` of PR #98 and one commit: `G1_REGPOISON`, `G1_HANGCHECK`) | `zombiefredrik/G1-Emu` |
 
-The stack had a registration table of its own. Yours came with fa1d4a8, so ours is gone:
-the stack uses `register_routine`, which in a build with frames (only there) does not mark an internal type
-as registered.
+G1-Emu builds as yours does (its `CMakeLists.txt`: JUCE from `../Nomad2026/JUCE`, your dsp56300 and
+gearmulator clones); `cmake --build build --target g1patchtest g1gui`. Your `main` runs most of the
+suite but not all: it has no `G1_FLASH_IN`/`G1_FLASH_OUT`, `G1_FLASH_CHIP`, `G1_FLASH_ERASE_MS`
+(the store tests), and `bench-tools` alone has no `G1_REGPOISON`/`G1_HANGCHECK`.
+G1-Emu's `Roms/` needs your rack ROM, `NORD-MODULAR-RACK-VER-3.03.BIN`, as always.
 
-## What we would like your view on
+## The suite
 
-1. **Frames and your map per build.** They answer different things: the room, not the numbers, limits one
-   build, so choosing per build is needed either way; frames make a module's ID the same in every build,
-   in a patch file and in a patch stored in the synth, with no map. Do you want them, for new modules?
-2. **Which numbers, which sizes.** 109 (8 parameters) and 116 (16) are placeholders. A frame's parameter
-   count is for ever, as a type's.
-3. **The packing** (`tools/lz.py`, `tools/unlz.s`, 74 bytes where yours is 66): two files, no other change, and
-   the layer that stands alone. `all+panel` is 65 bytes from the update's room with main's packing; this one
-   gives back 1,140. Take it alone?
-4. **Libraries**: the top of each DSP's program memory, the allocator's budget lowered by their size.
-5. **The panel functions and a variant.** The random does not move a variant's parameters: `curves.bin` has a
-   bit a type, 128 of them. Variants would need curves of their own (a second bitmap for the internal types).
+    cd G1-Mods
+    G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1 python3 tests/run_all.py
 
-## What fits
+It should end `ALL OK`: 57 tests, every module's own, `system/panel`'s and the cross checks. Run that
+way on 2026-12-14 in a fresh clone of the three folders, side by side as above (macOS; a little over an
+hour at `nice 19`). It found one fault of ours that our own folders hid (`check_leds.py` looked for
+NME under our folder's name), fixed on `next`.
 
-On the 3.03b the packed package has 8,046 bytes before sector 6:
+`G1_REGPOISON` starts the 68k with every register at that value instead of 0 (a real G1's are
+whatever they are at power-on: it found the start hang of 2026-12-13); `G1_HANGCHECK` stops a run
+whose 68k loops in one place and says where. Without them the suite runs the same tests.
 
-| Build | Bytes | Packed |
-|---|---|---|
-| main's `all+panel`, main's packing | 18,850 | 7,981 |
-| the same, this packing | 18,858 | 6,848 |
-| and frame8, no variant | 19,544 | 7,212 |
-| and LPG | 21,376 | 7,843 |
-| or Fold and StrikeFold (the library) | 22,042 | 7,869 |
-| everything here, `all+panel` | 25,678 | 8,906: sector 6 |
-| everything but the panel, `all` | 23,578 | 7,282 |
+## The OS for a G1
 
-So with the panel functions in, not all four of our modules fit a plain update: a build chooses, as you said
-it would. (`all` here also builds twelve of your modules a second time as variants, to test the frames:
-7,737. Leave them out with an `aliases`-less `modules/registry.json`.)
+    tools/patch_rom.py all+panel "<Clavia's 3.03b updater: the .exe, its zip or the image>" Roms/os-next.bin
 
-## Known limits
+No switches: since 2026-12-14 the defaults are what the Key runs (the shared parameter routines, the
+type table at the top of the free RAM). Every module goes in. NME's *Device > Update Synth OS* puts it on a
+G1; in G1-Emu, `os =` in its settings file. `./run-g1emu.sh` builds and starts G1-Emu with the modules
+in its ROM instead.
 
-- Emulator only. On a real G1 nothing of this has run; sector 6's erase least of all.
-- Frames: Note Out and CtrlSend are not variants (their 68k asks for the type number). `control_type`
-  itself does not take a frame yet: the aliases show what it has to set.
-- Morphs and assigned knobs on a variant: not tried. The panel's Edit mode on a variant: not tried.
-- The panel functions on a variant: a variation stores and recalls it; the random leaves it alone.
-- `all+panel` with everything here does not fit a plain update (above): it builds for sector 6, which no real
-  G1 has taken from us.
-- NME: a frame shows in the MCP's `list_module_types`; a variant's unused parameters show in lists.
-- The web builder (`web/`): untouched. Its bundle does not carry `lib/`, and it does not know that a variant
-  needs its frame.
-- The Micro: none of it (`"micro": false`, and the frames refuse that target).
-- `check_frame8.py`'s live subtype needs `--custom-at` in `g1patchtest`, which G1-Emu does not have: that
-  step says "left out" on your bench. We have it as a small patch for G1-Emu, with an OS update through
-  the boot ROM's own utility (`G1_UPDATE_SYX`, `G1_FLASH_IN/OUT`), if you want them.
+NME: build `Nomad2026` on `next` as you build NME; it knows the new modules (names, panels, LEDs).
+With G1-Emu running, it finds it on the MIDI ports as it finds a G1. (Not rerun in the fresh clone: the
+suite and the OS build above were. On macOS `run-g1emu.sh` looks for the Linux binary; start
+`G1-Emu.app` by hand there.)
+
+## On hardware
+
+Fredrik's Nord Modular Key has run these builds since 2026-12-13, and our modules have been played on
+it by ear (Frame8's pair and Lorenz's gliding Rho not yet); in G1-Emu, 36 of his own patches sound on
+them as on Clavia's 3.03b. Two faults showed only there and are
+fixed on `next`: a word read where the OS means a byte (the start hang), and Lucy keeping a value in
+r1, which Clavia's sample interrupt does not save (a DSP dead until power; `NOTES.md` has the rule).
+The third, on 2026-12-14: the OS's tick interrupt writes a host command (`$C7`) to every DSP without
+waiting, and once it replaced one of our reads. Our read waits a bounded time and only a LED missed a
+step; Clavia's own read waits for ever, so with a module polling the DSP from the main loop (Note Out,
+CCOut) the same race can stop a G1 until power, on any build. The fix (the read's commands with
+interrupts off) is in R4 and on `next`; it is **not proven until it has held on the Key**, which the
+emulator cannot show (its DSP takes a host command at once). Your own modules (Bits to TuringMachine)
+have not been played on a Key yet. No rack has run this branch.
+
+The R images (R1, R2, …, the start screen says `G1-Mods R4`) are built with `G1MODS_LABEL=R4`,
+Fredrik's own banks (`G1MODS_WAVE_BANKS`, `G1MODS_SPEAK_PHRASES`, `G1MODS_HAT9_BANK`)
+and `G1MODS_READ_DIAG=1` (a read that gives up prints which DSP and what on the display). A plain
+build has none of the three: the factory banks, no label, no print. `next` with Lorenz's Rho glide
+taken out builds R4 byte for byte that way; the first image built from `next` itself will be R5.
+
+## Older branches
+
+`frames-lab`, `more-modules`, `packer-only`, `merged`, `room`, `border`, `lorenz` are history: all of
+it is in `next`. `cycles` (Source and Divider cheaper) and `animatek-panels` (a proposal for your
+modules' panels, by the same house rules, NME's branch of that name beside it) stand on `next` and are
+in no image.
