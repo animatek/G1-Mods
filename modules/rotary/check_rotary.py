@@ -8,12 +8,14 @@ and Right to the outputs; the TZFM's Pitch sets the sine. What comes out is foll
 stretches: its level (the tremolo) and its phase against a steady sine (the pitch's rise and fall).
 - Stopped, Doppler and Tremolo 0: the sine as it went in, the same left and right.
 - Tremolo alone, fast: a high sine (the horn) swells 6.7 times a second between 1 and 1 less the
-  tremolo, left and right opposite; a low one (the drum) 5.8 times, less deep, the same in both.
-- Doppler alone, fast: the high sine's pitch swings by the delay's swing, left and right opposite;
-  the low one's by the drum's share.
+  tremolo (20 dB at 127), left and right opposite; a low one (the drum) 5.8 times, less deep (0.53
+  of the horn's dB), the same in both.
+- Doppler alone, fast: the high sine's pitch swings by the delay's swing (by the root of the knob),
+  left and right opposite; the low one's by the drum's share.
 - Slow: 0.8 turns a second. Rate 0 and 127: half and one and a half of fast.
 - Speed from slow to fast while it plays: the horn's speed after 0.37 s is 63 % of the way, the
-  drum's after 1.5 s.
+  drum's after 1.5 s; Accel halves the time each 32 steps: the horn's 1.49 s at 0, the drum's 0.38 s
+  at 127.
 - A high level at Fast with Speed at stop: fast.
 - Horn 0 and Drum 0: only the other half, at what a split at 800 Hz leaves of the sine.
 - No note off needed; nothing in In: silence.
@@ -36,6 +38,9 @@ BASE = "1 109 8 1 64 64 50 64 100 100 0 "       # Rotary's line in rotary.pch's 
 SINE = "5 109 8 64 64 0 0 0 0 0 0 "             # the TZFM's
 PATH = 0.4951                                   # the way out of the synth: half, by the output module's 127 of 128
 hz = lambda note: 440 * 2 ** ((note - 69) / 12)
+fall = lambda v, share=1: 1 - 10 ** (-share * 20 * v / 127 / 20)     # Tremolo: the level's fall, horn (share 1) or drum
+swing_of = lambda v: 0.45 * math.sqrt(v / 127) * 64                   # Doppler: the horn's delay's swing in samples
+accel_s = lambda v: 0.3734 * 2 ** ((64 - v) / 32)                     # Accel: the horn's time (the drum's four times)
 HIGH, LOW = 64 + 45, 64 - 15                    # the TZFM's Pitch for a sine in the horn (3520 Hz) and in the drum (110 Hz)
 tone_hz = lambda knob: hz(60) * 2 ** ((knob - 64) / 12)
 
@@ -163,8 +168,8 @@ def main():
         # the rotors start at slow and take five times their time to be at fast (the horn's 0.37 s, the drum's 1.48 s)
         settled = dict(horn=dict(seconds=4.6, skip=2.4), drum=dict(seconds=10.0, skip=7.8))
         # the tremolo: horn (the drum's level at 0) and drum (the horn's at 0)
-        for tone, horn, drum, want_rate, depth, name, hop in ((HIGH, 127, 0, 6.7, 0.8, "horn", 0.004),
-                                                             (LOW, 0, 127, 5.8, 0.8 * 0.53, "drum", 0.02)):
+        for tone, horn, drum, want_rate, depth, name, hop in ((HIGH, 127, 0, 6.7, fall(127), "horn", 0.004),
+                                                             (LOW, 0, 127, 5.8, fall(127, 0.53), "drum", 0.02)):
             left, right = play(tone, tremolo=127, horn=horn, drum=drum, **settled[name])
             f = tone_hz(tone)
             part = share(f)[0 if name == "horn" else 1]
@@ -186,8 +191,8 @@ def main():
                    f"{1 - depth:.3f} in truth), its most {hi / (full * part * want_hi):.3f} of its share; left and right go "
                    f"together by {together:+.2f}")
         # the Doppler: the phase against a steady sine is the delay's swing
-        for tone, horn, drum, want_rate, swing, name, hop in ((HIGH, 127, 0, 6.7, 50 / 127 * 0.45 * 64, "horn", 0.004),
-                                                             (LOW, 0, 127, 5.8, 50 / 127 * 0.45 * 0.46 * 64, "drum", 0.02)):
+        for tone, horn, drum, want_rate, swing, name, hop in ((HIGH, 127, 0, 6.7, swing_of(50), "horn", 0.004),
+                                                             (LOW, 0, 127, 5.8, swing_of(50) * 0.46, "drum", 0.02)):
             left, right = play(tone, doppler=50, horn=horn, drum=drum, **settled[name])
             f = tone_hz(tone)
             swing_seen = swing * seen(want_rate, hop)
@@ -219,8 +224,10 @@ def main():
                and abs(rates[1] / (6.7 * 1.5) - 1) < 0.03,
                f"the horn at slow: {slow:.3f} turns a second; fast at Rate 0: {rates[0]:.2f}, at 127: {rates[1]:.2f}")
         # from slow to fast while it plays (the recording's first 0.4 s are left out: the change is 0.6 s into the rest)
-        for tone, horn, drum, slow_hz, fast_hz, seconds, name in ((HIGH, 127, 0, 0.8, 6.7, 0.37, "horn"), (LOW, 0, 127, 0.7, 5.8, 1.48, "drum")):
-            left, _ = play(tone, speed=1, tremolo=127, horn=horn, drum=drum, seconds=1.0 + 2 * seconds + 1.6,
+        for tone, horn, drum, slow_hz, fast_hz, accel, name in ((HIGH, 127, 0, 0.8, 6.7, 64, "horn"), (LOW, 0, 127, 0.7, 5.8, 64, "drum"),
+                                                                (HIGH, 127, 0, 0.8, 6.7, 0, "horn"), (LOW, 0, 127, 0.7, 5.8, 127, "drum")):
+            seconds = accel_s(accel) * (1 if name == "horn" else 4)
+            left, _ = play(tone, speed=1, accel=accel, tremolo=127, horn=horn, drum=drum, seconds=1.0 + 2 * seconds + 1.6,
                            extra=("--param-at", "1.0:1:1:0:2"))
             hop = 0.004 if name == "horn" else 0.02
             lv = [v for v, _ in follow(left, tone_hz(tone), hop)]
@@ -232,8 +239,8 @@ def main():
             want = (slow_hz + (fast_hz - slow_hz) * (1 - math.exp(-(at - 1.0) / seconds))) * 1.004
             end_at, end = speeds[-1]
             want_end = (slow_hz + (fast_hz - slow_hz) * (1 - math.exp(-(end_at - 1.0) / seconds))) * 1.004
-            report(f"Speed from slow to fast, the {name}", abs(got / want - 1) < 0.08 and abs(end / want_end - 1) < 0.04,
-                   f"{at - 1.0:.2f} s after the change {got:.2f} turns a second ({want:.2f} with {seconds} s); "
+            report(f"Speed from slow to fast, the {name}, Accel {accel}", abs(got / want - 1) < 0.08 and abs(end / want_end - 1) < 0.04,
+                   f"{at - 1.0:.2f} s after the change {got:.2f} turns a second ({want:.2f} with {seconds:.2f} s); "
                    f"{end_at - 1.0:.2f} s after it {end:.2f} ({want_end:.2f})")
         hop = 0.004
         # Fast

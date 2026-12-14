@@ -16,7 +16,10 @@
 ; and sine, its cosine, its two levels (1 less the tremolo's half, more or less the cosine's
 ; share), its two delays (half the line, more or less the sine by Doppler); the drum's speed,
 ; place and delay, and level. A job leaves the next one's distance from the branch in JN.
-; X data (39 words, then the two lines, 128 words each):
+; The three levels glide: each round a level moves 1/32 of the way to what its job worked out
+; (2.7 ms), the horn's two in the jobs of its cosine and its delays, the drum's in its own; so a
+; step of Horn, Drum or Tremolo is no step in the sound (a click a step, heard on the Key).
+; X data (41 words, then the two lines, 128 words each):
 ; [0] the next slow job, as its distance, [1] the horn's speed to go to (Speed), [2] the drum's,
 ; [3] the horn's speed when fast, [4] the drum's, [5] Rate, halved,
 ; [6] how fast a rotor comes to its speed (Accel), [7] the Fast input, as it was read,
@@ -29,7 +32,8 @@
 ; [28] the horn's line's place in this data, [29] the drum's delay to go to,
 ; [30] the drum's delay, of 64 samples, [31] the drum's level now, [32] the drum, now,
 ; [33] the horn's delay to go to, left,, [34] its delay,, [35] its level now,
-; [36] the same three, [37] for the, [38] right.
+; [36] the same three, [37] for the, [38] right, [39] the horn's level to go to, left,
+; [40] and right.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
@@ -91,7 +95,13 @@ cosh:
     mac -x1,y0,a
     asl #$2,a,a             ;       4 p (1 - |p|): a sine, near enough for a rotor
     move a,x:(r3+$b)
-    move #$33,x1
+    move x:(r3+$27),a       ;       the horn's level, left, glides
+    move x:(r3+$23),x0
+    sub x0,a
+    asr #$5,a,a
+    add x0,a
+    move a,x:(r3+$23)
+    move #$39,x1
     move x1,x:(r3)
     bra audio
 ; --- its levels: left 1 - t/2 + t/2 cos, right 1 - t/2 - t/2 cos, by Horn
@@ -107,11 +117,11 @@ gainsh:
     move a,x0
     move x:(r3+$14),y0
     mpy y0,x0,a
-    move a,x:(r3+$23)
+    move a,x:(r3+$27)       ;       where the left level is to go
     move b,x0
     mpy y0,x0,a
-    move a,x:(r3+$26)
-    move #$45,x1
+    move a,x:(r3+$28)       ;       and the right
+    move #$4b,x1
     move x1,x:(r3)
     bra audio
 ; --- its delays: half the line, more or less the sine by Doppler
@@ -125,7 +135,13 @@ delaysh:
     add x1,a
     move a,x:(r3+$21)
     move b,x:(r3+$24)
-    move #$51,x1
+    move x:(r3+$28),a       ;       the horn's level, right, glides
+    move x:(r3+$26),x0
+    sub x0,a
+    asr #$5,a,a
+    add x0,a
+    move a,x:(r3+$26)
+    move #$5d,x1
     move x1,x:(r3)
     bra audio
 ; --- the drum's speed
@@ -147,7 +163,7 @@ speedd:
     asr #$2,a,a             ;       the drum is four times as heavy
     add x0,a
     move a,x:(r3+$c)
-    move #$65,x1
+    move #$71,x1
     move x1,x:(r3)
     bra audio
 ; --- its place, its sine and its delay
@@ -170,7 +186,7 @@ sind:
     move #$40,x1
     add x1,a
     move a,x:(r3+$1d)
-    move #$7a,x1
+    move #$86,x1
     move x1,x:(r3)
     bra audio
 ; --- its cosine and its level
@@ -181,18 +197,20 @@ cosd:
     move a1,x1
     tfr x1,a
     abs a
-    move a,y0
-    tfr x1,a
+    tfr x1,a a,y0
     mac -x1,y0,a
     asl #$2,a,a             ;       4 p (1 - |p|): a sine, near enough for a rotor
     move a,x0
     move x:(r3+$13),y0
-    mpy y0,x0,a
-    move x:(r3+$12),x0
-    add x0,a
+    move x:(r3+$12),a
+    mac y0,x0,a
     move a,x0
     move x:(r3+$15),y0
     mpy y0,x0,a
+    move x:(r3+$1f),x0      ;       the drum's level glides
+    sub x0,a
+    asr #$5,a,a
+    add x0,a
     move a,x:(r3+$1f)
     move #$1,x1
     move x1,x:(r3)

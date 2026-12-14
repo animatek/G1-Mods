@@ -17,7 +17,7 @@
     "The sound is split at 800 Hz. What is above goes to a horn, what is below to a drum, and both turn. A turning speaker comes towards the listener and goes away, so its pitch rises and falls (Doppler: a delay that swings) and its level with it (Tremolo). The horn is heard from two sides, Left and Right, opposite each other; the drum from one, the same in both.",
     "Speed is stop, slow or fast: 0.8 and 6.7 turns a second for the horn, 0.7 and 5.8 for the drum, and Rate moves both from half to one and a half of that. Neither jumps to a new speed: the horn takes about a third of a second and the drum four times that, which is the sound of the switch; Accel makes both quicker or slower. A high level at Fast is fast whatever Speed says: a gate, a pedal or a wheel there is the switch.",
     "Horn and Drum are the two halves' levels. Stopped, with Doppler and Tremolo at 0, it leaves the sound as it was, a third of a millisecond late.",
-    "The speeds, the depths and the two times are those of the rotary effect in Felucca-Engines' WHEEL organ (Leo Kuroshita, Hügelton Instruments; MIT), which does it inside the organ's partials without a delay. Here it is an effect for any sound, made for the Organ: after the voices are mixed, in the common area, it is paid once."
+    "The speeds, the depths and the two times are those of the rotary effect in Felucca-Engines' WHEEL organ (Leo Kuroshita, Hügelton Instruments; MIT), which does it inside the organ's partials without a delay: its depths are Doppler at about 20 and Tremolo at about 28 here, and the knobs go well past them. Here it is an effect for any sound, made for the Organ: after the voices are mixed, in the common area, it is paid once."
   ],
   "usage": [
     "The Organ's voices into the common area (a PolyAreaIn), then Rotary, then the outputs: Left and Right.",
@@ -27,10 +27,10 @@
   "controls": {
     "speed": "Stop, slow or fast, in that order. Slow is 0.8 turns a second for the horn and 0.7 for the drum, fast 6.7 and 5.8. Neither jumps to a new speed: they glide there, the drum more slowly.",
     "rate": "Scales both rotors' speeds: half of what Speed says at 0, as it says at 64, one and a half times at 127.",
-    "accel": "How quickly the rotors come to a new speed: quicker as it is turned up. At 64 the horn takes about a third of a second and the drum four times that.",
-    "doppler": "How far the pitch rises and falls as the speakers turn: not at all at 0, further as it is turned up. The drum's pitch moves a little under half as far as the horn's.",
-    "tremolo": "How much the level swells and sinks as the speakers turn: not at all at 0; at 127 the horn sinks to a fifth of its level. The drum's is about half as deep.",
-    "horn": "Level of the horn, the part of the sound above 800 Hz: silence at 0, loudest at 127.",
+    "accel": "How quickly the rotors come to a new speed: quicker as it is turned up, twice as quick each 32 steps. At 64 the horn takes about a third of a second and the drum four times that; at 0 the horn a second and a half (the drum six), at 127 a tenth (the drum 0.4 s).",
+    "doppler": "How far the pitch rises and falls as the speakers turn: not at all at 0, further as it is turned up, most in the first half of the travel (by the root: at 32 half of what 127 gives). The drum's pitch moves a little under half as far as the horn's.",
+    "tremolo": "How much the level swells and sinks as the speakers turn: not at all at 0, the same number of dB more each step; the horn sinks 10 dB at 64 and 20 dB at 127. The drum's is about half as deep in dB.",
+    "horn": "Level of the horn, the part of the sound above 800 Hz: silence at 0, loudest at 127. It glides to a new value in a few milliseconds, so turning it does not click (as Drum and Tremolo).",
     "drum": "Level of the drum, the part of the sound below 800 Hz: silence at 0, loudest at 127."
   },
   "inputs": {
@@ -41,7 +41,7 @@
     "left": "The horn heard from one side, with the drum.",
     "right": "The horn heard from the opposite side, with the drum. The drum is the same in both outputs."
   },
-  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Two lines of 64 samples, each written twice (64 apart) so a reader never meets the end; three readers between two samples. The rotors' work is eight slow jobs, one a sample, each naming the next by its distance (bra r1). 161 cycles, 261 words of code, 39 of X and the lines' 256.",
+  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Two lines of 64 samples, each written twice (64 apart) so a reader never meets the end; three readers between two samples. The rotors' work is eight slow jobs, one a sample, each naming the next by its distance (bra r1). The three levels glide (1/32 of the way a round). 161 cycles, 275 words of code, 41 of X and the lines' 256.",
   "patch_notes": {
     "rotary.pch": "A MasterOsc into a TZFM (a sine), the TZFM into In; Left and Right to the two outputs."
   }

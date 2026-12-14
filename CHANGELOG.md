@@ -33,6 +33,40 @@ line here, in the same commit (see `CLAUDE.md`).
   came in (a stock OscA's sine -54.3 dBFS through it, -54.1 alone; a saw's RMS -58.6 against -59.0, its peak
   +5.6 dB from the filter's ringing at Ring 48); the demo is lower (-65.9) because its Ping opens it half
   way. `check_lpg` gets the glide (largest jump under 0.00015) and passes (7 of 7, poisoned registers).
+- [Fix] zombieFredrik, Claude: **Rotary: Horn, Drum and Tremolo glide, and Accel, Doppler and Tremolo get laws
+  that use their travel.** On the Key (2026-12-13) it zippered a little and its knobs were hard: set fast with
+  Doppler and Tremolo both at 127 to sound like a Leslie, at the defaults it did too little. The three levels
+  were worked out once a round and taken at once; each now moves 1/32 of the way a round (2.7 ms) to what its
+  job works out, so a knob step is a ramp: the largest sample-to-sample jump from a one-step turn (G1-Emu, A/B
+  against no turn, the session's settings, fast, 127) goes from -44 to -65 dB re peak for Drum, -61 to -78
+  for Horn and -57 to -75 for Tremolo with a 104 Hz sine; -47..-50 to -66..-68 dB (second difference) with
+  987 Hz. Rate, Accel and Doppler did not step (Doppler's delay already followed its goal). The laws, in
+  tables (the 68k looks the knob up): **Accel** was linear in rate (3.4 s at 0, 0.6 s at 32, 0.2 s at 127:
+  three quarters of the travel within half a second), now the time halves each 32 steps (1.49 s at 0, 0.37 s
+  at 64 as before, 0.095 s at 127; the drum four times each). **Doppler** goes by the root of the knob, the
+  same most at 127 (the line's 64 samples allow no more): 32 gives half of 127, the old 50 is about 20.
+  **Tremolo** is the same dB a step, to 20 dB at 127 (it was 14), 10 dB at 64 (4.4); the old 127 is about
+  89; the drum's is 0.53 of the horn's in dB (10.6 at 127; it was 0.53 of the depth, 4.7 dB). Felucca's
+  depths are now Doppler about 20 and Tremolo about 28. The parameters and their order are as they were.
+  161 cycles as before (the glides sit in the three cheapest jobs; the drum's cosine job two cycles cheaper
+  for it), 275 words of code (261), X 41 words (39). `check_rotary` passes (17 of 17, poisoned registers):
+  Tremolo's and Doppler's expected figures by the new laws, two cases more for Accel at 0 and 127.
+
+- [Fix] zombieFredrik, Claude: **Monk's Breath is a breath that follows the vowel, and has range.** On the
+  Key Breath did very little: it was two fixed high resonators struck with the voice. Now Breath also adds a
+  noise (a multiplicative generator, x * $0343fd, as Snare8's) to the strike, by the knob, up to +-1/8, so
+  all five resonators ring with it: the three formants shape it by the vowel, the two high ones hiss. What
+  Breath adds against the voice alone (G1-Emu, Pitch 64, the runs aligned and subtracted), at Breath 127 for
+  oo, oh, ah, eh, ee: before -8.9, -7.6, -10.3, -2.6, -10.8 dB; now +2.3, +3.6, +0.8, +8.5, +0.4 dB. At 64:
+  before -14.8 to -16.7 (eh -8.5), now -2.9 to -6.1 (eh +2.1); about 11 dB more at every place. Breath 0 is
+  as before, sample for sample (G1-Emu, Vowel 0 and 96 against the build before). Cheaper too: the formants' reads
+  and writes moved into the parallel moves of the instructions beside them (ten cycles), which pays for the
+  noise: 130 cycles (134), 260 words of code (264), X 58 words (55). `check_monk` passes (17 of 17, poisoned
+  registers): the harmonic cases with Breath 0, and new ones for the noise, by a comb (a sample less the
+  one a period before leaves only the noise): at Breath 127 +1.5, -0.4, -1.8 dB against the voice at oo,
+  ah, ee; at 64 6.5 dB under that (the high resonators' part goes by the square, their strike and the
+  noise both following the knob); 22 dB louder at 600 Hz for oo than for ee, 9 dB louder at 2950 Hz for ee; a
+  hiss at 4950 Hz (+6 dB against 6500 Hz).
 
 - [Docs] zombieFredrik, Claude: `EVALUATE.md` rewritten for `next`: the three folders and their branches, the
   suite and what it prints, the OS build with no switches, and where the hardware stands. Its commands run
