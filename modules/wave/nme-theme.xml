@@ -44,6 +44,7 @@
 		<connector x="178" y="57" size="13" class="cCONTROL">
 			<connector component-id="c2" alt="position cv" />
 		</connector>
+		<label x="190" y="45">PosMod</label>
 		<knob x="194" y="54" size="21">
 			<parameter component-id="p5" alt="cv amount" />
 		</knob>
