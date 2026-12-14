@@ -16,6 +16,11 @@ the last half second, the harmonics against the sine's own frequency:
   step of more than half its peak from one sample to the next), where folded at Fold 64 it never
   does; at Fold 0 the sine comes through clean, about 3.4 dB below the folded one (the fold's rounded
   tips, 1.5 v - 0.5 v^3, are 1.5 steep at the middle; the wrap passes at 1); and with Symm 100 no DC.
+- The level: a default Fold (Fold 40, Symm 0, Out 110) peaks as the OscA's sine does through the same
+  output, within 0.5 dB (Out 110 puts the fold's full swing out at a quarter, as Clavia's oscillators).
+- The glide: with a constant at In (the output at rest, the DC blocker having taken it out), Fold stepped
+  40 to 60 and then Symm 30 to 50, a step every 20 ms: no sample moves more than 0.0002 from the one before
+  (without the glide a Fold step jumped 0.005 at this level, a Symm step 0.0006).
 Exit code 0 when all hold.
 """
 import math
@@ -33,10 +38,11 @@ BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", 
 BASE = "2 109 8 80 40 0 110 0 0 0 0 "
 
 
-def record(rom, xml, patch, tmp):
+def record(rom, xml, patch, tmp, *extra, seconds=1):
+    """The second half of the recording."""
     pch, wav = (os.path.join(tmp, "f." + e) for e in ("pch", "wav"))
     open(pch, "w").write(patch)
-    subprocess.run([BIN, rom, pch, "--note", "60", "--seconds", "1", "--wav", wav], check=True,
+    subprocess.run([BIN, rom, pch, "--note", "60", "--seconds", str(seconds), "--wav", wav, *extra], check=True,
                    capture_output=True, env=dict(os.environ, G1_MODULES_XML=xml))
     w = wave.open(wav)
     n, ch = w.getnframes(), w.getnchannels()
@@ -120,6 +126,19 @@ def main():
                f"{jumps(yw64)} jumps in {len(yw64) / 96000:.1f} s at {f0:.0f} Hz (folded: {jumps(y64)})")
         mean = sum(yws) / len(yws)
         report("Wrap DC", abs(mean) < peak(yws) / 100, f"mean {mean:+.6f} of a peak of {peak(yws):.4f}")
+
+        # the OscA straight into the output, the Fold left with nothing at In
+        osc = base.replace("0 2 1 0 1 0 1 \n", "").replace("0 3 0 0 2 0 1 \n0 3 1 0 2 0 1 \n", "0 3 0 0 1 0 1 \n0 3 1 0 1 0 1 \n")
+        po, pd = peak(record(rom, xml, osc, tmp)), peak(play(40, 0, 0, 110))
+        report("Level", abs(db(pd / po)) < 0.5, f"default Fold {db(pd):.1f} dBFS, the OscA {db(po):.1f} dBFS")
+
+        # a Constant (type 43, at 127: about 1) in place of the OscA; the steps in the second half of 2 s
+        still = base.replace("1 7 0 13", "1 43 0 13").replace("1 7 10 65 64 64 64 0 0 0 0 0 0", "1 43 2 127 0")
+        steps = [a for i in range(20) for a in ("--param-at", f"{1.05 + 0.02 * i:.2f}:1:2:0:{41 + i}")]
+        steps += [a for i in range(20) for a in ("--param-at", f"{1.5 + 0.02 * i:.2f}:1:2:1:{31 + i}")]
+        ys = record(rom, xml, still.replace(BASE, "2 109 8 40 30 0 110 0 0 0 0 "), tmp, *steps, seconds=2)
+        jump = max(abs(ys[i] - ys[i - 1]) for i in range(1, len(ys)))
+        report("Glide", jump < 0.0002, f"the largest step from a sample to the next {jump:.6f}")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
