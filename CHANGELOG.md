@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Fix] zombieFredrik, Claude: `tests/check_leds.py` read Clavia's theme from `../NME-025`, our own folder's
+  name, so it failed in the usual three folders (`../Nomad2026`, as `check_nme_data.py` has it). Found by
+  running the suite in a fresh checkout of the three.
+
 - [Build] zombieFredrik, Claude: **the branch builds what the Key runs with no switches.** The package's border
   (`$326000`) and Lorenz are in (their condition of 2026-12-12, room in the package, was met by the shared
   parameter routines), and the two switches every Key image since R1 was built with are now the defaults: the

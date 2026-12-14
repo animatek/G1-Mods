@@ -37,7 +37,7 @@ PATCH = {"lucy": "lucy.pch", "organ": "organ.pch",
 def led_index(name, patch):
     """The module's own LED's index in the patch, as NME counts (the poly section first, then the common,
     each by module index; every module as many as its theme's `led` lights)."""
-    stock = open(os.path.join(ROOT, "..", "NME-025", "data", "classic-theme.xml")).read()
+    stock = open(os.path.join(ROOT, "..", "Nomad2026", "data", "classic-theme.xml")).read()
     leds_of = {int(m[1]): m[2].count('type="led"')
                for m in re.finditer(r'<module component-id="m(\d+)"[^>]*>(.*?)</module>', stock, re.S)}
     spec = json.load(open(os.path.join(ROOT, "modules", name, "module.json")))
