@@ -3,6 +3,29 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-15
+
+- [cartesian] zombieFredrik, Claude: **Cartesian, a new module (frame40's variant 4; 3 is retired), a Cartesian
+  sequencer**: a grid of four by four values, each with a switch that skips its cell. Cartesian mode: Clk X
+  along the row, Clk Y down the column, each wrapping; Snake mode: Clk X along one of sixteen paths (rows, rows
+  back and forth, columns, spirals in, out and the other way, diagonals, zigzag, pairs, corners, a torus
+  diagonal, every third, two scrambles; Path), Clk Y the next path from the same step (as the René's Snake has
+  Y-CLK choose the coordinate set). Rst: the first cell that is on, at once, and the next clock plays it
+  (Snake: Path's own path again). Out (the value times Range, as a unipolar knob's: not quantized), Gate (high
+  while the clock that moved is high, from a move that found a cell), X and Y (column and row, a quarter of a
+  logic high each); step LEDs carry the cell. Every move is one search: the switches' routine works out on the
+  68k (`cartesian_access.s`, 108 bytes, assembled with m68k-elf-as) which steps of each path are on, a word a
+  path, and the DSP turns that word to the step it is on and counts its leading zeros (`clb`); Cartesian mode
+  searches Rows and Cols cut to the row or column. One event a tick (Rst, Clk Y, Clk X). 175 words, 115 of X,
+  175 cycles on the dearest tick (215 in the first version; the edges walked with r2, the window turned as a
+  doubled word). The package grows by 1,718 bytes (44,660). `check_cartesian.py` in G1-Emu (poisoned
+  registers): a model of the module fitted to the cell after every edge in both modes, with switches off,
+  Clk Y, Rst and both clocks on one edge (Y first; X first does not fit), the Gate against the model's at
+  3,600 readings a run, each path's order with all cells on and with cells off, switches and a value turned
+  while it plays, X and Y, Range, Out against a unipolar Constant, every cell off holding, the step LEDs, and
+  the demo `cartesian.pch` (ClkGen, ClkDiv /5, Scale Quantizer, OscA, AD-Env): 46 of 46. Also `check_nme_data` (on
+  the NME branch `cartesian`'s layer), `check_panel_frames` and `check_web_bundle` pass. Not played on a real G1.
+
 ## 2026-12-14
 
 - [Monk] zombieFredrik, Claude: **Breath back to its two high resonators, three times stronger, no noise.**
