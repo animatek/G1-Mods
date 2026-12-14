@@ -3,7 +3,9 @@
 
     modules/circles/check_circles.py
 
-drive.pch: an OscA's saw an octave under the note, through a Mixer that turns it down, into In; a
+drive.pch: an OscA's saw an octave under the note, through a Mixer at 36 (a sustained saw at full
+level makes the resonators clip; at 20, as until 2026-12-14, the weakest partials sink under the
+last bit), into In; a
 MasterOsc into Master; Out on outputs 1 and 2; the note is C4. So the saw's harmonics k = 1, 2,
 3... are at k * 130.8 Hz and the resonator's partials n at n * 261.6 Hz: the even k are on a
 partial (n = k / 2), the odd ones between two. Each case plays 1.5 s and measures the last half:
@@ -14,12 +16,16 @@ partial (n = k / 2), the odd ones between two. Each case plays 1.5 s and measure
   fourth and the sixth stand out at the saw's harmonics 9 and 16, and harmonic 8, the fourth's
   place as a string, no longer does.
 - Brightness 0, 64 and 127: the eighth partial rises with it against the first, by more than 8 dB
-  over the knob. (By its gain's law, 1 - 2 (n / 16) (1 - b), it would be silent at 0; it is 11 dB
-  down, as in the first version of the module: not explained yet.)
+  over the knob. (By its gain's law, 1 - 2 (n / 16) (1 - b), it is silent at 0, and since
+  2026-12-14 it is: until then the resonators clipped inside, and what was heard there was the
+  clipping's.)
 - Damping 110 against 30: the first partial's peak is more than 10 dB higher (it rings longer).
 - Position 127 (struck in the middle): the second partial falls more than 10 dB against the
   first, compared with Position 30.
 - Level 127 and 64: the peak in that proportion.
+- The level, against Clavia's own: circles.pch (noise through an envelope, struck once, at its own
+  knobs) peaks within 4 dB under to 1 dB over drive.pch's stock OscA alone on the outputs (since
+  2026-12-14: -1.3 dB; until then the resonators clipped inside, 10 dB over).
 Exit code 0 when all hold.
 """
 import math
@@ -38,7 +44,7 @@ BASE = "2 109 8 64 0 100 90 30 100 0 0 "
 SAW = 440 * 2 ** (-21 / 12)         # the exciter: C3
 
 
-def record(rom, xml, patch, tmp):
+def record(rom, xml, patch, tmp, whole=False):
     pch, wav = (os.path.join(tmp, "t." + e) for e in ("pch", "wav"))
     open(pch, "w").write(patch)
     subprocess.run([BIN, rom, pch, "--note", "60", "--seconds", "1.5", "--wav", wav], check=True,
@@ -47,7 +53,7 @@ def record(rom, xml, patch, tmp):
     n, ch = w.getnframes(), w.getnchannels()
     raw = w.readframes(n)
     a = [int.from_bytes(raw[i:i + 3], "little", signed=True) for i in range(0, len(raw), 3)]
-    return [v / 2 ** 23 for v in a[0::ch]][n // 2:]
+    return [v / 2 ** 23 for v in a[0::ch]][0 if whole else n // 2:]
 
 
 def harmonics(y, count=20):
@@ -113,6 +119,11 @@ def main():
         report("Position 127", drop < -10, f"the second partial against the first: {drop:+.1f} dB from Position 30")
         loud, soft = peak(play(damping=30, level=127)), peak(play(damping=30, level=64))
         report("Level", abs(loud / soft / (127 / 64) - 1) < 0.01, f"peak {loud:.4f} at 127, {soft:.4f} at 64: {loud / soft:.3f} (127/64 = {127 / 64:.3f})")
+
+        stock = peak(record(rom, xml, base.replace("0 3 0 0 2 0 1 \n0 3 1 0 2 0 1 \n", "0 3 0 0 1 0 1 \n0 3 1 0 1 0 1 \n"), tmp))
+        struck = peak(record(rom, xml, open(os.path.join(HERE, "circles.pch")).read(), tmp, True))
+        rel = 20 * math.log10(struck / stock)
+        report("the level", -4 < rel < 1, f"circles.pch peaks {rel:+.1f} dB against a stock OscA alone")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
