@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Fix] zombieFredrik, Claude: **the bounded read writes its host commands with the 68k's interrupts off,
+  each waited on until the DSP has taken it.** On the Key R3's display said a read on DSP0 gave up with CVR
+  $47 and ISR $06 (once, the sound unharmed): the command in CVR was someone else's, taken, and no answer
+  came. The OS's tick interrupt ($1008A4 in the 3.03b) sends $C7 to every DSP through $10C2F6, which writes
+  CVR without waiting for HC; landing between our $BB and the DSP taking it, it replaced the read. Clavia's
+  own read has the same race and would wait for ever. `tools/readx.s`: `ori #$0700,sr` from the address to
+  the second command, a bounded wait for HC to clear after $BF and after $BB (256 turns; a DSP that takes
+  neither is a give-up, as before), then the mask back and the wait for the answer as before. The main loop
+  runs in supervisor mode (the OS lowers its mask with `move #$2000,sr`).
+
 - [Fix] zombieFredrik, Claude: **Lucy jumped by r1, which the sample interrupt does not save: the dead DSP on
   the Key.** Control-rate code runs at the main level, and Clavia's sample-interrupt handler saves only x, y, a,
   b and r2-r5 (the docs session's finding, from the handler's first words; on Clavia's own OS half the sample

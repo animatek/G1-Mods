@@ -7,6 +7,12 @@
 | a read that gave up, and waits TRIES turns at most. Each answer is kept by DSP and address (CACHE
 | entries); a read that gets none gives the last one kept (0 if none), so a poll sees no change.
 |
+| The commands are written with the 68k's interrupts off, each waited on until the DSP has taken it (HC,
+| CVR's bit 7, clear; HCTRIES turns at most): the OS's tick interrupt ($1008A4 in the 3.03b) writes $C7
+| to every DSP's CVR through $10C2F6, which does not wait for HC, and on the Key one such write in the
+| moment between our $BB and the DSP taking it replaced it, so no answer came (2026-12-14, R3's display:
+| CVR $47, ISR $06). The OS's own read has the same race and waits for ever.
+|
 | A DSP that gave up is marked with the tick it did: its reads come from the cache at once, and it
 | is asked again only after RETRY ticks, so a dead DSP costs one wait each RETRY instead of one per
 | read (nine LEDs on it made the main loop crawl). An answer clears the mark.
@@ -16,7 +22,8 @@
 |   DSPn dead cccccc       n the DSP, cccccc the caller (the return address of the call)
 |   Xaaaa Cvv Iss kk       aaaa the X address, vv the port's CVR, ss its ISR, kk give-ups so far
 | CVR with bit 7 set ($BB) is a host command the DSP never took (it takes none at all: crashed, or
-| its interrupts off); $3B is one it took and did not answer. ISR: RXDF bit 0, TXDE 1, TRDY 2, HF2 3,
+| its interrupts off); $3B is one it took and did not answer; another value is someone else's command
+| written over ours (R3: $47, the tick's $C7). ISR: RXDF bit 0, TXDE 1, TRDY 2, HF2 3,
 | HF3 4, HREQ 7.
 |
 | Keeps every register but d0 (the OS's kept all but d0 and a0). Called from the main loop only.
@@ -28,6 +35,7 @@
         .equ TICK,   0x1C57E0           | the PIT's count, 4,096 a second
         .equ PRINT,  0x1048CC           | the display's print(text.l, line.w)
         .equ TRIES,  0x2000             | turns of the wait: a few ms, where an answer takes µs
+        .equ HCTRIES, 256               | turns of the wait for HC to clear, interrupts off: well under 1 ms
         .equ RETRY,  1024               | ticks: a DSP that gave up is asked again after 250 ms
         .equ CACHE,  64
         .ifndef DIAG
@@ -39,23 +47,31 @@ read_x:
         moveq   #0,%d0
         move.b  25(%sp),%d0
         cmp.b   #3,%d0
-        bhi.s   fail                    | no such DSP
+        bhi.w   fail                    | no such DSP
         lea     dead(%pc),%a1
         move.l  (%a1,%d0.w*4),%d1       | the tick it gave up at; 0 while it answers
         beq.s   ask
         move.l  TICK,%d2
         sub.l   %d1,%d2
         cmp.l   #RETRY,%d2
-        bcs.s   fail                    | not yet: from the cache at once
+        bcs.w   fail                    | not yet: from the cache at once
 ask:
         movea.l #PORTS,%a0
         movea.l (%a0,%d0.w*4),%a2
+        move.w  %sr,-(%sp)              | the address now at 28(sp)
+        ori.w   #0x0700,%sr             | no interrupt writes its own command over ours
         btst    #0,2(%a2)
         beq.s   1f
         move.l  4(%a2),%d1              | an answer that came too late, away
-1:      move.l  26(%sp),4(%a2)          | the address
-        move.b  #0xBF,1(%a2)            | the two host commands, as the OS's
+1:      move.l  28(%sp),4(%a2)          | the address
+        move.b  #0xBF,1(%a2)            | the two host commands, as the OS's, each taken before the next
+        bsr.s   taken
+        bmi.s   3f
         move.b  #0xBB,1(%a2)
+        bsr.s   taken
+3:      move.w  (%sp)+,%sr              | the interrupts as they were (and the flags: d2 says)
+        tst.w   %d2
+        bmi.s   gaveup                  | not taken
         move.w  #TRIES-1,%d2
 2:      btst    #0,2(%a2)
         dbne    %d2,2b                  | until the answer is there, or the turns are over
@@ -82,6 +98,14 @@ fail:
         move.l  (%a0),%d0               | the last answer
 done:
         movem.l (%sp)+,%d1-%d2/%a0-%a2
+        rts
+
+| Waits for the DSP to take the host command in a2's CVR (HC clear): d2 -1 and N set if it did not.
+taken:
+        move.w  #HCTRIES-1,%d2
+1:      tst.b   1(%a2)
+        dbpl    %d2,1b
+        tst.w   %d2
         rts
 
 | a0 = the entry of the DSP and address asked, d1 = their key (the address's 24 bits, the DSP above);
