@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-14
 
+- [Monk] zombieFredrik, Claude: **Breath back to its two high resonators, three times stronger, no noise.**
+  On the Key (R5, 2026-12-14) Fredrik found the noise version (3966369) "brusigare .. var nog bättre innan":
+  that commit is reverted, and Breath's strike into the 4950 and 3802 Hz resonators is ×3 (`BREATH_GAIN`),
+  the range he asked for on 2026-12-13. In the bench, Breath 127 against 0: +3.5 to +3.1 dB RMS (R5's
+  noise +4.2 to +3.1), Breath 0 the same sample for sample. check_monk 17 of 17.
 - [Docs] zombieFredrik, Claude: **every module of ours has now played on a real G1.** The `real_g1` notes went
   out of eleven `module.json` (Acid, Chip, Circles, CSaw, CZ, LPG, Swarm and Triple, played on the Key on
   2026-12-13 after their rewrite for cycles; Op4 and KnobCV the same evening; Lucy on R3 and R4 on

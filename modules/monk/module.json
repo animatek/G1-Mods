@@ -3,7 +3,7 @@
   "sub": 32,
   "name": "Monk",
   "fullname": "Singing voice",
-  "summary": "A voice that sings vowels, in the manner of the plug-in monks: three formants rung at every period of the note, and a breath that follows the vowel. A slave oscillator. Vowel, Vowel CV, Head, Breath, Pitch, Fine, Level.",
+  "summary": "A voice that sings vowels, in the manner of the plug-in monks: three formants and some breath rung at every period of the note. A slave oscillator. Vowel, Vowel CV, Head, Breath, Pitch, Fine, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
@@ -15,10 +15,10 @@
   ],
   "about": [
     "At every period of the note the voice is struck once, and five resonators ring: the three formants of a vowel, and two high ones that are the breath. Vowel moves along oo, oh, ah, eh, ee on a smooth curve through the five; its input moves it too, by Vowel CV, so an envelope, an LFO or the keyboard's wheel sings.",
-    "Head is the size of the head: it moves all three formants together, from three quarters to one and a quarter. Breath is a breath: a noise that rings all five, so it is shaped by the vowel and hisses at the two high ones, and as much more of the high ones' strike; at 127 about as loud as the voice.",
+    "Head is the size of the head: it moves all three formants together, from three quarters to one and a quarter. Breath is how much of the two high resonators there is.",
     "The note's period is a whole number of samples, so the pitch goes in small steps (a few cents at middle C, more higher up). The voice it is made after does the same; it is part of the sound, and it leaves nothing to fold down.",
     "It is a slave oscillator: Master takes a MasterOsc (with nothing plugged in it is at E4, whatever the note) and Pitch and Fine set its ratio to it. It sings all the time: an envelope and a vibrato are other modules' work (an ADSR after it, an LFO into the MasterOsc).",
-    "After MonkSynth by Jonathan Taylor (MIT), itself after the Delay Lama plug-in: its vowels' formants and their curve, the formants' decays, the two sines of its breath (the noise through the formants is new here). There a grain of damped sines is added at every period; here a strike rings resonators, which gives the same sum without the grain's window. Its glides, its vibrato, its envelope, its unison and its echo are not here."
+    "After MonkSynth by Jonathan Taylor (MIT), itself after the Delay Lama plug-in: its vowels' formants and their curve, the formants' decays, the two sines of its breath. There a grain of damped sines is added at every period; here a strike rings resonators, which gives the same sum without the grain's window. Its glides, its vibrato, its envelope, its unison and its echo are not here."
   ],
   "usage": [
     "A MasterOsc into Master, an ADSR after Out, an LFO a little into the MasterOsc's pitch: a monk.",
@@ -29,7 +29,7 @@
     "vowel": "Moves the voice smoothly through five vowels: oo at 0, oh at 32, ah at 64, eh at 96, ee at 127.",
     "vowel cv": "How far the Vowel input moves the vowel: not at all at 0, furthest at 127.",
     "head": "The size of the head: moves all three formants of the vowel together, a quarter lower at 0, as they are at 64, a quarter higher at 127.",
-    "breath": "Amount of breath in the voice: a noise shaped by the vowel's formants, with a hiss from two high resonances above them. None at 0; at 64 about 6 dB under the voice, at 127 about as loud as it.",
+    "breath": "Amount of breath in the voice, two high resonances above the vowel: none at 0, most at 127.",
     "pitch": "Transposes the voice against the MasterOsc, a semitone a step: the master's pitch at 64, an octave up at 76, an octave down at 52.",
     "fine": "Tunes in cents: in tune at 64, 63 cents sharp at 127, 64 cents flat at 0. The voice's pitch goes in small steps of its own, so a small turn may not be heard at once.",
     "level": "Volume of the voice: silence at 0, loudest at 127."
@@ -41,7 +41,7 @@
   "outputs": {
     "out": "The singing voice. It sounds all the time, so an envelope after it makes the notes."
   },
-  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Five resonators at the full rate, a count of samples for the period; the formants' coefficients are eight slow jobs, one a sample, each naming the next by its distance (bra r1); the period is 1 / the step by Newton's rule, no division. The breath's noise is a multiplicative generator (x * $0343fd) added to the strike. 130 cycles, 260 words of code, 58 of X and the vowels' tables' 99.",
+  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Five resonators at the full rate, a count of samples for the period; the formants' coefficients are eight slow jobs, one a sample, each naming the next by its distance (bra r1); the period is 1 / the step by Newton's rule, no division. 134 cycles, 264 words of code, 55 of X and the vowels' tables' 99.",
   "patch_notes": {
     "monk.pch": "A MasterOsc into Master, Out to both outputs."
   }

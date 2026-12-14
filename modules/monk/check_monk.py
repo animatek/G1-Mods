@@ -8,14 +8,8 @@ resonators, so what comes out is known line by line: the period is a whole numbe
 and each harmonic's level is what the five resonators, with the coefficients the module's slow
 jobs work out (written here again in floats), give at its frequency. Each case compares the
 harmonics that count (those above a twentieth of the strongest, up to 6 kHz).
-- The patch as it is (Breath 0 here and below, the voice alone): the period, and the harmonics.
-- Vowel 0, 32, 96 and 127; Head 0 and 127.
-- Breath: a noise into all five resonators. The voice repeats every period exactly, so a sample
-  less the one a period before is the noise's alone (twice its power): with Breath 0 nothing;
-  at oo, ah and ee its level against the voice, about half of it at Breath 64 (the high resonators'
-  part by the square: their strike and the noise both follow the knob); it follows the vowel
-  (at 600 Hz, oo's second formant, louder at oo than at ee; at 2950 Hz, ee's third, louder at ee);
-  the breath's high resonators hiss at 4950 Hz.
+- The patch as it is: the period, and the harmonics.
+- Vowel 0, 32, 96 and 127; Head 0 and 127; Breath 0 and 127.
 - The Vowel input: a Constant, with Vowel at 0 and Vowel CV at 127.
 - Pitch 76 and 52, Fine 127, Level 50; nothing in Master: E4.
 Exit code 0 when all hold.
@@ -37,7 +31,6 @@ EMU = os.path.join(ROOT, "..", "G1-Emu")
 BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 FS = 96000
 BASE = "1 109 8 64 0 64 64 64 64 100 0 "        # Monk's line in monk.pch's ParameterDump
-BREATH_DB = (-6, 6)                             # Breath 127's noise against the voice, at Pitch 64, oo, ah and ee
 PATH = 0.4951                                   # the way out of the synth: half, by the output module's 127 of 128
 hz = lambda note: 440 * 2 ** ((note - 69) / 12)
 
@@ -55,7 +48,7 @@ def harmonics(vowel, head, breath, level, period, count):
         th = (tabs[f][idx] + (tabs[f][idx + 1] - tabs[f][idx]) * fr) * scale
         u, r = th * th, B.loss(B.BANDWIDTH[f])
         res.append((th * B.STRIKE / 4, r * (1 - u / 32 + u * u / 6144), r * r))
-    for (f, bw), top in zip(B.BREATH, (B.STRIKE * math.sin(2 * math.pi * f / FS) for f, _ in B.BREATH)):
+    for (f, bw), top in zip(B.BREATH, (B.BREATH_GAIN * B.STRIKE * math.sin(2 * math.pi * f / FS) for f, _ in B.BREATH)):
         r = B.loss(bw)
         res.append((breath * round(top / 127 * 2 ** 23) / 2 ** 23, r * math.cos(2 * math.pi * f / FS), r * r))
     out = []
@@ -89,30 +82,6 @@ def period_of(x, near, start=0.4):
     def miss(n):
         return sum((p - q) ** 2 for p, q in zip(seg, seg[n:]))
     return min(range(near - 3, near + 4), key=miss)
-
-
-def comb(x, period, start=0.4):
-    """x less x a period before: a voice that repeats every period leaves nothing, a noise twice its power."""
-    a = int(start * FS)
-    return [x[i] - x[i - period] for i in range(a, len(x))]
-
-
-def rms(x):
-    return math.sqrt(sum(v * v for v in x) / len(x))
-
-
-def band(x, f, q=4.0):
-    """The RMS of x through a band-pass at f Hz (a biquad, 0 dB at f)."""
-    w = 2 * math.pi * f / FS
-    al = math.sin(w) / (2 * q)
-    b0, a1, a2 = al / (1 + al), -2 * math.cos(w) / (1 + al), (1 - al) / (1 + al)
-    y1 = y2 = x1 = x2 = 0.0
-    acc = 0.0
-    for v in x:
-        y = b0 * (v - x2) - a1 * y1 - a2 * y2
-        x2, x1, y2, y1 = x1, v, y1, y
-        acc += y * y
-    return math.sqrt(acc / len(x))
 
 
 def record(rom, xml, patch, tmp, *extra):
@@ -154,7 +123,7 @@ def main():
         return patch
 
     with tempfile.TemporaryDirectory() as tmp:
-        def case(what, vowel=64, cv=0, head=64, breath=0, pitch=64, fine=64, level=100, patch=None, f=hz(60), sung=None):
+        def case(what, vowel=64, cv=0, head=64, breath=64, pitch=64, fine=64, level=100, patch=None, f=hz(60), sung=None):
             """sung: the vowel the module is to end at, 0..1 (the knob's alone unless its input moves it)."""
             line = f"1 109 8 {vowel} {cv} {head} {breath} {pitch} {fine} {level} 0 "
             x = record(rom, xml, (patch or shipped).replace(BASE, line), tmp, "--note", "60", "--note-at", "0.1", "--seconds", "1.2")
@@ -175,26 +144,8 @@ def main():
             case(f"Vowel {v}", vowel=v)
         case("Head 0", head=0)
         case("Head 127", head=127)
-        # Breath: the noise, by the comb (a sample less the one a period before)
-        db = lambda v: 20 * math.log10(max(v, 1e-12))
-        play = lambda vowel, breath: record(rom, xml, shipped.replace(BASE, f"1 109 8 {vowel} 0 64 {breath} 64 64 100 0 "), tmp,
-                                            "--note", "60", "--note-at", "0.1", "--seconds", "1.2")
-        period = int(FS / hz(60))
-        noise = {}
-        for vowel, name in ((0, "oo"), (64, "ah"), (127, "ee")):
-            voice = play(vowel, 0)
-            left = rms(comb(voice, period)) / rms(voice[int(0.4 * FS):])
-            d127, d64 = comb(play(vowel, 127), period), comb(play(vowel, 64), period)
-            noise[name] = d127
-            got, half = db(rms(d127) / math.sqrt(2) / rms(voice[int(0.4 * FS):])), db(rms(d64) / rms(d127))
-            report(f"Breath at {name}", left < 1e-3 and BREATH_DB[0] < got < BREATH_DB[1] and -8 < half < -5.5,
-                   f"Breath 0 leaves {db(left):.0f} dB of the voice past the comb; Breath 127's noise {got:+.1f} dB against the "
-                   f"voice; Breath 64's {half:+.1f} dB against 127's")
-        at600, at2950 = (db(band(noise["oo"], f, 8) / band(noise["ee"], f, 8)) for f in (600, 2950))
-        hiss = db(band(noise["ah"], 4950) / band(noise["ah"], 6500))
-        report("Breath follows the vowel", at600 > 6 and at2950 < -6 and hiss > 3,
-               f"at 600 Hz oo's noise is {at600:+.1f} dB against ee's, at 2950 Hz {at2950:+.1f} dB; at ah, 4950 Hz is "
-               f"{hiss:+.1f} dB against 6500 Hz")
+        case("Breath 0", breath=0)
+        case("Breath 127", breath=127)
         # a Constant of 64 is 64/128 of a quarter; the input counts four times, by Vowel CV's 127/128
         case("Vowel 0, Vowel CV 127, a Constant of 64 at the input", vowel=0, cv=127, patch=with_constant(shipped, 64),
              sung=64 / 128 * 127 / 128)
