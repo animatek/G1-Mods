@@ -64,7 +64,12 @@ def build(b, new_type):
     """Cartesian: Clk X, Clk Y and Rst in; Out, Gate, X and Y out; sixteen values, sixteen switches, Mode, Path
     and Range; sixteen step LEDs (the cell). A switch's routine works out all sixteen windows on the 68k
     (cartesian_access.s), from every switch's value in the module's record."""
-    access = b.put(open(ACCESS, "rb").read())
+    # The routine calls the OS's X writer by its rack-ROM address ($10D142); m68k() moves a jsr's operand to where
+    # the target's OS has it ($10D162 in the 3.03b, which a real G1 runs: there $10D142 is inside another routine,
+    # and the switches' first call wrote to $000004). The bytes are words of code only, so every 4eb9 is a jsr.
+    code = open(ACCESS, "rb").read()
+    assert code.hex().count("4eb9") == 1 and "4eb90010d142" in code.hex(), "cartesian_access.m68k: one jsr, to $10D142"
+    access = b.put(m68k(code.hex()))
     table = b.put_once(bytes(c for _, cells in PATHS for c in cells))
     at = {n: i for i, n in enumerate(NAMES)}
 

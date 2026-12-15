@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **Fix: the switches' 68k routine calls the OS's X writer at the target's
+  address** (3.03b: $10D162), through `m68k()` as every hand-written routine, not the rack ROM's $10D142. In the
+  3.03b image (R7, never flashed) the first switch value at patch load hung the 68k (`write16 000004 pc 10c29e`:
+  $10D142 is inside another routine there, which writes through a null pointer). The module's own check runs on
+  the rack 3.03 ROM, where the old address is right, so only the image gate saw it.
 - [cartesian] zombieFredrik, Claude: **Cartesian, a new module (frame40's variant 4; 3 is retired), a Cartesian
   sequencer**: a grid of four by four values, each with a switch that skips its cell. Cartesian mode: Clk X
   along the row, Clk Y down the column, each wrapping; Snake mode: Clk X along one of sixteen paths (rows, rows
