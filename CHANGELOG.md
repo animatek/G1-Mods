@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **One control, Path, instead of Mode and Path** (Fredrik in the emulator: two
+  choices confused). Mode is gone; Path is 0 to 16: 0 is XY (Clk X along the row, Clk Y down the column), 1 to 16
+  the sixteen paths in their order, walked by Clk X. Clk Y goes round the sixteen paths (after Rnd B, Rows) and
+  never to XY; Rst comes back to Path's own path. Path writes two X words (the path and whether it is one) from a
+  table, so the DSP code is the same: 175 cycles the dearest tick, as before. Parameters now 0-15 values, 16-31
+  switches, 32 Path, 33 Range (Cartesian never shipped). The panel's Path selector starts with XY; the Mode
+  buttons are gone. check_cartesian.py 48/48 (new: from Path 16 Clk Y goes round to Path 1, as the model).
 - [cartesian] zombieFredrik, Claude: **One LED by each cell, and the modes named XY and Path** (Fredrik in the
   emulator: the row of sixteen LEDs under the grid did not say which cell; "Snake" was both a mode and a path).
   The panel has sixteen one-LED led-arrays, each showing its own step through NME's new `first` attribute

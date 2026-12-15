@@ -9,13 +9,14 @@ Every cell has a value of its own (8 c + 4 for cell c), so Out says which cell t
 clocks are a ClkGen (Clk X), LFOs and ClkDivs; the four channels of a 4Output carry what each case reads.
 A model of the module (model(), below: the paths, the switches, the arming, one event a tick, Rst then Y
 then X) gives the cell after every edge, which is compared with Out a little after it.
-- Cartesian, Clk X alone: along row 0, round and round; Clk Y alone: down column 0; both, unrelated: the
+- XY (Path 0), Clk X alone: along row 0, round and round; Clk Y alone: down column 0; both, unrelated: the
   model, cell by cell; X and Y the cell's column and row, 32 units each.
 - Switches: a cell that is off is skipped along the row and down the column; a row all off holds X (no gate).
-- Snake: each of the sixteen paths visits its cells in its order (four Cartesians a run, Out on each
+- Path 1-16: each of the sixteen paths visits its cells in its order (four Cartesians a run, Out on each
   channel); with cells off, the path without them.
-- Snake, Clk Y: the next path at every Y edge, the same step on it (the model).
-- Rst: the first cell that is on, at once; the next clock plays it; in Snake, Path's own path again.
+- A path and Clk Y: the next path at every Y edge, the same step on it (the model); from Path 16 round to
+  Path 1, never to XY.
+- Rst: the first cell that is on, at once; the next clock plays it; on a path, Path's own path again.
 - Two clocks on one edge (the ClkGen into both): Y first, then X, a tick apart (X first does not fit).
 - Gate: high from a move that found a cell, while that clock is high; low on a hold.
 - Range: Out scales with it; Out is the value as a unipolar Constant has it (value / 128 of 0.25).
@@ -48,8 +49,9 @@ CART = 3                   # the Cartesian's module (the first of them)
 OUT4 = 2                   # the 4Output
 
 
-def params(on=(1,) * 16, values=VALUES, mode=0, path=0, rng=127):
-    return list(values) + list(on) + [mode, path, rng] + [0] * 5
+def params(on=(1,) * 16, values=VALUES, path=0, rng=127):
+    """A Cartesian's 40 parameters: path is the knob, 0 XY, 1-16 the paths."""
+    return list(values) + list(on) + [path, rng] + [0] * 6
 
 
 def patch(carts, others=(), cables=(), outs=(), name="Cartesian"):
@@ -144,7 +146,7 @@ class Model:
         return None
 
     def first(self):
-        """Rst's search: the first step on the path (Snake), the first cell in rows (Cartesian)."""
+        """Rst's search: the first step on the path (a path), the first cell in rows (XY)."""
         p = (self.path + self.yoff) % 16 if self.mode else 0
         t = self.find(PATHS[p][1], 15)
         if t is not None:
@@ -236,10 +238,11 @@ def main():
                 seconds=2, fits=True, rng=127, wires=()):
             """One Cartesian, Clk X from the ClkGen (48 Hz), Clk Y and Rst from what is given ((module, output)).
             Out on channel 1, what rec names on the others (gate, X, Y, R, xo, yo, or a (module, output)).
-            The model is fitted to the cells read after the events of the inputs recorded."""
+            The model is fitted to the cells read after the events of the inputs recorded. mode and path are the
+            model's: mode 0 is XY (the knob at 0), else path 0-15 is the knob at path + 1."""
             cables = [(CART, 0, 1, 0)] + ([(CART, 1, *y)] if y else []) + ([(CART, 2, *rst)] if rst else []) + list(wires)
             src = {"X": (1, 0), "Y": y, "R": rst, "gate": (CART, 1), "xo": (CART, 2), "yo": (CART, 3)}
-            out, *chans = play([params(on=on, mode=mode, path=path, rng=rng)], others, cables,
+            out, *chans = play([params(on=on, path=path + 1 if mode else 0, rng=rng)], others, cables,
                                [(CART, 0)] + [src[r] if isinstance(r, str) else r for r in rec], seconds=seconds)
             ch = dict(zip([r if isinstance(r, str) else "other" for r in rec], chans))
             res = dict(out=out, pc=record.pc, **ch)
@@ -279,8 +282,8 @@ def main():
                 report(f"{what}: Gate", bad == 0 and n > 100, f"{n} readings, {bad} not as the model's gate")
             return res
 
-        # Cartesian
-        res = run("Cartesian, Clk X and an LFO in Clk Y", y=(10, 0), others=[lfo(10, 100)])
+        # XY
+        res = run("XY, Clk X and an LFO in Clk Y", y=(10, 0), others=[lfo(10, 100)])
         meters, at = set(), 0
         while (at := res["pc"].find(bytes.fromhex("f033500601" "3a"), at)) >= 0:
             if at + 7 < len(res["pc"]):
@@ -293,13 +296,13 @@ def main():
         report("X and Y outputs", len(good) > 1000 and all(good) and len({c for c, *_ in pts}) > 8,
                f"{sum(good)} of {len(good)} readings the cell's column and row, a quarter of a logic high each")
         off = [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0]
-        r = run("Cartesian with cells off", on=off, y=(10, 0), others=[lfo(10, 100)])
+        r = run("XY with cells off", on=off, y=(10, 0), others=[lfo(10, 100)])
         seen = set(r["cells"]) - {None}
-        report("Cartesian: off cells skipped", not any(off[c] == 0 for c in seen) and len(seen) >= 8,
+        report("XY: off cells skipped", not any(off[c] == 0 for c in seen) and len(seen) >= 8,
                f"cells seen {sorted(seen)}")
-        # Snake: every path in its order, four Cartesians a run, each its Out on a channel
+        # Path 1-16: every path in its order, four Cartesians a run, each its Out on a channel
         def paths(cases, what):
-            outs = play([params(on=on, mode=1, path=p) for p, on in cases], (),
+            outs = play([params(on=on, path=p + 1) for p, on in cases], (),
                         [(CART + k, 0, 1, 0) for k in range(len(cases))], [(CART + k, 0) for k in range(len(cases))])
             for (p, on), out in zip(cases, outs):
                 seq = [cell_of(out[i]) for i in range(SETTLE, len(out)) if out[i] != out[i - 1]]
@@ -307,17 +310,20 @@ def main():
                 n = len(want)
                 at = want.index(seq[0]) if seq and seq[0] in want else None
                 good = at is not None and len(seq) > 3 * n and all(c == want[(at + k) % n] for k, c in enumerate(seq))
-                report(f"{what} {p} {PATHS[p][0]}", good, f"{len(seq)} steps, {seq[:n + 2]}...")
+                report(f"{what} {p + 1} {PATHS[p][0]}", good, f"{len(seq)} steps, {seq[:n + 2]}...")
 
         all_on = (1,) * 16
         for k in range(0, 16, 4):
-            paths([(p, all_on) for p in range(k, k + 4)], "Snake: path")
+            paths([(p, all_on) for p in range(k, k + 4)], "Path")
         holes = [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1]
-        paths([(4, holes), (7, holes), (14, holes), (12, [1, 0] * 8)], "Snake with cells off: path")
-        r = run("Snake, Path 5, Clk Y the next path", mode=1, path=5, y=(10, 0), others=[lfo(10, 100)])
-        r = run("Snake, cells off, Path 14, Clk Y", on=holes, mode=1, path=14, y=(10, 0), others=[lfo(10, 100)])
-        # switches and a value turned while it runs (the switches' routine on the 68k): Snake, Rows, 48 Hz
-        out = play([params(mode=1)], (), [(CART, 0, 1, 0)], [(CART, 0)], seconds=2.4,
+        paths([(4, holes), (7, holes), (14, holes), (12, [1, 0] * 8)], "Cells off, Path")
+        r = run("Path 6 (SpirOut), Clk Y the next path", mode=1, path=5, y=(10, 0), others=[lfo(10, 100)])
+        r = run("Path 15 (Rnd A), cells off, Clk Y", on=holes, mode=1, path=14, y=(10, 0), others=[lfo(10, 100)])
+        # from Path 16 Clk Y goes round to Path 1 (Rows), never to XY: the model's paths go round the sixteen, and
+        # the cells after every edge are the model's
+        r = run("Path 16 (Rnd B), Clk Y round to Path 1, not XY", mode=1, path=15, y=(10, 0), others=[lfo(10, 100)])
+        # switches and a value turned while it runs (the switches' routine on the 68k): Path 1 (Rows), 48 Hz
+        out = play([params(path=1)], (), [(CART, 0, 1, 0)], [(CART, 0)], seconds=2.4,
                    extra=["--param-at", f"0.8:1:{CART}:17:0", "--param-at", f"0.8:1:{CART}:22:0",
                           "--param-at", f"1.4:1:{CART}:17:1", "--param-at", f"1.9:1:{CART}:3:127"])[0]
         seg = lambda a, b: [cell_of(out[i]) for i in range(int(a * FS), int(b * FS)) if out[i] != out[i - 1]]
@@ -329,7 +335,7 @@ def main():
                f"Val 4 at 127: Out {max(late) if late else None}")
         # Rst
         late = [0] * 5 + [1] * 11
-        r = run("Cartesian, Rst (an LFO)", on=late, rst=(11, 0), others=[lfo(11, 80)], rec=("gate", "X", "R"),
+        r = run("XY, Rst (an LFO)", on=late, rst=(11, 0), others=[lfo(11, 80)], rec=("gate", "X", "R"),
                 seconds=3)
         rs = [k for k, (i, e) in enumerate(r["evs"]) if e == "R"]
         first = [r["cells"][k] for k in rs]
@@ -338,13 +344,13 @@ def main():
         report("Rst: the first cell that is on, at once, and the next clock plays it",
                len(rs) >= 3 and set(first) == {5} and set(armed) == {5} and all(q is not None and q <= 16 for q in quick),
                f"{len(rs)} Rst: the cell after each {first}, after the next Clk X {armed}, Out there {quick} samples after the edge")
-        r = run("Snake, Path 9, Clk Y and Rst", mode=1, path=9, y=(10, 0), rst=(11, 0),
+        r = run("Path 10 (SpirCCW), Clk Y and Rst", mode=1, path=9, y=(10, 0), rst=(11, 0),
                 others=[lfo(10, 100), lfo(11, 80)], rec=("X", "Y", "R"), seconds=3)
         rs = [r["cells"][k] for k, (i, e) in enumerate(r["evs"]) if e == "R"]
-        report("Snake: Rst back to Path's own path's first step", len(rs) >= 3 and set(rs) == {PATHS[9][1][0]},
+        report("Path mode: Rst back to Path's own path's first step", len(rs) >= 3 and set(rs) == {PATHS[9][1][0]},
                f"the cell after each Rst {rs}")
         # two clocks on one edge: the ClkGen into Clk X and Clk Y
-        r = run("Cartesian, one clock into Clk X and Clk Y", on=off, y=(1, 0), rec=("gate", "X", "Y"))
+        r = run("XY, one clock into Clk X and Clk Y", on=off, y=(1, 0), rec=("gate", "X", "Y"))
         ties = sum(1 for a, b in zip(r["evs"], r["evs"][1:]) if a[0] == b[0] and (a[1], b[1]) == ("Y", "X"))
         evs = events("RXY", X=r["X"], Y=r["Y"])
         other = fit(evs, [None if v is None else cell_of(v) for v in after(evs, len(r["out"]), r["out"])], off, 0, 0)

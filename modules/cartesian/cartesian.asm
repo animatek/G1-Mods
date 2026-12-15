@@ -1,20 +1,20 @@
-; Cartesian (G1-Mods, frame40's variant 4): a 4 x 4 Cartesian sequencer with snake paths.
+; Cartesian (G1-Mods, frame40's variant 4): a 4 x 4 Cartesian sequencer with sixteen paths.
 ;   inputs 0 Clk X, 1 Clk Y, 2 Rst        outputs 0 Out, 1 Gate, 2 X, 3 Y
-;   parameters 0-15 the cells' values, 16-31 their switches, 32 Mode (Cartesian, Snake), 33 Path (0-15),
-;   34 Range
+;   parameters 0-15 the cells' values, 16-31 their switches, 32 Path (0 XY, 1-16 a path: its routine writes
+;   PATHK, the path 0-15, and MODE, 0 for XY), 33 Range
 ; Control rate. A cell is 4 * row + column (0-15). Every move is a search along a path for the next step
 ; whose cell is on: path p's window (an X word the switches' routine writes, cartesian_access.s) has bit
 ; 15 - t set when the cell of its step t is on. From step q the window is turned left by q + 1 inside its
 ; sixteen bits (a copy of it sixteen bits under it, shifted with it), so that its top bit is step q + 1,
 ; and its leading zeros (clb) are the steps that are off before the next one that is on: n, and the step
 ; is q + 1 + n. A window with no bit set holds: nothing moves.
-; - Cartesian: Clk X goes along the cell's row, as a search on the path Rows (0) with the window cut to the
+; - XY (Path 0): Clk X goes along the cell's row, as a search on the path Rows (0) with the window cut to the
 ;   row's four bits, from the cell; Clk Y down its column, on the path Cols (2) cut to the column's, from the
 ;   cell's place in that path (its transpose). Both wrap.
-; - Snake: Clk X takes the path's next step (the path is Path plus what Clk Y has added); Clk Y takes the
-;   next path, and the cell of the same step on it (or of the next step on after it).
-; - Rst: back to the first cell that is on (the path's first step in Snake, Path's own path again; the
-;   first in rows in Cartesian), and arms: the next clock, either, plays the first cell instead of moving.
+; - A path (Path 1-16): Clk X takes the path's next step (the path is Path's plus what Clk Y has added, round
+;   the sixteen); Clk Y takes the next path, and the cell of the same step on it (or of the next step on after it).
+; - Rst: back to the first cell that is on (a path's first step, Path's own path again; in XY the first
+;   in rows), and arms: the next clock, either, plays the first cell instead of moving.
 ; One event a tick: the edges are noted every tick, and the first of Rst, Clk Y, Clk X that is waiting is
 ; done; the others wait for the next ticks (two clocks at once: Y, the path or the row, then X).
 ; Out is the cell's value times Range; Gate is high while the clock that moved last is high, from a move
@@ -78,10 +78,10 @@
     move x:(r3+$b),b
     tst b
     bne snakex
-    move x:(r3+$7),x1       ;       Cartesian: from the cell, on Rows (y1 = 0), in its row
+    move x:(r3+$7),x1       ;       XY: from the cell, on Rows (y1 = 0), in its row
     bra line
 snakex:
-    move x:(r3+$8),x1       ;       Snake: from the step, on the path
+    move x:(r3+$8),x1       ;       a path: from the step, on it
     bra snake
 ; Clk Y
 evy:
@@ -99,7 +99,7 @@ evy:
     move x:(r3+$b),b
     tst b
     bne snakey
-    move x:(r3+$7),a        ;       Cartesian: from the cell's place on Cols (its transpose), in its column
+    move x:(r3+$7),a        ;       XY: from the cell's place on Cols (its transpose), in its column
     tfr a,b
     lsl #$4,b
     add a,b
@@ -109,7 +109,7 @@ evy:
     move x:(r3+$11),y1      ;       p = 2
     bra line
 snakey:
-    move x:(r3+$9),a        ;       Snake: the next path
+    move x:(r3+$9),a        ;       a path: the next path
     add #<$1,a
     and #<$f,a
     move a1,x:(r3+$9)
@@ -128,7 +128,7 @@ evr:
     move a1,x:(r3+$6)       ;       armed, even if no cell is on
 start:
     move x:(r3+$10),x1      ;       from step 15: step 0 is the first one looked at
-    move #$0,y1             ;       Cartesian: on Rows
+    move #$0,y1             ;       XY: on Rows
     move x:(r3+$b),a
     tst a
     beq all

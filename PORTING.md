@@ -172,7 +172,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |
-| Cartesian | 119 (frame40) · 4 | control | 🟡 new | A 4 x 4 Cartesian sequencer: two clocks across and down, or sixteen snake paths. (`modules/cartesian/`, `check_cartesian.py`) |
+| Cartesian | 119 (frame40) · 4 | control | 🟡 new | A 4 x 4 Cartesian sequencer: two clocks across and down, or sixteen paths (one control, Path). (`modules/cartesian/`, `check_cartesian.py`) |
 | Lucy | 116 (frame16) · 3 | control | 🟡 prototype | A clocked lane, as many as you want on one clock: a rate, a shape, swing, a Euclidean pattern, dice and chaos. (`modules/lucy/`, `check_lucy.py`) |
 
 ## Modules only the G2 has

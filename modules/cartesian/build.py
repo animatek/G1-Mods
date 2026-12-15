@@ -9,7 +9,7 @@ ASM = os.path.join(HERE, "cartesian.asm")
 ACCESS = os.path.join(HERE, "cartesian_access.m68k")     # cartesian_access.s, by tools/m68kasm.sh
 
 # The sixteen paths through the grid, each the cells in the order it visits them (a cell is 4 * row + column,
-# row 0 at the top, column 0 at the left). Cartesian mode walks the first (Rows) for Clk X and the third
+# row 0 at the top, column 0 at the left). XY (Path 0) walks the first (Rows) for Clk X and the third
 # (Columns) for Clk Y, restricted to the row or column the cell is in: those two must stay where they are.
 PATHS = [
     ("Rows",    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
@@ -49,9 +49,16 @@ def window(cells, on):
     return sum(1 << (15 - t) for t, c in enumerate(cells) if on[c])
 
 
-def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, mode=0, path=0, rng=127):
+def path_words(v):
+    """Path, 0 to 16, as the two words the code reads: the path (0-15) and the mode (0 XY, 1 a path). 0 is XY;
+    1 to 16 are the sixteen paths, which Clk Y goes round without coming to XY."""
+    return (v - 1, 1) if v else (0, 0)
+
+
+def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, path=0, rng=127):
     # GA 3: armed, so that the first clock plays the first cell that is on
-    v = dict(CX=0, PX=0, CY=0, PY=0, CR=0, PR=0, GA=3, CELL=0, S=0, YOFF=0, PATHK=path, MODE=mode,
+    pathk, mode = path_words(path)
+    v = dict(CX=0, PX=0, CY=0, PY=0, CR=0, PR=0, GA=3, CELL=0, S=0, YOFF=0, PATHK=pathk, MODE=mode,
              RANGE=RANGE(rng), HIGH=0x200000, KFFFF=0xFFFF, KF000=0xF000, K15=15, K2=2, SRC=0)
     words = [v[n] for n in NAMES] + [x << 14 for x in values] + [window(c, on) for _, c in PATHS]
     for w in range(4):       # path p's steps 4w..4w+3 in word 16 w + p
@@ -61,8 +68,8 @@ def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, mode=0, path=0, rng=127):
 
 
 def build(b, new_type):
-    """Cartesian: Clk X, Clk Y and Rst in; Out, Gate, X and Y out; sixteen values, sixteen switches, Mode, Path
-    and Range; sixteen step LEDs (the cell). A switch's routine works out all sixteen windows on the 68k
+    """Cartesian: Clk X, Clk Y and Rst in; Out, Gate, X and Y out; sixteen values, sixteen switches, Path
+    (0 XY, 1-16 a path) and Range; sixteen step LEDs (the cell). A switch's routine works out all sixteen windows on the 68k
     (cartesian_access.s), from every switch's value in the module's record."""
     # The routine calls the OS's X writer by its rack-ROM address ($10D142); m68k() moves a jsr's operand to where
     # the target's OS has it ($10D162 in the 3.03b, which a real G1 runs: there $10D142 is inside another routine,
@@ -81,8 +88,8 @@ def build(b, new_type):
                  # a value v: v << 14     move.l d2,d0 / moveq #14,d1 / asl.l d1,d0
                  [Param(f"Val {k + 1}", 127, KB + k, "2002 720e e3a0") for k in range(16)]
                  + [Param(f"On {k + 1}", 1, WB, routine=switch(k)) for k in range(16)]
-                 + [Param("Mode", 1, at["MODE"]),
-                    Param("Path", 15, at["PATHK"]),
+                 # Path: 0 XY, 1-16 a path, as two words (path_words)
+                 + [Param("Path", 16, at["PATHK"], table=[path_words(v) for v in range(17)]),
                     # Range: v / 127     move.l d2,d0 / swap d0 / clr.w d0 / move.l d2,d1 / mulu.w #516,d1 / add.l d1,d0
                     Param("Range", 127, at["RANGE"], "2002 4840 4240 2202 c2fc 0204 d081")],
                  steps=(at["CELL"], 15))
