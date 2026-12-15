@@ -5,6 +5,27 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [lpg] zombieFredrik, Claude: **the LPG from 96 cycles to 83, the same words out** (NME's load 14.2 -> 12.3 % of a
+  DSP). It already ran in four turns; what was left was where its words lie. Each turn's words are in the order it
+  meets them and read through r2, most in the parallel move of an instruction that computes (Ping and CV too), a
+  word a turn reads and then writes stays under r2 meanwhile, and only a word another turn owns is read by
+  displacement (23 such moves, 2 cycles each, were 39); turn 1 works out the cutoff's factor before the gate's
+  amount, so the ping's count and Ping come last and the way without a ping skips nothing; the sample's eight words
+  are the last of the data and read through r3 itself, which so ends past the data (the `lua` to them is the one
+  that was there; the five instructions that added the data's length to r3 are gone, and its word); the turn's
+  distance goes straight to r1 (`move x:(r3),r1`); a `tst` after an `add` that left the comparison is gone. The four
+  turns are 39, 37, 39 and 38 cycles (45, 44, 43, 45), the sample's part 38 (44), the jump 6 (7). X 39 -> 38 words
+  (the LED's word is 4), code 180 -> 164. Compared with the build before on twelve patches that follow no note (a
+  ClkGen at Ping, an LFO or a Constant at CV, In a sine, a saw, a pulse or nothing; Level, VCA, Decay, Ring and Ping
+  from bottom to top), 2 s each: the same 24-bit words from the first sample in all twelve. `check_lpg.py`: every
+  figure the same (the ping's strike and decay, Ring, the Ping knob, Level's glide: the largest jump 0.000045);
+  seven of its eleven recordings are the same words, the three with a note the same words 24 samples apart (the
+  note-on reaches the synth a quarter of a millisecond apart), the one with Level turned within 0.0001 dB.
+  `check_leds.py lpg`, `check_morph.py` (`G1MODS_MORPH_ALL=1`, patch 4) and `check_live_add.py` (patch 3) on the rack
+  ROM and the 3.03b, `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch
+  `pll-cycles`). The demo with notes and all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5
+  and 0: no HANG, the same recording both ways. Not on a real G1. Left: the turns' own sums (a turn is 37-39 of
+  the 83, and each has 5 cycles of finding its words and naming the next turn).
 - [pll] zombieFredrik, Claude: **the PLL from 91 cycles to 50, the same words out** (NME's load 13.4 -> 7.4 % of a
   DSP; a sample without an edge 49 -> 32). No sum changed and nothing was spread over samples (the loop is as tight
   as it was: no lock time to trade). The filters run first and the NCO after the edge is known, so on an edge its new
