@@ -15,6 +15,9 @@ Without a note (the last half second of 1 s measured):
 With Fold 0 and a note at 0.1 s (a strike):
 - silence before it, the full level right after it, and less and less after (Decay 96);
 - Decay 70 is gone 0.2 s later, Decay 115 still rings after 0.9 s.
+Symm, an offset after the hold over a whole period of the fold: at Fold 127 Symm 64 is the wave of Symm 0
+turned over, sample for sample. Symm CV (a Constant into it, Symm amt 127): +1/32 gives Symm 16's wave and
+-1/32 Symm 112's (the values the wave takes, sorted, within 3 % of the peak); Symm amt 0 lets none through.
 The glide: with a constant at In (the output at rest, the DC blocker having taken it out), Fold stepped 60
 to 80 and then Symm 30 to 50, a step every 20 ms: no sample moves more than 0.0002 from the one before
 (without the glide a Fold step jumped 0.009 at this level, a Symm step 0.0005).
@@ -101,6 +104,30 @@ def main():
         short, long = struck(70), struck(115)
         report("Decay", part(short, 0.30, 0.32) < 0.01 * LEVEL and part(long, 1.10, 1.12) > 0.45 * LEVEL,
                f"Decay 70: {part(short, 0.30, 0.32):.4f} after 0.2 s; Decay 115: {part(long, 1.10, 1.12):.3f} after 1 s")
+
+        # Symm, an offset after the hold, over a whole period of the fold (0 to 4): at Fold 127, past the last
+        # fold, Symm 64 is the wave of Symm 0 turned over, sample for sample
+        sym = lambda fold, symm, amt=0, patch=base: record(rom, xml, patch.replace(BASE, f"2 109 8 {fold} {symm} 0 127 96 0 {amt} 0 "),
+                                                         tmp, "--note", "-1", "--seconds", "1")[48000:]
+        ya, yh = sym(127, 0), sym(127, 64)
+        turned = max(abs(a + b) for a, b in zip(ya, yh))
+        report("Symm 64", turned < peak(ya) / 50 and at_peak(ya) > 0.2,
+               f"at Fold 127 Symm 0 and Symm 64 added: at most {turned:.5f} of a peak of {peak(ya):.4f} ({at_peak(ya):.2f} of the wave held at its peak)")
+        # Symm CV: a Constant (type 43, bipolar: 72 is +1/32, 56 -1/32) into it, Symm amt 127: Symm 16's offset up and
+        # Symm 112's down (an eighth of a period below 0 is seven eighths above it); Symm amt 0: none
+        withcv = lambda v: (base.replace("4 1 0 0 \n", "4 1 0 0 \n5 43 0 30 \n")
+                            .replace("0 3 0 0 2 0 1 \n", "0 2 3 0 5 0 1 \n0 3 0 0 2 0 1 \n")
+                            .replace("3 4 3 127 0 0 \n", f"3 4 3 127 0 0 \n5 43 2 {v} 0 \n")
+                            .replace("4 Keyboard\n", "4 Keyboard\n5 Constant\n"))
+        assert withcv(72).count("5 43") == 2, "strikefold.pch's layout changed"
+        # (a Constant more in the patch may start the sound at another phase: compared by the values a wave takes,
+        # sorted, which do not depend on where it starts)
+        same = lambda a, b: max(abs(x - y) for x, y in zip(sorted(a), sorted(b))) / peak(b)
+        up, down, none = sym(100, 0, 127, withcv(72)), sym(100, 0, 127, withcv(56)), sym(100, 0, 0, withcv(127))
+        y16, y112, y0 = sym(100, 16), sym(100, 112), sym(100, 0)
+        report("Symm CV", same(up, y16) < 0.03 and same(down, y112) < 0.03 and same(none, y0) < 0.01 < 0.1 < same(y16, y0),
+               f"at Fold 100, CV +1/32 against Symm 16: {same(up, y16):.4f} of the peak apart; CV -1/32 against Symm 112: "
+               f"{same(down, y112):.4f}; Symm amt 0 against no CV: {same(none, y0):.4f} (Symm 16 against Symm 0: {same(y16, y0):.3f})")
 
         # a Constant (type 43, at 127: about 1) in place of the OscA
         still = base.replace("1 7 0 7", "1 43 0 7").replace("1 7 10 65 64 64 64 0 0 0 0 0 0", "1 43 2 127 0")

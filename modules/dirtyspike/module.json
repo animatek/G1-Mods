@@ -21,6 +21,7 @@
   "usage": [
     "An OscA's sine into In, Shape at 64: the spike. Then into a filter, a low-pass gate or StrikeFold.",
     "An LFO or an envelope into CV with CV amt up: the sound goes from the sine through the spike and back with it.",
+    "Into StrikeFold, an LFO into its Symm CV: the spike is pushed about in the fold, from a thin pulse to a wide one and from one half of the cycle to the other.",
     "A sine through an envelope or a low-pass gate first: as it gets quieter the spike thins out faster than the sine, so the note gets duller as it dies."
   ],
   "controls": {
@@ -38,7 +39,8 @@
   "credits": "Shape's three waves come from the Make Noise DPO's Shape control (its manual: sine, spike, glitched triangle). The name is Fredrik's.",
   "notes": "New, a prototype. Audio rate, 72 cycles on every way (no branches), 72 words of code, 11 of X. The spike is the sine raised to ever higher odd powers (up to the 31st); the triangle a polynomial close to a triangle made from a sine; Shape and Level glide to a new value in about 5 ms.",
   "patch_notes": {
-    "dirtyspike.pch": "An OscA's sine through DirtySpike to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike."
+    "dirtyspike.pch": "An OscA's sine through DirtySpike to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike.",
+    "dirtyspike-strikefold.pch": "DirtySpike's spike into StrikeFold, an LFO on StrikeFold's Symm CV (Symm amt 64: a whole turn of the fold each way)."
   },
   "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
 }

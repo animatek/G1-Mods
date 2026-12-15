@@ -22,6 +22,11 @@ up ("high"), and the peak.
 - The glide: with a Constant at In, Shape stepped 0 to 64 and Level 110 to 60, a step every 20 ms: no sample
   moves more than 0.002 from the one before (without the glide a Shape step jumped 0.03 at this level).
 - The demo patch: as the LFO moves Shape, the high share goes from below 0.15 to above 0.3.
+- Into StrikeFold (dirtyspike-strikefold.pch), an LFO sweeping its Symm over two periods of the fold each way:
+  each period of the OscA, the duty (the part above the mean) goes from below 0.2 to above 0.8, and the peak
+  is found in the middle of each half of the cycle (at the spike, about 85 deg, and at the turned-over one,
+  about 265 deg), at least a fifth of the periods each: deep pulse width modulation, and the spike moved by
+  half a cycle and back, not a glide round the cycle.
 Exit code 0 when all hold.
 """
 import math
@@ -173,6 +178,35 @@ def main():
         shares = [high(harmonics(demo[i:i + win + 2], per, 0)) for i in range(0, len(demo) - win - 2, int(0.1 * FS))]
         report("The demo", min(shares) < 0.15 and max(shares) > 0.3,
                f"the high share every 0.1 s as the LFO moves Shape: {min(shares):.3f} to {max(shares):.3f}")
+
+        # Into StrikeFold, its Symm swept by an LFO (dirtyspike-strikefold.pch at Symm amt 127, so the LFO's swing
+        # is two periods of the fold each way; a 4Output takes StrikeFold, the LFO and the OscA): each period of the
+        # OscA, where in it the output peaks and how much of it lies above its mean (the duty)
+        pair = (open(os.path.join(HERE, "dirtyspike-strikefold.pch")).read()
+                .replace("5 109 8 60 0 0 110 96 0 64 0 \n", "5 109 8 60 0 0 110 96 0 127 0 \n")
+                .replace("3 4 0 25 \n", "3 3 0 25 \n").replace("3 4 3 127 0 0 \n", "3 3 4 127 127 127 127 \n")
+                .replace("0 3 1 0 5 0 1 \n", "0 3 1 0 4 1 1 \n0 3 2 0 1 0 1 \n").replace("3 2Output\n", "3 4Output\n"))
+        assert pair.count("3 3 4 127") == 1, "dirtyspike-strikefold.pch's layout changed"
+        pch, wav = (os.path.join(tmp, "p." + e) for e in ("pch", "wav"))
+        open(pch, "w").write(pair)
+        subprocess.run([BIN, rom, pch, "--wav", wav, "--note", "-1", "--seconds", "3.2"], check=True, capture_output=True,
+                       env=dict(os.environ, G1_MODULES_XML=xml, G1_BOOTMS=os.environ.get("G1_BOOTMS", "4000")))
+        w = wave.open(wav)
+        raw, ch = w.readframes(w.getnframes()), w.getnchannels()
+        a = [int.from_bytes(raw[i:i + 3], "little", signed=True) / 2 ** 23 for i in range(0, len(raw), 3)]
+        out, osc = a[0::ch], a[2::ch]
+        ups = [i for i in range(int(0.2 * FS), len(osc)) if osc[i - 1] < 0 <= osc[i]]
+        where, duty = [], []
+        for s, e in zip(ups, ups[1:]):
+            cyc = out[s:e]
+            m = sum(cyc) / len(cyc)
+            where.append(360 * max(range(len(cyc)), key=lambda i: cyc[i]) / len(cyc))
+            duty.append(sum(1 for v in cyc if v > m) / len(cyc))
+        first = sum(1 for d in where if 45 <= d < 135) / len(where)
+        second = sum(1 for d in where if 225 <= d < 315) / len(where)
+        report("Into StrikeFold, Symm swept", min(duty) < 0.2 and max(duty) > 0.8 and first > 0.2 and second > 0.2,
+               f"over {len(where)} periods: the duty from {min(duty):.2f} to {max(duty):.2f}; the peak in the first half's "
+               f"middle (45-135 deg) {first:.0%} of them, in the second's (225-315) {second:.0%}, elsewhere {1 - first - second:.0%}")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)

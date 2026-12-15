@@ -15,30 +15,34 @@
   ],
   "about": [
     "After the Fold of the Make Noise DPO: one amount runs a VCA, then a folder. The first third of Fold only raises the level, from silence; above it the wave folds, and near the top it has no folds left and flattens. Strike, a gate or a trigger, opens it all the way for a moment and lets it fall back by Decay.",
-    "Its fold is the same code as the Fold module's: both call one routine of a DSP library, which is in each DSP once and not in every instance."
+    "Its fold is the same code as the Fold module's: both call one routine of a DSP library, which is in each DSP once and not in every instance.",
+    "StrikeFold or Fold: StrikeFold is the west-coast one: about Fold moved 30 steps up its knob, with a level range under it and a Strike input, three folds and then a flattened top; pick it to play notes. Fold is the plain one, cheap and deep (five folds at 127), to colour a sound."
   ],
   "usage": [
     "Leave Fold at 0, put a sine into In and a gate into Strike: a struck note, bright at the start and darker as it dies.",
     "Raise Fold for a drone and send an envelope to CV: it swells from silence through the folds.",
-    "Decay sets how long a strike rings."
+    "Decay sets how long a strike rings.",
+    "DirtySpike's spike into In and an LFO into Symm CV with Symm amt up: the spike is pushed about in the fold, from a thin pulse to a wide one and from one half of the cycle to the other."
   ],
   "controls": {
     "fold": "One amount for level and fold. At 0 it is silent; the first third only raises the level (half at 19, full at 38); above that the wave folds more and more, and near the top it has no folds left and flattens.",
-    "symm": "An offset added to the wave before it folds, so that its upper and lower halves do not fold alike. At 0 there is none.",
+    "symm": "An offset added to the wave after the level and the drive, before it folds, so that its upper and lower halves do not fold alike. Its range is a whole turn of the fold: none at 0, the wave upside down at 64, round to where it began at 127.",
     "cv amount": "How much the CV input adds to Fold: nothing at 0, more as it is turned up.",
     "out": "How loud the Out output is: silent at 0, loudest at 127. At 110, its default, a folded wave peaks as Clavia's own oscillators do.",
     "decay": "How long a strike takes to fall back: short at low settings, long at high ones. At 70 it is gone in 0.2 seconds; at 115 it is still loud a second later.",
-    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
+    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it.",
+    "symm amount": "How much Symm CV moves Symm: nothing at 0; at 127 an LFO's full swing turns the offset twice round the fold each way."
   },
   "inputs": {
     "cv": "A control signal, added to Fold by the amount of CV amt: as it rises the sound swells from silence through the level range and into the folds. It only adds: a negative signal counts as none.",
     "in": "The audio to be folded, a sine for example.",
-    "strike": "A gate or a trigger: each rising edge opens the module all the way for a moment, and it falls back by Decay to where Fold and the CV have it, through the folds and the level range."
+    "strike": "A gate or a trigger: each rising edge opens the module all the way for a moment, and it falls back by Decay to where Fold and the CV have it, through the folds and the level range.",
+    "symm cv": "A control signal added to Symm by Symm amt, both ways: an LFO here pushes the wave through the fold, a deep pulse width modulation, and with a spike at In moves the spike from one half of the cycle to the other."
   },
   "outputs": {
     "out": "The sound after the level stage and the folder, at the Out knob's level."
   },
-  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way.",
+  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way. Symm CV (2026-12-15), the DPO's Angle as far as an offset gets it: Symm's range a whole turn of the fold and added after the top's hold; 143 cycles.",
   "patch_notes": {
     "strikefold.pch": "A Keyboard's gate into Strike, an OscA into In, Out to both outputs."
   }

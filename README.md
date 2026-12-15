@@ -55,9 +55,9 @@ connects to a 3.09.
 | 60 | Note Out | A gate and a note out of the G1's MIDI OUT, as the G2's NoteSend: Chan, Vel, Mute, Gate thru. |
 | 122 | CCOut | A control change out of the G1's MIDI OUT, as the G2's CtrlSend: Ctrl, Value, Chan, In and Send. |
 | 109 | Frame8 | An escape frame: one type number that holds many modules, chosen by a subtype (NOTES.md, "More than 128 types"). Its variants: |
-| 109 / 1 | Fold | A wavefolder, Serge-style: In, a CV for the fold, Fold, Symm, CV amt and Out. |
+| 109 / 1 | Fold | A wavefolder, Serge-style: In, a CV for the fold and one for Symm; Fold, Symm (a whole turn of the fold), CV amt, Out, Mode and Symm amt. |
 | 109 / 2 | TZFM | A through-zero FM sine, a slave oscillator: Master, FM and a CV in; Pitch, Fine, Index, CV amt, Feedback. |
-| 109 / 3 | StrikeFold | A wavefolder with a VCA below its folds, a saturating top and a Strike input, after the DPO's Fold. |
+| 109 / 3 | StrikeFold | A wavefolder with a VCA below its folds, a saturating top and a Strike input, after the DPO's Fold; a CV on Symm (a whole turn of the fold, both ways), the DPO's Angle as far as an offset gets it. |
 | 109 / 4 | LPG | A vactrol low pass gate after the Buchla 292, with a Ping input that strikes it. |
 | 109 / 16 | CSaw | A sawtooth with a notch after each wrap and an overdrive, after Braids' CSAW; a slave oscillator. |
 | 109 / 17 | Swarm | Seven detuned sawtooths, an overdrive and a highpass that follows the note, after Braids' SAW SWARM; a slave oscillator. |
