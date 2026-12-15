@@ -5,6 +5,24 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Follow] zombieFredrik, Claude: **Follow, a glide on a master line** (frame8's variant 43, audio; Fredrik: the
+  PLL captures and settles but does not glide, "den ska ju glida som den gjorde innan"). Mst and CV in, Mst out; Follow
+  (127 at once, 126 to 0 a time constant of 1 ms to 1.45 s, 12 steps an octave) and CV amt (a full CV 16 octaves of the
+  time). From TZFM's Lag of 256a7fc, a one-pole on the pitch in 48 bits, but the log is a cubic within the octave (1.1
+  cents, exact at both ends: continuous across octaves) where Lag had Mitchell's straight line, and the output is the
+  master times 2^(S - V), the way still to go (a cubic, 0.25 cent), so a held pitch is the master's whatever the log's
+  error. With Mitchell's line both ways the glide in cents is not the same up and down (worked out, not measured:
+  halfway an octave up at 0.53 tau, down at 0.88). 60 cycles, 12 X words, 58 P words; the package grows by 490
+  bytes (48,468 of 65,536 with the R images' options). Checked in G1-Emu: `check_follow.py` (a MasterOsc stepped an octave by an LFO's square, a
+  slave on it and one behind Follow): Follow 127 within 0.04 cent of the master through the steps; t50/t90 up and
+  down at Follow 96 (4.0/12.9 and 3.8/12.8 ms), 80 (9.5/31.1, 9.3/31.0), 64 (23.8/78.7, 23.6/78.6), 48 (61.9/205.2,
+  61.8/205.3), 32 (150/497, 150/498), 16 (380/1258, 378/1258), 0 (995/3298, 993/3302), each within 1 % of the
+  one-pole's, t90 - t50 up/down 0.997-0.998; no stall (Follow 48 ends 0.003 and 0.006 cent off, Follow 0 3.4 cents 8.5 s
+  after the step up, a one-pole's 3.4); CV +-8 as Follow 72 and 24 (22.4 against 22.3 ms, 354 against 357);
+  nothing in Mst E4 (-0.05 cent); Follow moved while it glides, no HANG. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  its patch 16, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`,
+  `check_nme_data.py` against NME's layer (branch `follow`). A lab image F (3.03b, all+panel, through the Key's boot
+  ROM onto R8's flash) plays `follow.pch` with Follow, CV amt and Knob 1 moved: no HANG. Not on a real G1.
 - [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
   sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
   missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.
