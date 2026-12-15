@@ -25,9 +25,18 @@ import sys
 _ids = {}
 
 
+_what = {}
+
+
 def E(*t):
-    """An expression's number: the same tuple, the same number."""
-    return _ids.setdefault(t, len(_ids))
+    """An expression's number: the same tuple, the same number. One sum it knows: the middle word of an
+    accumulator a move has just loaded is the word that was loaded (`move x:(r3),a` / `move a1,r1` leaves in
+    r1 what `move x:(r3),r1` does)."""
+    if t[0] == "part" and t[1] == "1" and _what.get(t[2], ("",))[0] == "ext":
+        return _what[t[2]][1]
+    n = _ids.setdefault(t, len(_ids))
+    _what.setdefault(n, t)
+    return n
 
 
 COND = r"(cc|cs|ec|eq|es|ge|gt|lc|le|ls|lt|mi|ne|nn|nr|pl|hs|lo)"

@@ -3,6 +3,21 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-16
+
+- [tools] zombieFredrik, Claude: **a distance between two labels as an immediate, `#(there-here)`** (and
+  `#(there-here)/2`), in `tools/dspasm.py`: the one thing the assembler writes itself. Organ, OP4, Monk, the Reverb
+  (and the Rotary) keep "the next turn's code is n words past the jump" as numbers typed in their sources, and a
+  first run of `dspspace.py` over them took lines out between a jump and its labels: every such number was wrong,
+  the proof (`dspsame.py` follows `bra r1` to its labels by name) saw nothing, and G1-Emu played silence (OP4) or
+  another sound (Organ -12.8 dB with a third output, Monk -7.7 dB, the Reverb +23 dB): `tests/same_words.py`
+  caught all four. `dspspace.py` now stops at a source that jumps by a register and has no such immediate, until
+  it is told the module's build.py works the distances out (`--distances-elsewhere`), keeps a halved distance
+  even, lets instructions pass a comment line of its own (a label or a branch still ends a stretch), tries two or
+  three lines together, and leaves an input's or an output's word its move alone (the OS rewrites that word).
+  `dspsame.py` knows one sum: the middle word of an accumulator a move has just loaded is the word loaded
+  (`move x:(r3),a` / `move a1,r1` against `move x:(r3),r1`).
+
 ## 2026-12-15
 
 - [tools] zombieFredrik, Claude: **two tools for winning the stalls back without changing a word**.
