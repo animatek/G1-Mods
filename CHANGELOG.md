@@ -99,6 +99,58 @@ line here, in the same commit (see `CLAUDE.md`).
   cases: times at 0, 64, 127, shapes, Once, Hold, Cycle, EOR/EOC tick by tick, slew, Both, Level), by
   `jitdiff` on its words (blocks of 1 to 32), and by `check_leds.py`, `check_nme_data.py`,
   `check_web_bundle.py`, `check_panel_frames.py`. The package grows by 1,010 bytes. Not played on a real G1.
+- [cartesian] zombieFredrik, Claude: **the switches' routine reads the values in use** (the record's +3, not the knob's
+  +5), as Lucy's does since 831d58e: a morph writes +3 only, so morphed switches or Off were not seen. check_cartesian OK.
+- [cartesian] zombieFredrik, Claude: the panel's "Off" label is gone (Fredrik): Skip / Wait say it themselves.
+- [cartesian] zombieFredrik, Claude: **Off: Skip or Wait, what a cell switched off does** (Fredrik). Skip (0, the
+  default) is as before: a clock goes past an off cell. Wait (1): a clock lands on every cell in order, on or off;
+  on an off cell Gate stays low (a rest) and Out holds the last cell that was on, while the cell (X, Y, the step
+  LED) moves onto it; with every cell off it still walks, silent; Rst goes to the first cell, on or off, and the
+  next clock plays it (a rest if off). The switches' 68k routine (now also Off's) writes every window whole in
+  Wait and a new X word ON (bit c: cell c on); the DSP gives an off cell no gate and keeps VCELL, the cell Out
+  plays. Dearest tick 175 -> 189 cycles, 186 words of code, X 116. Parameter 34 Off; the panel's Skip/Wait
+  buttons with a label Off at the top. check_cartesian.py 75/75 (Wait: a path with cells off, XY and a path with
+  Clk Y, X and Y against the model, the gate and Out against it, Rst onto an off first cell, every cell off, Off
+  and On turned while it plays).
+- [cartesian] zombieFredrik, Claude: **the cell switches are the step LEDs** (Fredrik: one control, not a switch and
+  an LED): each On button lights red while its cell plays (NME's new `led-step` on a button, NME branch buttonled);
+  the sixteen separate LEDs are gone.
+- [cartesian] zombieFredrik, Claude: **One control, Path, instead of Mode and Path** (Fredrik in the emulator: two
+  choices confused). Mode is gone; Path is 0 to 16: 0 is XY (Clk X along the row, Clk Y down the column), 1 to 16
+  the sixteen paths in their order, walked by Clk X. Clk Y goes round the sixteen paths (after Rnd B, Rows) and
+  never to XY; Rst comes back to Path's own path. Path writes two X words (the path and whether it is one) from a
+  table, so the DSP code is the same: 175 cycles the dearest tick, as before. Parameters now 0-15 values, 16-31
+  switches, 32 Path, 33 Range (Cartesian never shipped). The panel's Path selector starts with XY; the Mode
+  buttons are gone. check_cartesian.py 48/48 (new: from Path 16 Clk Y goes round to Path 1, as the model).
+- [cartesian] zombieFredrik, Claude: **One LED by each cell, and the modes named XY and Path** (Fredrik in the
+  emulator: the row of sixteen LEDs under the grid did not say which cell; "Snake" was both a mode and a path).
+  The panel has sixteen one-LED led-arrays, each showing its own step through NME's new `first` attribute
+  (NME branch cartesian); the texts say XY mode and Path mode. Seen in the web designer.
+- [cartesian] zombieFredrik, Claude: **Fix: the switches' 68k routine calls the OS's X writer at the target's
+  address** (3.03b: $10D162), through `m68k()` as every hand-written routine, not the rack ROM's $10D142. In the
+  3.03b image (R7, never flashed) the first switch value at patch load hung the 68k (`write16 000004 pc 10c29e`:
+  $10D142 is inside another routine there, which writes through a null pointer). The module's own check runs on
+  the rack 3.03 ROM, where the old address is right, so only the image gate saw it.
+- [cartesian] zombieFredrik, Claude: **Cartesian, a new module (frame40's variant 4; 3 is retired), a Cartesian
+  sequencer**: a grid of four by four values, each with a switch that skips its cell. Cartesian mode: Clk X
+  along the row, Clk Y down the column, each wrapping; Snake mode: Clk X along one of sixteen paths (rows, rows
+  back and forth, columns, spirals in, out and the other way, diagonals, zigzag, pairs, corners, a torus
+  diagonal, every third, two scrambles; Path), Clk Y the next path from the same step (as the René's Snake has
+  Y-CLK choose the coordinate set). Rst: the first cell that is on, at once, and the next clock plays it
+  (Snake: Path's own path again). Out (the value times Range, as a unipolar knob's: not quantized), Gate (high
+  while the clock that moved is high, from a move that found a cell), X and Y (column and row, a quarter of a
+  logic high each); step LEDs carry the cell. Every move is one search: the switches' routine works out on the
+  68k (`cartesian_access.s`, 108 bytes, assembled with m68k-elf-as) which steps of each path are on, a word a
+  path, and the DSP turns that word to the step it is on and counts its leading zeros (`clb`); Cartesian mode
+  searches Rows and Cols cut to the row or column. One event a tick (Rst, Clk Y, Clk X). 175 words, 115 of X,
+  175 cycles on the dearest tick (215 in the first version; the edges walked with r2, the window turned as a
+  doubled word). The package grows by 1,718 bytes (44,660). `check_cartesian.py` in G1-Emu (poisoned
+  registers): a model of the module fitted to the cell after every edge in both modes, with switches off,
+  Clk Y, Rst and both clocks on one edge (Y first; X first does not fit), the Gate against the model's at
+  3,600 readings a run, each path's order with all cells on and with cells off, switches and a value turned
+  while it plays, X and Y, Range, Out against a unipolar Constant, every cell off holding, the step LEDs, and
+  the demo `cartesian.pch` (ClkGen, ClkDiv /5, Scale Quantizer, OscA, AD-Env): 46 of 46. Also `check_nme_data` (on
+  the NME branch `cartesian`'s layer), `check_panel_frames` and `check_web_bundle` pass. Not played on a real G1.
 
 ## 2026-12-14
 
