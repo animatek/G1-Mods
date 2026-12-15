@@ -17,7 +17,7 @@
   "about": [
     "A master that listens. Whatever comes into In (another oscillator, a G1-Mods voice, anything with a pitch), the PLL finds its pitch and sends it out of Mst as a MasterOsc sends its own: every slave oscillator on it, Clavia's or ours, plays at that pitch, or at its own ratio to it.",
     "Rate says how fast it follows. High, it locks within a few cycles and holds on tight; low, it drifts toward a new pitch over seconds and lags behind fast changes, a loose, rubbery lock; at 0 it holds the pitch it has. The CV adds to Rate. This is soft sync done as a block: slaves locked to another sound, not hard-reset by it.",
-    "It locks to a sound's rising zero crossings, heard through two low-passes that follow its own pitch, so a bright wave or an FM spectrum gives it the fundamental. A sound whose partials are not harmonic (FM at an odd ratio, a detuned swarm) has no single pitch, and it settles on one of its own or wanders. The LED is lit while it is locked and flickers when it slips. With nothing in In it stays at E4, 329.6 Hz, where a slave with nothing in its master input plays."
+    "It locks to the rising zero crossings of a band around its own pitch, which follows it, so a bright wave, an FM spectrum or a synced wave gives it the fundamental and a DC offset does not stop it. A sound whose partials are not harmonic (FM at an odd ratio, a detuned Swarm) has no single pitch: it settles on one of its own or wanders around it. The LED is lit while it is locked and flickers when it slips. With nothing in In it stays at E4, 329.6 Hz, where a slave with nothing in its master input plays."
   ],
   "usage": [
     "Plug an OscA into In and an OscSlvE into Mst: the slave plays the OscA's pitch. Detune the slave or set it a fifth up: it stays tied to the OscA.",
@@ -35,7 +35,7 @@
   "outputs": {
     "mst": "A master, as a MasterOsc's Slv output: plug slave oscillators into it, Clavia's or ours (TZFM's Master)."
   },
-  "notes": "An inner oscillator compared with In at each of In's rising edges (In low-passed twice at a third of the inner oscillator's pitch): its phase is the error once it is near (it wrapped once between edges), and below or above the input (no wrap, or two) it is pushed at full error, which finds the pitch from anywhere. The phase is pulled by g, the frequency by g^2/4 of itself (damped about 0.7 at every Rate, the same speed in the pitch at any pitch). 84 cycles on an edge's sample, 11 X words, 68 words of code.",
+  "notes": "An inner oscillator compared with In at each of In's rising edges (In through three one-poles at a third of the inner oscillator's pitch, the edges on the second's less the third's: a band with no DC that falls 12 dB an octave above): its phase is the error once it is near (it wrapped once between edges), and below or above the input (no wrap, or two) it is pushed at full error, which finds the pitch from anywhere. The phase is pulled by g, the frequency by g^2/4 of itself (damped about 0.7 at every Rate, the same speed in the pitch at any pitch). 91 cycles on an edge's sample, 12 X words, 74 words of code.",
   "patch_notes": {
     "pll.pch": "An OscA (a saw at the note) into In, the PLL's Mst into an OscSlvE: the slave on output 1, the OscA on output 2. Knob 1 is Rate, Knob 2 the OscA's pitch: turn it and hear the slave follow."
   }

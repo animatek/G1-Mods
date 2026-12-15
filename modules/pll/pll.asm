@@ -14,13 +14,15 @@
 ; for one and g^2 / 4 for the other the loop is damped (about 0.7) at every Rate. At 0 it holds
 ; its pitch. H is held between 10 Hz and 8 kHz. The LED is lit when the last edge came after
 ; one wrap: locked, or nearly (it flickers while the loop slips).
-; In is low-passed twice before its edges are looked for, at a third of the NCO's pitch (each
-; pole's c is H), so that a bright wave or an FM spectrum, which cross zero many times a cycle,
-; give the fundamental's edges; the filters follow the NCO as it moves.
-; X data (11 words): [0] P, [1] H, [2] one wrap (1/8), [3] the wraps since the last edge (kept,
-; in eighths, saturating), [4] [5] the low-passes, [6] In's last value (low-passed), [7] Rate,
-; [8] the LED, [9] H's least, [10] its most. The common way reads [0]-[7] in order through
-; (r3)+; an edge's way the rest by displacement, so both reach the lua at r3 + 8.
+; In goes through three one-pole low-passes at a third of the NCO's pitch (each pole's c is H)
+; before its edges are looked for, and the edges are the second's less the third's: two poles
+; down and one up, a band that has no DC and falls 12 dB an octave above, so that a bright wave,
+; an FM spectrum or a synced wave, which cross zero many times a cycle or not at all, give the
+; fundamental's edges; the filters follow the NCO as it moves.
+; X data (12 words): [0] P, [1] H, [2] one wrap (1/8), [3] the wraps since the last edge (kept,
+; in eighths, saturating), [4] [5] [6] the low-passes, [7] the band's last value, [8] Rate,
+; [9] the LED, [10] H's least, [11] its most. The common way reads [0]-[8] in order through
+; (r3)+; an edge's way the rest by displacement, so both reach the lua at r3 + 9.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
@@ -35,8 +37,8 @@
     add y0,b ifgt           ;       the wraps, counted
     move x1,x:(r3-$4)
     move b,x:(r3-$1)        ;       (limited: it stops at the most)
-; --- In through two one-pole low-passes at a third of the NCO's pitch (c = H): the edges are the
-;     fundamental's, not a bright wave's or an FM spectrum's
+; --- In through three one-pole low-passes at a third of the NCO's pitch (c = H); the edges are the
+;     second's less the third's, the fundamental's, not a bright wave's or an FM spectrum's
     move x:(r3)+,a          ;       the first
     tfr x0,b
     sub a,b
@@ -46,15 +48,21 @@
     move x:(r3)+,b          ;       the second
     sub b,a
     move a,x0
-    mac x0,y1,b             ;       b = In, low-passed
+    mac x0,y1,b
     move b,x:(r3-$1)
-    move x:(r3)+,x0         ;       In's last value
-    move b1,x:(r3-$1)
-    not b
-    and x0,b  x:(r3)+,x0    ;       negative: an edge; x0 = Rate
+    move x:(r3)+,a          ;       the third
+    sub a,b                 ;       b = the second less the third: band-passed, no DC
+    move b,x0
+    mac x0,y1,a
+    move a,x:(r3-$1)
+    tfr b,a
+    move x:(r3)+,x0         ;       its last value
+    move a1,x:(r3-$1)
+    not a
+    and x0,a  x:(r3)+,x0    ;       negative: an edge; x0 = Rate
     bpl done
 ; --- an edge: e from the wraps
-    move x:(r3-$5),b        ;       the wraps
+    move x:(r3-$6),b        ;       the wraps
     cmp y0,b
     move x1,a               ;       one: e = P
     move #$80,y0
@@ -74,7 +82,7 @@
 ; --- the phase pulled: P -= g e
     move x1,a
     mac -y0,x0,a
-    move a1,x:(r3-$8)
+    move a1,x:(r3-$9)
 ; --- the frequency: H -= (g^2 / 4) e H, held between its least and its most
     mpy x0,x0,a
     asr #$2,a,a
@@ -90,9 +98,9 @@
     cmp y0,a
     tgt y0,a
     move a,y1
-    move a1,x:(r3-$7)       ;       H
+    move a1,x:(r3-$8)       ;       H
     clr b
-    move b1,x:(r3-$5)       ;       no wraps since this edge
+    move b1,x:(r3-$6)       ;       no wraps since this edge
 done:
     lua (r3+$3),r3          ;       r3 -> past the data
     move y1,b

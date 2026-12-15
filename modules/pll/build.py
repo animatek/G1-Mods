@@ -16,5 +16,5 @@ def build(b, new_type):
     such a master; the LED says it is locked."""
     frac = "2002 7210 e3a0"                   # move.l d2,d0 / moveq #16,d1 / asl.l d1,d0: value << 16
     audio_type(b, new_type, ASM,
-               (0, H(329.63), W(1 / 8), 0, 0, 0, 0, RATE << 16, 0, H(10), H(8000)),
-               [Param("Rate", 127, 7, frac)], led=8)
+               (0, H(329.63), W(1 / 8), 0, 0, 0, 0, 0, RATE << 16, 0, H(10), H(8000)),
+               [Param("Rate", 127, 8, frac)], led=9)

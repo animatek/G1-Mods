@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [PLL] zombieFredrik, Claude: **the PLL hears a band, not a low-pass.** On the lab image a TZFM hard-synced to an
+  OscA (a wave above zero most of the cycle) left it with no edges at all: two low-passes kept the DC and lost the
+  crossings. A third one-pole, and the edges on the second's less the third's: no DC, 12 dB an octave above. In
+  the bench (an OscSlvE on its Mst, the note C4): a saw C4 locked in 34 ms; a TZFM with FM at 2:1 in 32 ms (178 ms
+  at Rate 24); the synced TZFM at its sync's C#3 to 0.2 cent (it locked on the 4th harmonic with the band of two,
+  and never with the low-passes); a Swarm, a detuned cluster with no single pitch, wanders about it (+0.7 semitone
+  on average at Rate 24, +2.6 at 64). 84 -> 91 cycles, 12 X words. `check_pll.py`, `check_leds.py pll`,
+  `check_morph.py` pass.
 - [TZFM, PLL] zombieFredrik, Claude: **TZFM gets hard sync and nothing else; soft sync is a module of its own, the
   PLL** (Fredrik: the complex oscillator "on the best modular way": a PortamentoA between the MasterOsc and TZFM's
   Master already makes it follow late, a folder after it shapes it, so neither goes inside). The Lag and the
@@ -16,7 +24,7 @@ line here, in the same commit (see `CLAUDE.md`).
   follows it. At each rising edge of In (low-passed twice at a third of its own pitch, so a bright wave gives the
   fundamental's edges) its phase is the error, or -1/+1 when it wrapped no time or twice (a frequency detector: it
   finds the pitch from anywhere); the phase is pulled by g, the frequency by g^2/4 of itself, g = Rate + 4 CV.
-  Rate 0 holds; an LED while locked. 84 cycles on an edge's sample, 11 X words, 68 of code. Checked in G1-Emu:
+  Rate 0 holds; an LED while locked. 84 cycles on an edge's sample, 11 X words, 68 of code (91, 12, 74 since: the entry above). Checked in G1-Emu:
   `check_tzfm.py` (the old cases without the cable, and with it 99.8 % of the power on the sync's harmonics),
   `check_pll.py` (an OscSlvE on it at an OscA's pitch within 0.1 cent, there in 33 ms at Rate 64 and 428 ms at 16;
   Rate 0 holds E4; a CV locks it at Rate 0; a fifth up; the OscA an octave up live; nothing in In: E4),
