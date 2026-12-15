@@ -38,19 +38,18 @@ def build(b, new_type):
     frac = "2002 7210 e3a0"                      # move.l d2,d0 / moveq #16,d1 / asl.l d1,d0: value << 16
     shape = f"2002 c0fc {SHAPE_SCALE:04x}"       # move.l d2,d0 / mulu.w #SHAPE_SCALE,d0
     angle = f"2002 c0fc {ANGLE_SCALE:04x}"
-    drive = f"2002 c0fc {DRIVE_SCALE:04x} 0680 00200000"   # ... / addi.l #$200000,d0: 1/4 more
+    drive = f"2002 c0fc {DRIVE_SCALE:04x} 0680 00200000 7209 e2a8"   # ... / addi.l #$200000,d0: 1/4 more / moveq #9,d1 / lsr.l d1,d0: / 512
     # Level: value * 2^21 / 110 (a fraction, mulu), so at 110, the default, a full-scale wave goes out at a
     # quarter, as Clavia's own oscillators put theirs out (Fold's Out law)
     out = f"2002 c0fc {OUT_SCALE:04x}"
-    # dirtyspike.asm's X words, in the order the code meets them: Drive's knob and g (gliding to it), Shape's knob
-    # and Shape, CV amt, 1, Angle's knob and Angle, Angle amt, -1, the last u, -L and step (kept), DM64, the
-    # reciprocal's c3..c0, CE, -1, EPS0 - 1, 1/64, -1, -K, 1, the triangle's four, Level's knob and Level
+    # dirtyspike.asm's X words, in the order the code meets them: Drive's knob / 512, 1/512, Shape's knob, CV amt,
+    # 1, Angle's knob, Angle amt, -1, the last u, -L and step (kept), DM64, the reciprocal's c3..c0, CE, EPS0 - 1,
+    # 1/64, -K, 1, the triangle's four, Level's knob; its Y words the glides' states (Drive's g, Shape, Angle,
+    # Level) and the words the code writes before it reads them
     shape_init, angle_init, out_init = 64 * SHAPE_SCALE, 127 * ANGLE_SCALE, 110 * OUT_SCALE
     audio_type(b, new_type, ASM,
-               (0x200000, 0x200000, shape_init, shape_init, 0, 0x7FFFFF, angle_init, angle_init, 0, 0x800000,
-                0, 0x800000, 0, DM64) + RECIP
-               + (fr(CE), 0x800000, fr(EPS0 - 1), 0x020000, 0x800000, fr(-K), 0x7FFFFF)
-               + tuple(fr(c) for c in TRIANGLE) + (out_init, out_init),
-               [Param("Shape", 127, 2, shape), Param("CV amt", 127, 4, frac), Param("Level", 127, 29, out),
-                Param("Angle", 127, 6, angle), Param("Angle amt", 127, 8, frac), Param("Drive", 127, 0, drive)],
-               y_words=6)
+               (0x200000 >> 9, 0x004000, shape_init, 0, 0x7FFFFF, angle_init, 0, 0x800000, 0, 0x800000, 0, DM64) + RECIP
+               + (fr(CE), fr(EPS0 - 1), 0x020000, fr(-K), 0x7FFFFF) + tuple(fr(c) for c in TRIANGLE) + (out_init,),
+               [Param("Shape", 127, 2, shape), Param("CV amt", 127, 3, frac), Param("Level", 127, 25, out),
+                Param("Angle", 127, 5, angle), Param("Angle amt", 127, 6, frac), Param("Drive", 127, 0, drive)],
+               y_init=(0x200000, shape_init, angle_init, 0, 0, 0, 0, 0, 0, out_init))

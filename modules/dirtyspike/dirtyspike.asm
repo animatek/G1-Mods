@@ -39,219 +39,179 @@
 ; Angle's knob is a / 4 (a = value / 127, a little over 1 at 127 so the glide reaches the top), the CV adds
 ; Angle amt * CV to it, and -L = 1 - 2 a is held to -1..1 by the limiter: at the top exactly -1.
 ; Drive, Shape, Angle and Level glide: each knob writes a word of its own, and the word the code uses moves 1/512
-; of the way to it each sample (5 ms at 96 kHz), so a knob step does not jump the wave.
+; of the way to it each sample (5 ms at 96 kHz), so a knob step does not jump the wave. Shape's, Angle's and
+; Level's as s + (K - s) / 512 (a sub, a shift, an add: their knobs' words do not divide by 512, and the first
+; DirtySpike's words depend on where the glide stops); Drive's as an add and a mac on its knob's word, which the
+; 68k divides by 512 (g + K / 512 - g / 512: at Drive 0, the default, g does not move at all).
 ; The two spikes' q^15 are made side by side, one in a and one in b, which is why the triangle comes last:
 ; a holds -1.5 S while T is added to it, the same sums in the same order of exact 56-bit adds as before.
-; X data (31 words), in the order the code meets them, many read in the parallel move of an instruction that
-; computes; r3 walks through them:
-; [0] Drive's knob, [1] g (gliding), [2] Shape's knob (s / 4), [3] Shape (gliding), [4] CV amt, [5] 1
-; ($7FFFFF), [6] Angle's knob (a / 4), [7] Angle (gliding), [8] Angle amt, [9] -1 ($800000), [10] u1, [11] -L1
-; and [12] the step (the last sample's, kept), [13] DM64 (DUMIN / 64), [14-17] the reciprocal's c3, c2, c1, c0,
-; [18] CE (EPS0 / DUMIN / 4), [19] -1, [20] EPS0 - 1, [21] 1/64, [22] -1, [23] -K, [24] 1, [25-28] c1, c3, c7,
-; c15, [29] Level's knob, [30] Level (gliding).
-; Y data (6 words, written before they are read each sample): [0] cc, [1] alpha, [2] v-, [3] v+, [4] E2,
-; [5] vk+ then S. u waits in r1 (audio rate: Clavia's sample interrupt does not run inside the audio code).
+; Cycles (2026-12-15, 190 -> 160, the same words out but while Drive's glide moves): the X words in the order
+; the code meets them and the states in Y, both read in the parallel moves of the instructions that compute (two
+; at once where one is X and one Y); the inputs read that way too; -1 as an immediate; the maxima by `max`;
+; q = (1 - alpha) + alpha vk^2; each power of q and of u moved out of its accumulator by the multiply that
+; writes the next power there.
+; X data (26 words), in the order the code meets them; r3 walks through them:
+; [0] Drive's knob / 512, [1] 1/512, [2] Shape's knob (s / 4), [3] CV amt, [4] 1 ($7FFFFF), [5] Angle's knob
+; (a / 4), [6] Angle amt, [7] -1 ($800000), [8] u1, [9] -L1 and [10] the step (the last sample's, kept),
+; [11] DM64 (DUMIN / 64), [12-15] the reciprocal's c3, c2, c1, c0, [16] CE (EPS0 / DUMIN / 4), [17] EPS0 - 1,
+; [18] 1/64, [19] -K, [20] 1, [21-24] c1, c3, c7, c15, [25] Level's knob.
+; Y data (10 words; the glides' states kept, the rest written before they are read each sample): [0] g,
+; [1] Shape, [2] Angle, [3] cc, [4] alpha, [5] v-, [6] v+, [7] E2, [8] vk+ then S, [9] Level. u waits in r1
+; (audio rate: Clavia's sample interrupt does not run inside the audio code).
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or after it.
 
     move x:$0,x0            ; @in0  x0 = In
-    move x:(r3)+,a          ;       Drive's knob (g)
-    move x:(r3),y0          ;       g (gliding)
-    sub y0,a
-    asr #$9,a,a
-    add y0,a                ;       g, a sample on
-    move a,x:(r3)+ a,y0     ;       kept; y0 = g
-    mpy y0,x0,b x:(r3)+,a   ;       In g; a = Shape's knob
-    asl #$4,b,b             ;       In g 16
-; --- Shape glides: g += (knob - g) / 512
-    move x:(r3),y0          ;       Shape
-    sub y0,a b,x0           ;       x0 = u, held to -1..1 (the limiter)
-    asr #$9,a,a
-    add y0,a                ;       a = Shape, a sample on
-    move a,x:(r3)+          ;       kept
-; --- s / 4 = Shape + CV amt * CV; t = 2 s and cc = 2 s - 1, each held to 0..1; alpha = t^2
-    move x:$0,y1            ; @in1  y1 = CV
-    move x:(r3)+,x1         ;       x1 = CV amt
-    mac y1,x1,a x:(r3)+,x1  ;       s / 4; x1 = 1
-    asl #$3,a,a             ;       2 s
-    clr a iflt
-    move a,y0               ;       y0 = t, at most 1 (the limiter)
-    sub x1,a                ;       2 s - 1
-    clr a iflt
-    mpy y0,y0,b a,y1        ;       b = alpha; y1 = cc, at most 1 (the limiter)
-    move y1,y:(r4)+         ;       Y[0] = cc
-; --- Angle glides as Shape; -L = 1 - 2 a, a / 4 = Angle + Angle amt * Angle CV
-    move x:(r3)+,a b,y1     ;       Angle's knob; y1 = alpha
-    move x:(r3),x1          ;       Angle
-    sub x1,a y1,y:(r4)+     ;       Y[1] = alpha
-    asr #$9,a,a
-    add x1,a
-    move a,x:(r3)+          ;       kept
-    move x:$0,x1            ; @in2  x1 = Angle CV
-    move x:(r3)+,y0         ;       y0 = Angle amt
-    mac x1,y0,a x:(r3)+,y0  ;       a / 4; y0 = -1
-    asl #$3,a,a             ;       2 a
-    neg a
-    sub y0,a                ;       1 - 2 a = -L
-; --- v+ = 1 - |u - L| and v- = 1 - |u + L|, at least 0 (the first DirtySpike's v, v- with its sign turned)
-    tfr x0,b a,x1           ;       b = u; x1 = -L, held to -1..1 (the limiter)
-    tfr x0,a x0,r1          ;       a = u; r1 = u, for the triangle
-    sub x1,b                ;       u + L
-    add x1,a                ;       u - L
+    move x:(r3)+,a y:(r4),y0 ;      a = Drive's knob / 512; y0 = g
+    add y0,a x:(r3)+,x1     ;       x1 = 1/512
+    mac -x1,y0,a x:(r3)+,b  ;       g, a sample on; b = Shape's knob
+    move a,x1 a,y:(r4)+     ;       x1 = g; kept
+    mpy x1,x0,a x:(r3)+,x1 y:(r4),y0 ; In g; x1 = CV amt; y0 = Shape
+    asl #$4,a,a             ;       In g 16
+    sub y0,b a,x0           ;       x0 = u, held to -1..1 (the limiter)
+    asr #$9,b,b
+    add y0,b x:$0,y1        ; @in1  y1 = CV
+    mac y1,x1,b x:(r3)+,x1 b,y:(r4)+ ; s / 4; x1 = 1; Shape kept
+    asl #$3,b,b             ;       2 s
+    clr b iflt
+    sub x1,b b,y0           ;       y0 = t; 2 s - 1
+    clr b iflt              ;       cc
+    mpy y0,y0,a b,y1        ;       a = alpha; y1 = cc
+    move x:(r3)+,b y:(r4),y0 ;      b = Angle's knob; y0 = Angle
+    sub y0,b x:(r3)+,x1     ;       x1 = Angle amt
+    asr #$9,b,b
+    add y0,b x:$0,y0        ; @in2  y0 = Angle CV
+    mac x1,y0,b x:(r3)+,x1 b,y:(r4)+ ; a / 4; x1 = -1; Angle kept
+    asl #$3,b,b             ;       2 a
+    neg b y1,y:(r4)+        ;       Y cc
+    sub x1,b a,y1           ;       b = -L; y1 = alpha
+    tfr x0,a b,y0           ;       a = u; y0 = -L
+    tfr x0,b x0,r1          ;       b = u; r1 = u
+    sub y0,b y1,y:(r4)+     ;       u + L; Y alpha
+    add y0,a                ;       u - L
     abs b
     abs a
-    add y0,b                ;       |u + L| - 1
-    add y0,a                ;       |u - L| - 1
+    add x1,b                ;       |u + L| - 1
+    add x1,a y0,x1          ;       |u - L| - 1; x1 = -L
     neg b
-    clr b iflt              ;       b = v-
-    neg a b,y:(r4)+         ;       Y[2] = v-
-    clr a iflt              ;       a = v+
-; --- the step: max(|u - u1| + |L - L1|, the same a sample ago); m = max(alpha step, DM64)
-    move x:(r3),b           ;       u1
-    sub x0,b x0,x:(r3)+     ;       u1 - u; u1 = u, kept
-    abs b a,y:(r4)          ;       |u - u1|; Y[3] = v+
-    move x:(r3),a           ;       L1 (kept as -L)
-    sub x1,a x1,x:(r3)+     ;       L1 - -L; L1 = -L, kept
+    clr b iflt              ;       v-
+    neg a b,y:(r4)+         ;       Y v-
+    clr a iflt              ;       v+
+    move x:(r3),b a,y:(r4)  ;       b = u1; Y v+
+    sub x0,b x0,x:(r3)+     ;       u1 - u; u1 = u
+    abs b x:(r3),a          ;       a = L1
+    sub x1,a x1,x:(r3)+     ;       L1 - -L; L1 = -L
     abs a
-    add b,a x:(r3),b        ;       a = the step now; b = a sample ago's
-    cmp b,a a,x:(r3)+       ;       kept (held to 1)
-    tfr b,a iflt            ;       a = step
-    move a,y0               ;       y0 = step, at most 1 (the limiter)
-    mpy y1,y0,a x:(r3)+,y0  ;       alpha step; y0 = DM64
-    cmp y0,a x:(r3)+,y1     ;       y1 = c3
-    tfr y0,a iflt           ;       a = m
-    move a,x0               ;       x0 = m
-; --- rho = r / 64 = DM64 / m: m = x 2^e (x 1/2..1, e from clb), rho = C1 y 2^-(e + 8), C1 y = C1 / (2 x) a
-;     cubic in x (within 0.18 %, the same at both ends of an octave, so no step between)
-    clb a,b                 ;       b1 = e
-    normf b1,a              ;       a = x
-    move x:(r3)+,a a,y0     ;       a = c2; y0 = x
-    mac y1,y0,a
-    move x:(r3)+,a a,y1     ;       a = c1
-    mac y1,y0,a
-    move x:(r3)+,a a,y1     ;       a = c0
-    mac y1,y0,a             ;       C1 y
-    add #<$8,b              ;       b1 = e + 8
-    normf b1,a              ;       a = rho
-; --- e - 1 = min(EPS0, m EPS0 / DUMIN) - 1; rhoM = max(rho, 1/64); G = 64 (rhoM - rho) = max(0, 1 - r);
-;     p = min(1, 16 (1 - |L|)); PG = p G; E2 = e - 1 + PG = e - k; PIE = p rhoM K (K = 32 / EPS0 / 2^11)
-    move x:(r3)+,y0         ;       y0 = CE (EPS0 / DUMIN / 4)
-    mpy y0,x0,b x:(r3)+,y0  ;       m CE; y0 = -1
-    asl #$2,b,b
-    add y0,b x:(r3)+,y0     ;       m EPS0 / DUMIN - 1; y0 = EPS0 - 1
-    cmp y0,b
-    tfr y0,b ifgt           ;       b = e - 1
-    move x:(r3)+,x0 b,y0    ;       x0 = 1/64; y0 = e - 1
-    tfr a,b                 ;       b = rho
-    cmp x0,a
-    tfr x0,a iflt           ;       a = rhoM
-    sub a,b a,x0            ;       b = rho - rhoM; x0 = rhoM
-    asl #$6,b,b             ;       b = -G
-    tfr x1,a b,x1           ;       a = -L; x1 = -G
-    abs a x:(r3)+,y1        ;       |L|; y1 = -1
-    add y1,a                ;       |L| - 1 (0 at the top exactly)
-    asl #$4,a,a             ;       16 (|L| - 1)
-    move a,y1               ;       y1 = -p, at least -1 (the limiter)
-    mpy y1,x1,a             ;       PG
-    tfr a,b a,x1            ;       b = PG; x1 = PG
-    add y0,b                ;       b = E2
+    add b,a x:(r3),b        ;       the step now; a sample ago's
+    max a,b a,x:(r3)+       ;       b = step; the step now kept (held to 1)
+    move b,x0               ;       x0 = step, at most 1
+    mpy x0,y1,a x:(r3)+,b   ;       alpha step; b = DM64
+    max a,b x:(r3)+,y1      ;       b = m; y1 = c3
+    move b,x0               ;       x0 = m
+    clb b,a
+    normf a1,b              ;       b = x
+    move x:(r3)+,b b,y0     ;       b = c2; y0 = x
+    mac y1,y0,b
+    move x:(r3)+,b b,y1     ;       b = c1
+    mac y1,y0,b
+    move x:(r3)+,b b,y1     ;       b = c0
+    mac y1,y0,b x:(r3)+,y0  ;       C1 y; y0 = CE
+    add #<$8,a
+    normf a1,b              ;       b = rho
+    mpy y0,x0,a #$80,y0     ;       m CE; y0 = -1
+    asl #$2,a,a
+    add y0,a x:(r3)+,y0     ;       y0 = EPS0 - 1
+    cmp y0,a
+    tfr y0,a ifgt           ;       a = e - 1
+    tfr b,a x:(r3)+,b a,y0  ;       a = rho; b = 1/64; y0 = e - 1
+    max a,b                 ;       b = rhoM
+    sub b,a b,x0            ;       rho - rhoM; x0 = rhoM
+    asl #$6,a,a             ;       -G
+    tfr x1,b a,x1           ;       b = -L; x1 = -G
+    abs b #$80,y1           ;       |L|; y1 = -1
+    add y1,b
+    asl #$4,b,b
+    move b,y1               ;       -p
     mpy x0,y1,a x:(r3)+,x0  ;       -p rhoM; x0 = -K
-    move a,y0
-    mpy y0,x0,a b,y1        ;       p rhoM K; y1 = E2
-; --- each side: X = PG v; W = max(0, v - X + E2) = max(0, e - z), z = k (1 - v); W2 = W p ie / 2;
-;     vk = max(0, v - X + PG - W W2) = max(0, 1 - z - p W^2 / (2 eps)): at the top (p = 0) v itself
-    move a,x0 y:(r4)+,y0    ;       x0 = PIE; y0 = v+
-    tfr y0,a b,y:(r4)+      ;       a = v+; Y[4] = E2; b = E2 still
-    mac -x1,y0,a            ;       v - X
+    mpy y1,x1,b a,y1        ;       b = PG; y1 = -p rhoM
+    mpy x0,y1,a b,x1        ;       a = PIE; x1 = PG
+    add y0,b y:(r4)+,y0     ;       b = E2; y0 = v+
+    tfr y0,a a,x0           ;       a = v+; x0 = PIE
+    mac -x1,y0,a b,y:(r4)+  ;       v - X; Y E2
     add a,b                 ;       e - z
     clr b iflt              ;       W
     add x1,a b,y0           ;       v - X + PG; y0 = W
     mpy y0,x0,b             ;       W PIE
     asl #$b,b,b             ;       W2
     move b,y1
-    mac -y1,y0,a            ;       vk+, not yet held
-    clr a iflt              ;       a = vk+
+    mac -y1,y0,a            ;       vk+
+    clr a iflt
     move y:(r4-$3),y0       ;       y0 = v-
-    tfr y0,b a,y:(r4)-      ;       b = v-; Y[5] = vk+
-    mac -x1,y0,b y:(r4)+,a  ;       v - X; a = E2
-    add b,a                 ;       e - z
+    tfr y0,b a,y:(r4)-      ;       b = v-; Y vk+
+    mac -x1,y0,b y:(r4)+,a  ;       a = E2
+    add b,a
     clr a iflt              ;       W
-    add x1,b a,y0           ;       v - X + PG; y0 = W
-    mpy y0,x0,a             ;       W PIE
-    asl #$b,a,a             ;       W2
+    add x1,b a,y0
+    mpy y0,x0,a
+    asl #$b,a,a
     move a,y1
-    mac -y1,y0,b            ;       vk-, not yet held
-    clr b iflt              ;       b = vk-
+    mac -y1,y0,b            ;       vk-
+    clr b iflt
     move y:(r4),x0          ;       x0 = vk+
-; --- q = 1 - alpha + alpha vk^2, for each
     move y:(r4-$4),y1       ;       y1 = alpha
     mpy x0,x0,a b,y0        ;       a = vk+^2; y0 = vk-
     mpy y0,y0,b a,x1        ;       b = vk-^2; x1 = vk+^2
-    mpy y1,x1,a b,x1        ;       a = alpha vk+^2; x1 = vk-^2
-    mpy y1,x1,b x:(r3)+,x0  ;       b = alpha vk-^2; x0 = 1
-    sub y1,a
-    sub y1,b
-    add x0,a                ;       a = q+
-    add x0,b a,y0           ;       b = q-; y0 = q+
-; --- q^15 of each, side by side
+    move x:(r3)+,a b,y0     ;       a = 1; y0 = vk-^2
+    sub y1,a                ;       1 - alpha
+    tfr a,b
+    mac y1,x1,a             ;       a = q+
+    mac y1,y0,b a,y0        ;       b = q-; y0 = q+
     mpy y0,y0,a b,x0        ;       q+^2; x0 = q-
     mpy x0,x0,b y0,x1       ;       q-^2; x1 = q+
     move a,y0               ;       y0 = q+^2
     mpy x1,y0,a x0,y1       ;       q+^3; y1 = q-
-    move b,x0               ;       x0 = q-^2
-    mpy y0,y0,a a,x1        ;       q+^4; x1 = q+^3
-    mpy x0,y1,b a,y0        ;       q-^3; y0 = q+^4
-    mpy x1,y0,a b,y1        ;       q+^7; y1 = q-^3
-    mpy x0,x0,b a,x1        ;       q-^4; x1 = q+^7
-    mpy y0,y0,a b,x0        ;       q+^8; x0 = q-^4
-    mpy x0,y1,b a,y0        ;       q-^7; y0 = q+^8
-    mpy x1,y0,a b,y1        ;       q+^15; y1 = q-^7
-    mpy x0,x0,b a,x1        ;       q-^8; x1 = q+^15
+    mpy y0,y0,b b,x0        ;       q+^4; x0 = q-^2
+    mpy x0,y1,a a,x1        ;       q-^3; x1 = q+^3
+    mpy x0,x0,b b,y0        ;       q-^4; y0 = q+^4
+    mpy x1,y0,a a,y1        ;       q+^7; y1 = q-^3
+    mpy y0,y0,b b,x0        ;       q+^8; x0 = q-^4
+    mpy x0,y1,a a,x1        ;       q-^7; x1 = q+^7
+    mpy x0,x0,b b,y0        ;       q-^8; y0 = q+^8
+    mpy x1,y0,a a,y1        ;       q+^15; y1 = q-^7
     move b,x0               ;       x0 = q-^8
+    mpy x0,y1,b a,x1        ;       q-^15; x1 = q+^15
+    move y:(r4-$2),y0       ;       y0 = v+
+    mpy x1,y0,a b,x1        ;       a = F(v+); x1 = q-^15
     move y:(r4-$3),y0       ;       y0 = v-
-    mpy x0,y1,b             ;       q-^15
-    move y:(r4-$2),x0       ;       x0 = v+
-    mpy x1,x0,a b,x1        ;       a = F(v+); x1 = q-^15
     mpy x1,y0,b             ;       b = F(v-)
     sub b,a                 ;       a = S
-; --- -1.5 S, and S kept for the end
     tfr a,b a,y:(r4)        ;       b = S; Y[5] = S
     asr b r1,x0             ;       S / 2; x0 = u
     add b,a
     neg a                   ;       a = -1.5 S
-; --- the triangle, with u^3, u^7, u^15 on the way: a = T - 1.5 S
     mpy x0,x0,b x:(r3)+,x1  ;       b = u^2; x1 = c1
     mac x1,x0,a b,y0        ;       + c1 u; y0 = u^2
     mpy y0,x0,b x:(r3)+,x1  ;       u^3; x1 = c3
-    move b,y1
-    mac y1,x1,a             ;       + c3 u^3
-    mpy y0,y0,b y:(r4)+,x0  ;       u^4; x0 = S
-    move b,y0
+    mpy y0,y0,b b,y1        ;       u^4; y1 = u^3
+    mac y1,x1,a b,y0        ;       + c3 u^3; y0 = u^4
     mpy y1,y0,b x:(r3)+,x1  ;       u^7; x1 = c7
-    move b,y1
-    mac y1,x1,a             ;       + c7 u^7
-    mpy y0,y0,b             ;       u^8
-    move b,y0
-    mpy y1,y0,b x:(r3)+,x1  ;       u^15; x1 = c15
-    move b,y1
+    mpy y0,y0,b b,y1        ;       u^8; y1 = u^7
+    mac y1,x1,a b,y0        ;       + c7 u^7; y0 = u^8
+    mpy y1,y0,b x:(r3)+,y1  ;       u^15; y1 = c15
+    move b,x1 y:(r4)+,y0    ;       x1 = u^15; y0 = S
     mac y1,x1,a             ;       + c15 u^15: a = T - 1.5 S
     move y:(r4-$6),y1       ;       y1 = cc
-; --- y = S + cc (T - 1.5 S), as the first DirtySpike made it, and what its limiter cut added back
-    tfr x0,b a,x0           ;       b = S; x0 = T - 1.5 S, held to -1..1
+    tfr y0,b a,x0           ;       b = S; x0 = T - 1.5 S, held
     mac x0,y1,b             ;       b = y, the first DirtySpike's
-    sub x0,a                ;       what the limiter cut (0 below 1: the rest of a word, which moves as 0)
+    sub x0,a                ;       what the limiter cut
     asr a
     move a,x0
-    mac x0,y1,b x:(r3)+,a   ;       a = Level's knob
-    mac x0,y1,b x:(r3),x1   ;       b = y, nothing held; x1 = Level
-; --- the level, Level gliding as Shape; the part of y over 1 added on its own
-    sub x1,a
+    mac x0,y1,b x:(r3)+,a y:(r4),y0 ; a = Level's knob; y0 = Level
+    mac x0,y1,b             ;       b = y, nothing held
+    sub y0,a b,x0           ;       x0 = y, held to -1..1
     asr #$9,a,a
-    add x1,a
-    move a,x:(r3)+ a,y1     ;       y1 = Level, kept; r3 -> past the data
-    move b,x0               ;       y, held to -1..1
-    sub x0,b
-    move b,x1               ;       the part over 1 (0 below)
-    mpy x0,y1,b
-    mac y1,x1,b
+    add y0,a                ;       Level, a sample on
+    sub x0,b a,y1           ;       b = the part of y over 1; y1 = Level
+    mpy x0,y1,a b,x1        ;       x1 = the part over 1
+    mac y1,x1,a y1,y:(r4)+  ;       Level kept
     nop                     ;       the next module's word 0 goes here
-    move b,x:$0             ; @out0 Out
+    move a,x:$0             ; @out0 Out
