@@ -42,7 +42,7 @@
   "outputs": {
     "out": "The sound after the level stage and the folder, at the Out knob's level."
   },
-  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way. Symm CV (2026-12-15), the DPO's Angle as far as an offset gets it: Symm's range a whole turn of the fold and added after the top's hold; 143 cycles.",
+  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way. Symm CV (2026-12-15), the DPO's Angle as far as an offset gets it: Symm's range a whole turn of the fold and added after the top's hold; 143 cycles. Cycles (2026-12-15): 71, the same words out (46 words of code, where it had 79): no branch, its words read in parallel moves, its states in Y, Mode's word the library's entry.",
   "patch_notes": {
     "strikefold.pch": "A Keyboard's gate into Strike, an OscA into In, Out to both outputs."
   }

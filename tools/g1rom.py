@@ -317,7 +317,10 @@ SLOTS = {"rack": 0x1AB988, "rack303b": 0x1AB9A8}       # the slots; a slot's mod
 # the words with $B4. The allocator checks a DSP's program words against 3668 in two places; the libraries'
 # size is taken off both, so the OS's own accounting keeps the chain out of them.
 # A library's routines hold nothing of an instance: values in registers, an instance's words through a
-# pointer it is handed (r2). An entry is a mark on its first word: `move x:(r2),x1 ; @fold_core`.
+# pointer it is handed (r2) or, cheaper, from the caller's own r3 and r4 as the routine comes to them (the
+# folders': lib/foldcore.asm). An entry is a mark on its first word: `add y1,a ; @fold_core`. A call may be
+# `jsr (r1)` too, the entry's address in an X word of the instance (`Build.library` gives it; the entries
+# named after "@to" on the line, for cycles()).
 P_BUDGET_SITES, P_BUDGET, P_END = (0x12349A, 0x1237B6), 3668, 0x1000
 DSP_PORTS = {"rack": 0x15BD68, "rack303b": 0x15BD88}    # the DSPs' host ports, a pointer each
 DSP_COUNT = {"rack": 0x1AB91C, "rack303b": 0x1AB93C}    # how many DSPs (a byte)
@@ -1449,10 +1452,11 @@ def cycles(path, library=None, entry=None):
     everything in X behind r3 a third of a module's words are such moves. The costliest way: from each
     instruction on it is its own cost and the dearer of what can follow (the next one, or a branch's
     target; after a bra only its target); the code has no loop (a branch may go back to a shared piece, not
-    to where it came from). A jsr is 4, the library's routine and its rts. A rep by a register is taken as
+    to where it came from). A jsr is 3, then the library's routine, its rts 3 (measured as the rest, 2026-12-15:
+    until then a call was counted 4, the rts 1 and 4 more). A rep by a register is taken as
     24 times (a shift). A branch by a register ("bra r2") goes to one of the labels its line's comment
     names after "@to". A library is counted from the entry a jsr names (its mark, "@name") to an rts, which
-    ends a way through."""
+    ends a way through; a `jsr (r1)` (the entry's address in a register) names its entries after "@to"."""
     code = [(c.strip(), note) for c, _, note in (line.partition(";") for line in open(path)) if c.strip()]
     labels, cost, target, falls, entries = {}, [], [], [], {}
     repeat = None
@@ -1464,9 +1468,13 @@ def cycles(path, library=None, entry=None):
             entries.setdefault(name, len(cost))
         op, rest = (c.split(None, 1) + [""])[:2]
         branch = bool(BRANCH.match(" " + op + " "))
-        n = 4 if branch else 3 if op in ("andi", "ori", "lua") else 2 if _DISPLACED.search(c) else 1
+        n = (3 if op in ("jsr", "rts") else 4 if branch else 3 if op in ("andi", "ori", "lua")
+             else 2 if _DISPLACED.search(c) else 1)
         if op in ("jsr", "bsr") and library:
-            n += cycles(library, entry=rest.strip()) + 4
+            # `jsr (r1)`: to the dearest of the entries its line's comment names after "@to"
+            names = note.partition("@to")[2].split() if re.fullmatch(r"\(r\d\)", rest.strip()) else [rest.strip()]
+            assert names, f"{path}: '{c}' names no entries (@to)"
+            n += max(cycles(library, entry=name) for name in names)     # the routine, its rts with it
         if repeat is not None:
             n, repeat = n * repeat, None
         if op == "rep":

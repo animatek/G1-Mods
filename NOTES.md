@@ -1444,13 +1444,15 @@ common is paid for every time. A **library** is code they call instead. Tried in
 - **What a routine may use**: registers, and an instance's own words through a pointer it is handed
   (`r2`, set with `lua (r3+n),r2` before the call: the `jsr` between that and the routine's first use of
   `r2` is the instruction the DSP needs in between). Never anything at a fixed address of an instance.
+  Since 2026-12-15 the folders' library takes its words from the caller's r3 and r4 as they come, which is
+  cheaper than a pointer of its own ("Fold and StrikeFold at half their cycles").
 - One file, one library: `Build.library` knows it by its real path, however a module spells its way
   there (two spellings made two copies, 60 words, until a check counted what was up there).
 
 `lib/foldcore.asm`, `fold_core` (30 words): the fold, the rounded tips and the DC blocker. **Fold** calls it
 and is 35 words where it was 61; **StrikeFold** (frame8's variant 3: a VCA below the folds, a saturating
 top, a Strike input, after the DPO's Fold) calls it and is 79. In a DSP once: 30 words, whatever the
-number of instances and voices.
+number of instances and voices. (2026-12-15: the library 28 words, Fold 24, StrikeFold 46.)
 
 Checked: `check_fold.py` as before the move (the same peaks and harmonics); `check_strikefold.py` (silent
 at Fold 0; half and full level, unfolded, at 19 and 38; three times the zero crossings at 100; 0.39 of the
@@ -2019,3 +2021,82 @@ What does not show in a comparison of words: a free oscillator's phase starts a 
 phase word moves from X to Y (the loader writes a module's X and Y words at different moments), and a
 knob's word lands a sample or so apart, so two builds differ for a few ms after a knob step.
 
+## Fold and StrikeFold at half their cycles (2026-12-15, zombieFredrik)
+
+Fold was 93 cycles on its dearest way and StrikeFold 143 (13.7 and 21.1 % of a DSP in NME's figure; Clavia's
+WaveWrap is 2.7). They are 49 and 71 (7.3 and 10.5 %), and put out the same words: nothing of what they
+compute changed, only how the code gets at it. What paid, in the order of what it gave:
+
+- **No branch.** A branch is 4 cycles whichever way it goes, and a module is charged its dearest way.
+  StrikeFold's strike (two tests, two branches, two displaced moves: 18 cycles) is five instructions
+  that run or do not (`clr b ifgt`, `tfr y0,a ifle`: a conditional instruction is 1 cycle and leaves the
+  flags alone, so two can hang on one test); its hold to -3..3 (13) four (`neg b iflt`, `cmpm b,a`,
+  `tfr b,a ifgt`, the flags of the add before them: no `tst`). "The CV, not below 0" is `abs` and an add
+  (CV + |CV| is twice the CV above 0) where it was a shift, a test and a conditional clear: the same count,
+  but every one of them takes a parallel move.
+- **Mode's word is the address it calls.** `tst` / `beq` / `jsr fold_core` / `bra` / `jsr wrap_core` is
+  `jsr (r1)`: the 68k writes the library's entry for the value (`entry_word` in their build.py: fold_core
+  + value * (wrap_core - fold_core)), the X data has fold_core's, and the code loads r1 in a parallel move
+  long before the call. `cycles()` reads the entries after `@to` on the line, as it does a `bra r1`'s
+  labels.
+- **Every word in a parallel move.** A move of its own is a cycle; beside an instruction that computes
+  it is none. Three things make room for that: the X words in the order the code meets them (as the
+  drums); **the states in Y** (`y_init`): the X stream cannot go on past a word that is read now and
+  written three instructions later, the Y stream can wait there (`y:(r4),y0` ... `a,y:(r4)+`) while r3
+  goes on, and one instruction takes a word of each (`x:(r3)+,a y:(r4),y0`); and the inputs, which are
+  `x:<cell>` moves like any other (`add y0,a x:$0,y0 ; @in2`: the OS's relocation keeps a template word's
+  low byte, the operation; read into x0, x1, y0 or y1 only, as an unconnected input becomes `#0` by a
+  change of two bits that is right for those four). Fold has one move of its own left (f's limit, which
+  the next instruction needs), StrikeFold four.
+- **The library walks r3 and r4 too.** It was handed r2 and read five words by displacement (2 cycles
+  each), after a `move r3,r2`, and the caller went on with a `lua` (3). Now it takes its words in the
+  order it meets them, keeps the caller's Out (b at the call; its Y word is the one before the library's)
+  and multiplies by it at the end, so the caller has nothing after the call but its nop slot and its
+  output word. The DC blocker's scratch word is gone (the sample waits in y0).
+- **A glide in two instructions.** s + (K - s) / 512 is s + K / 512 - s / 512: with the knob's word
+  already divided (Fold's `value << 7`, Symm's `value << 5`: both divide, so it is the same to the last
+  bit) and 1/512 in a register, an add and a mac. Out's scale (2^21 / 110) does not divide by 512: its
+  glide stays a sub, a shift and an add.
+- Small ones: `addl` and `addr` (2 a + b, a / 2 + b) for 2 |u| - 1 and for * 1.5; `move a1,a` for "the
+  middle 24 bits alone" where it went through x0; x (1 + 15 f) as f x, * 16, less f x by a second mac
+  (no copy in the other accumulator, which is then free for Symm); the DC blocker's new state by a mac
+  onto the old one.
+
+**What a glide in turns would cost** (the first idea: one knob a sample): a turn word, a `bra r1` (4)
+and a `bra` back for two of the three (4), against three glides of 2 or 3 cycles each beside instructions
+that were there anyway. Turns pay when the work they spread is long (the drums); a glide is not.
+
+**The count of a call** was 4 for the `jsr`, the routine with its `rts` as 1, and 4 more. G1-Emu's
+profile (`G1_CYCPROF=0 G1_JITBLOCK=1`) says 3 for a one-word `jsr`, 3 for `jsr (r1)` and 3 for the `rts`:
+`cycles()` counts that now (3 of the cycles each module lost are the count's, not the code's).
+
+**The assembler** (`tools/dspasm.py`) knew only the words of its index, which leaves out $600000 up and
+$300000-$3FFFFF: every double move and every memory move to an address register. Such an instruction is now
+looked up when a source has one, by dspdis like the index's, among the words with its operation's low
+byte (45,000 of them, two seconds). The cache in `out/` is what the web builder reads, as before.
+
+**How "the same words" was measured.** The build before and the build after, each playing the same
+patches in G1-Emu's bench, the recordings (24 bits) compared word for word:
+- sources that run in the chain (an OscA into In, two more into CV and Symm CV; for StrikeFold a slow
+  one into Strike, so the strikes come from the chain; the module before in the chain into the input
+  word 0 reads): the two builds give the same wave at some lag (a patch is compiled some samples sooner
+  in one; one that goes up in two packets, 77), and at that lag the same words. 48 recordings between
+  the two modules;
+- a constant at In and the knobs stepped by the editor's messages, a step each 120 ms: between two
+  steps the same words, each stretch at a lag of its own (-28 to +23 samples: a step reaches the DSP
+  sooner or later in one build than in the other; the 68k is not in step with the samples). That is the
+  glides of Fold and Symm and Mode's change of entry while it plays. One strike from the keyboard's gate,
+  the same way;
+- Out stepped 72 times while a sound plays: a step that reaches the DSP on the same sample in both builds
+  gives the same words all through its glide (2 of Fold's, 10 of StrikeFold's did); one that does not
+  differs for the 38 ms the glide takes to come to rest, and the words are the same again after.
+What is no measure: **an AudioIn** (`--input-raw`). Two builds of the very same DSP code (this one, and
+this one with `G1MODS_PARAMS=own`) gave different recordings of Fold through it. The input's words are
+taken by a fast interrupt of their own (P:$1E, twice a sample) beside the chain; how that makes two builds
+read them differently was not looked into. Fold's 17 settings came out the same words before and after
+all the same, StrikeFold's did in a first comparison and not in the last. And a **played note**: the oscillator's pitch changes when the
+68k says, so the wave is another one (levels and partials are the same: CHANGELOG.md).
+Figures in CHANGELOG.md.
+
+**Not on a real G1.** What the emulator cannot say: `move a1,a` (no stock module was seen to move an
+accumulator's middle into itself; the manual defines it), and a P address kept in an X word.
