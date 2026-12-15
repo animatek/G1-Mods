@@ -5,6 +5,28 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike 190 -> 160 cycles, the same words out** (Fredrik: "kan vi ta en
+  optimeringsrunda direkt"; the sound is locked since R18). Nothing it computes changed, only how the code gets at
+  it, as for Fold and StrikeFold (NOTES.md, "Cheap DSP code"): the glides' states in Y and the X words in the order
+  the code meets them, both read in the parallel moves of the instructions that compute (an X and a Y word in one
+  where they fit); the inputs CV and Angle CV read that way; -1 as an immediate (`#$80`); the step's, m's and
+  rhoM's maxima by `max` (one instruction for a `cmp` and a `tfr`); PG, PIE and E2 in four multiplies' worth of
+  instructions with the register moves in their parallel slots; q = (1 - alpha) + alpha vk^2 (one exact sum for
+  alpha vk^2 - alpha + 1); each power of q and of u moved out of its accumulator by the multiply that writes the
+  next power there (the triangle 15 -> 11 cycles). Drive's glide is an add and a mac on its knob's word, which the
+  68k now divides by 512 (`lsr.l #9`): at Drive 0 g does not move, elsewhere the glide stops up to 511 LSB of g
+  apart from where it did (6e-5 of the gain). Shape's, Angle's and Level's glides keep their sub, shift and add:
+  their knobs' words do not divide by 512, and the first DirtySpike's words depend on where they stop. 155 words of
+  code (185), 26 of X (31), 10 of Y (6); NME's cycles 23.5 (28.0). Turns for the protection's shared values
+  (step, r, k, eps, p: 39 cycles) were counted and left out: the branch (5 on both ways, 4 more on one) and
+  carrying their words past each other and back into registers cost about as much as half the work saves (about
+  6 cycles at best). Checked: `tests/same_words.py` against the 190-cycle build on 14 patches (a sine straight in
+  at Shape 32-127, Angle 0-127, Level 60-127; Constants on CV and Angle CV; the three demo patches): the same
+  words in all but the three with Drive above 0 (its glide, as above; level difference under 0.0003 dB);
+  `check_dirtyspike.py` all ok, its figures R18's (the first DirtySpike 0 samples differ in all 7 runs; the
+  formula within 0.40 %; No noise the same dB to the tenth); check_morph (patch 18), check_live_add (patch 9) 0
+  words differ; check_nme_data, check_panel_lights, check_panel_frames, check_web_bundle ok; the three demos with
+  60 knob moves per DirtySpike on the 3.03b (`os =`), poison a5a5a5a5 and 0: no HANG, the same peaks as R18.
 - [Follow] zombieFredrik, Claude: **Follow at the control rate, in two turns: 71 cycles a sample -> 53 on the dearest
   tick, 10.5 % of a DSP -> 2.0 % by NME's figures** (Fredrik: "gör alla optimeringar du kan"; a pitch glide does not
   need 96 kHz). A control-rate type as a MasterOsc is: its master output is a control cell that audio-rate slaves
