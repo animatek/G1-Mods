@@ -1915,6 +1915,26 @@ group's first byte 1 or 2; the keyboard's velocity and note, it seems: not tried
 bytes are the place (`$10C49E` copies them there): `$110666` (the slot's base) and `$11067E` (the
 section's table of modules), as the OS does.
 
+**A parameter's value in use is at +3 of its eight bytes in the module's record** (+5 the knob's own,
++4 the last the editor was told, +6 the morph assignment it is in or `$FF`). A morph writes the value it
+gives there and leaves +5 alone; a hand writes all three. Lucy's Steps/Fill/Rot routine reads the other two
+knobs from the record, and read +5 until 2026-12-15: with two of the three in a morph group each took the
+others' patch values (Steps and Fill morphed to 31 and 32 left Fill's word at 16, by hand 32). It reads +3
+now. Seen in the bench's RAM (a dump after the morph moved: +3 31/32/31, +5 15/16/0).
+
+**Every parameter** (`G1MODS_MORPH_ALL=1 tests/check_morph.py`, 2026-12-15): all 47 modules of
+`modules/registry.json` but the bare frames, 323 parameters in 16 patches (at most 25 morph assignments
+each, packed by NME load), each moved by the morph to 48 and 127 and set by hand to what the law gives
+there; the measure is the words the 68k writes to the DSPs after the patch is in (G1_HPTRACE, read with
+the kernel's host commands, so a DSP's own state never enters), each word named by the parameter that moves
+it with ten coded runs. Two failed: Lucy (above, fixed) and Animatek's Mix1-1A, whose On keeps the Mixer
+(3)'s law: at the morph's 48 the plain law gives 0 (off) and the Mixer's gives its Y word `$00045B` (on);
+not changed here. Everything else gives the hand's words at both positions, on the rack's 3.03 and on the
+3.03b flashed through the Key's boot ROM. Not seen alone (their words move only with another's): Lucy's
+Fill and Rot (with Steps at its base Fill is held at Steps and the count's start is 0), Mix1-1A's Level
+(checked alone by hand: as by hand at 48 and 127); they were compared all the same, in the words they move
+together.
+
 **Checked** (`tests/check_morph.py`): eight parameters, Clavia's two and six of ours (a frame8 control
 variant, a frame16 one, a type of its own, a frame8 audio variant with a ratio law and with a bank, the
 Scale Quantizer's table), each moved by the editor's morph value, by the morph's value in the patch and by

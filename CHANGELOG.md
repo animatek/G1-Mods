@@ -5,6 +5,18 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Fix] zombieFredrik, Claude: **Lucy's Steps, Fill and Rot follow a morph together.** Each of the three
+  knobs' routine writes what the three make together (Fill held at Steps, the count's start (Rot * Fill) mod
+  Steps) and read the other two from the module's record at +5 of a parameter's eight bytes: the knob's own
+  value, which a morph does not change. With two or three of them in a morph group each routine took the
+  others' patch values (Steps 15 to 31 and Fill 16 to 32 by the morph left Fill's word at 16, by hand 32).
+  They read +3 now, the value in use, which the OS keeps with the morph's included (and with a hand's, as
+  before; measured in the bench's RAM). Found by `tests/check_morph.py`'s new `G1MODS_MORPH_ALL=1`: every
+  parameter of every module in `modules/registry.json` (47 modules, 323 parameters, 16 patches, the bare
+  frames left out), moved by the morph to 48 and to 127 and set by hand to what the law gives there,
+  compared by the words the 68k writes to the DSPs (G1_HPTRACE, decoded with the kernel's host commands) and
+  named by parameter with ten coded runs. Animatek's Mix1-1A is the one other module whose words differ
+  (its On, below the morph's top; reported, not changed here).
 - [Fix] zombieFredrik, Claude: **A morph moves our modules' parameters, as it moves Clavia's.** Fredrik
   (G1-Emu's app, NME): Lucy's Fill in a morph group on Knob 1 did nothing; a Wave's parameter went to a wrong
   scale. A morphed parameter is sent by the OS's morph (`$1144C4`), which takes its law from the type's `+$10`,

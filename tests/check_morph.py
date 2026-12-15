@@ -6,6 +6,8 @@
                                          also a flash that an update through a Key's boot ROM left (the
                                          image built from this tree: patch_rom.py all+panel on the 3.03b)
     G1MODS_MORPH_ONLY=Key ...            only the targets whose name has that word (rack, 3.03b, Key)
+    G1MODS_MORPH_ALL=1 ...               every parameter of every module in modules/registry.json, by the
+                                         words the 68k sends to the DSP (below, 'G1MODS_MORPH_ALL')
 
 Two patches, every morph on group 0 (range as below, group 0 on panel Knob 1), each parameter on one of
 the four outputs:
@@ -124,6 +126,311 @@ def same(kind, a, b):
     return abs(a - b) <= 0.005 * max(abs(b), 0.01)
 
 
+# ---- G1MODS_MORPH_ALL=1: every parameter of every module of ours and Javier's, by the words the 68k sends ----
+#
+# The measured outputs above need a reading made for each parameter. For all of them the measure is what the
+# module is given: every word the 68k writes to a DSP after the patch is in (G1_HPTRACE, the host port's
+# accesses, read as the kernel's commands: read_writes), and for an address one run writes and the other
+# does not, the word the run left there (G1_DUMP). A parameter's value reaches its module only as such
+# words (through our routine or Clavia's), and a word the DSP keeps for itself (a phase, a noise register,
+# the kernel's buffers) is never written, so the comparison is free of the module's own motion. The morph is
+# right when its words are the words the same values give when set by hand. Each patch (the modules of
+# registry.json, frames' variants included and the bare frames not, packed by their NME load with at most
+# 25 morph assignments, all on group 0; each parameter from its default, or 0 when the default is its
+# maximum, with the range up to its maximum) is played:
+#   base                       as it is, and without its morphs (the hand's runs have none)
+#   by hand lo/hi              every parameter set at 0.3 s to what the law gives at the morph's 48/127
+#   by hand lo/hi, later, odd  the same values reached another way: first the other position's at 0.3 s and
+#                              these at 0.4 s; these at 0.3 s and one of them again at 0.35 s: a word that
+#                              differs between the three is not a parameter's alone and is left out
+#   the morph moved lo/hi      the editor's morph message at 0.3 s
+#   coded                      ten runs that set by hand a parameter's top value or leave it at its base
+#                              by the bits of its number and their complement: a word that moved in
+#                              exactly one parameter's runs is that parameter's, so a word is named by the
+#                              parameter it belongs to, and a parameter none is found for is reported as
+#                              not seen (its value moves no DSP word, or only together with another's)
+# A module is ok when every word the morph left at lo and at hi is as by hand.
+#   G1MODS_MORPH_PATCHES=1,6   only those patches;  G1MODS_MORPH_CODED=word  the coded runs on those targets
+#   G1MODS_MORPH_JOBS=2        bench processes at once;  G1MODS_MORPH_SHOW=n  words shown of a failure
+
+ALL_LO, ALL_HI = 48, 127
+ALL_SECONDS = 0.8
+ALL_LIMIT = 25                  # morph assignments in a patch
+ALL_LOAD = {"cycles": 90, "x-mem": 95, "y-mem": 95, "prog-mem": 95, "zero-page": 95, "dyn-mem": 95}
+
+
+def all_modules():
+    """[(name, author, type, subtype or None, padded count, [(index, name, default, maximum)], load, height)]"""
+    import json
+    import re
+    reg = json.load(open(os.path.join(ROOT, "modules", "registry.json")))
+    frames = {name: int(t) for t, name in reg["frames"].items()}
+    given = {name: int(t) for t, name in reg["given"].items()}
+
+    def xml_params(name):
+        text = open(os.path.join(ROOT, "modules", name, "nme-modules.xml")).read()
+        out = []
+        for tag in re.findall(r"<parameter [^>]*>", text):
+            a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+            if a.get("class") == "parameter":
+                out.append((int(a["index"]), a["name"], int(a.get("defaultValue", 0)), int(a.get("maxValue", 127))))
+        load = {k: float(v) for k, v in re.findall(r'<attribute name="([\w-]+)" type="double" value="([\d.]+)"', text)}
+        h = re.search(r'<attribute name="height" type="integer" value="(\d+)"', text)
+        return sorted(out), load, int(h.group(1)) if h else 4
+
+    out = []
+    for name in reg["build"]:
+        if name in frames:
+            continue                                   # the bare carriers
+        info = json.load(open(os.path.join(ROOT, "modules", name, "module.json")))
+        params, load, height = xml_params(name)
+        if info.get("frame"):
+            t, sub, count = frames[info["frame"]], info["sub"], len(xml_params(info["frame"])[0])
+        else:
+            t, sub, count = given[name], None, len(params)
+        out.append((name, info.get("author", "?"), t, sub, count, params, load, height))
+    return out
+
+
+def all_patches(mods):
+    """Modules packed into patches: [[(module record, [its parameter indexes in this patch])]]."""
+    patches, cur, n, load = [], [], 0, dict.fromkeys(ALL_LOAD, 0.0)
+    for m in mods:
+        params, mload = m[5], m[6]
+        if not params:
+            continue
+        chunks = [params[i:i + ALL_LIMIT] for i in range(0, len(params), ALL_LIMIT)]
+        for ch in chunks:
+            fits = n + len(ch) <= ALL_LIMIT and all(load[k] + mload.get(k, 0) <= ALL_LOAD[k] for k in ALL_LOAD)
+            if cur and not fits:
+                patches.append(cur)
+                cur, n, load = [], 0, dict.fromkeys(ALL_LOAD, 0.0)
+            cur.append((m, [p[0] for p in ch]))
+            n += len(ch)
+            for k in ALL_LOAD:
+                load[k] += mload.get(k, 0)
+    if cur:
+        patches.append(cur)
+    return patches
+
+
+def all_patch(entries):
+    """(Patch, [(module index, record, parameter, base, range, maximum)])"""
+    modules, morphs, y = [], [], 0
+    for i, (m, which) in enumerate(entries, 1):
+        name, _, t, sub, count, params, _, height = m
+        values = [0] * count
+        for idx, _, default, maximum in params:
+            values[idx] = default
+        for idx, pname, default, maximum in params:
+            if idx in which:
+                base = default if default < maximum else 0
+                values[idx] = base
+                morphs.append((i, m, idx, base, maximum - base, maximum))
+        modules.append((i, t, 0, y, values, sub, name[:16]))
+        y += height + 1
+    return Patch(modules, [], [(i, p, r, mx) for i, _, p, _, r, mx in morphs], [], note=60), morphs
+
+
+def read_dump(d):
+    """X, Y and P of every DSP at the end of the run: {(area, DSP k * 4096 + address): word}."""
+    words = {}
+    for k in range(8):
+        for area in "xyp":
+            f = os.path.join(d, f"dsp{k}_{area}.hex")
+            if os.path.exists(f):
+                for a, v in enumerate(open(f).read().split()):
+                    words[area, k * 4096 + a] = int(v, 16)
+    return words
+
+
+def read_writes(f):
+    """The 68k's writes to the DSPs after the first event (G1_HPTRACE): {(area, DSP k * 4096 + address): the
+    last word written}. The word is TXH (the low byte of the write at +4) and TXM:TXL (+6); the kernel's
+    host commands (docs/os-internals.md, 'Linker'): $BF sets the address (r0) from it, $B2/$B3/$B4 write
+    it to X/Y/P:(r0)+, $B5/$B6/$B7 the same without the increment; the rest read or start things."""
+    tx, addr, mem = {}, {}, {}
+    area = {0xB2: ("x", 1), 0xB3: ("y", 1), 0xB4: ("p", 1), 0xB5: ("x", 0), 0xB6: ("y", 0), 0xB7: ("p", 0)}
+    for ln in open(f):
+        rw, d, reg, v = ln.split()[:4]
+        if rw != "w":
+            continue
+        d, reg, v = int(d), int(reg), int(v, 16)
+        hi, lo = tx.get(d, (0, 0))
+        if reg == 4:
+            tx[d] = (v & 0xFF, lo)
+        elif reg == 6:
+            tx[d] = (hi, v & 0xFFFF)
+        elif reg == 1:
+            if v == 0xBF:
+                addr[d] = (hi << 16 | lo) & 0xFFF
+            elif v in area:
+                mem[area[v][0], d * 4096 + addr[d]] = hi << 16 | lo
+                addr[d] = (addr[d] + area[v][1]) & 0xFFF
+    return mem
+
+
+def morph_all(targets, tmp):
+    import concurrent.futures
+    import shutil
+    import threading
+    import time
+    t0 = time.time()
+    mods = all_modules()
+    patches = all_patches(mods)
+    if os.environ.get("G1MODS_MORPH_PATCHES"):            # "1,6": only those patches (counted from 1)
+        keep = {int(v) for v in os.environ["G1MODS_MORPH_PATCHES"].split(",")}
+        patches = [p for k, p in enumerate(patches, 1) if k in keep]
+        mods = [m for m in mods if any(m is e for p in patches for e, _ in p)]
+    coded = os.environ.get("G1MODS_MORPH_CODED", "all")        # the targets the coded runs are made on ("all", or a word)
+    nparams = sum(len(m[5]) for m in mods)
+    print(f"{len(mods)} modules, {nparams} parameters, in {len(patches)} patches")
+    counter = iter(range(1 << 30))
+    lock = threading.Lock()
+    verdicts = {}                                       # (target, module) -> [lines]
+    ok_all = True
+
+    def run(target, image, env, text, args):
+        with lock:
+            k = next(counter)
+        d = os.path.join(tmp, f"r{k}")
+        os.makedirs(d)
+        pch = os.path.join(d, "m.pch")
+        open(pch, "w").write(text)
+        hp = os.path.join(d, "hp.txt")
+        e = dict(os.environ, G1_MODULES_XML=XML, G1_DUMP=d, G1_HPTRACE=hp, **env)
+        e.pop("G1_HPTRACE_BOOT", None)
+        e.setdefault("G1_BOOTMS", "4000")
+        r = subprocess.run(["nice", "-n", "19", BIN, image, pch, "--note", "60", "--seconds", str(ALL_SECONDS), *args],
+                           env=e, capture_output=True, text=True, errors="replace", timeout=900)
+        out = r.stdout + r.stderr
+        words = read_dump(d)
+        writes = read_writes(hp) if os.path.exists(hp) else {}
+        shutil.rmtree(d)
+        hang = next((ln for ln in out.splitlines() if ln.startswith("HANG")), None)
+        bad = hang or (None if words else f"no DSP dump (exit {r.returncode})")
+        return (words, writes), bad
+
+    for target, image, env in targets:
+        jobs = {}
+        with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("G1MODS_MORPH_JOBS", "2"))) as pool:
+            for pi, entries in enumerate(patches):
+                patch, morphs = all_patch(entries)
+                lo, hi = patch.law(ALL_LO), patch.law(ALL_HI)
+                hand = lambda vals, at: [a for (mod, p), v in vals.items() for a in ("--param-at", f"{at}:1:{mod}:{p}:{v}")]
+                runs = {"base": (patch.text(), []),
+                        "base plain": (patch.text(morphs=False), []),
+                        "hand lo": (patch.text(morphs=False), hand(lo, 0.3)),
+                        "hand lo later": (patch.text(morphs=False), hand(hi, 0.3) + hand(lo, 0.4)),
+                        "hand lo odd": (patch.text(morphs=False), hand(lo, 0.3) + hand(dict([next(iter(lo.items()))]), 0.35)),
+                        "morph lo": (patch.text(), ["--param-at", f"0.3:2:1:0:{ALL_LO}"]),
+                        "hand hi": (patch.text(morphs=False), hand(hi, 0.3)),
+                        "hand hi later": (patch.text(morphs=False), hand(lo, 0.3) + hand(hi, 0.4)),
+                        "hand hi odd": (patch.text(morphs=False), hand(hi, 0.3) + hand(dict([next(iter(hi.items()))]), 0.35)),
+                        "morph hi": (patch.text(), ["--param-at", f"0.3:2:1:0:{ALL_HI}"])}
+                if coded == "all" or coded in target:
+                    for bit in range(5):
+                        for c in (0, 1):
+                            sel = {(mod, p): v for j, ((mod, p), v) in enumerate(hi.items()) if ((j + 1) >> bit & 1) != c}
+                            runs[f"code {bit} {c}"] = (patch.text(morphs=False), hand(sel, 0.3))
+                for name, (text, args) in runs.items():
+                    jobs[pi, name] = pool.submit(run, target, image, env, text, args)
+        print(f"{target}: {len(jobs)} runs, {time.time() - t0:.0f} s since the start")
+        for pi, entries in enumerate(patches):
+            patch, morphs = all_patch(entries)
+            res = {name: jobs[key].result() for key in jobs if key[0] == pi for name in [key[1]]}
+            bad = [f"{n}: {b}" for n, (_, b) in res.items() if b]
+            mods_here = [m for m, _ in entries]
+            if bad:
+                for m in mods_here:
+                    verdicts.setdefault((target, m[0]), []).append("WRONG: the bench run failed: " + "; ".join(bad[:3]))
+                ok_all = False
+                continue
+            dump = {n: r[0][0] for n, r in res.items()}
+            wr = {n: r[0][1] for n, r in res.items()}
+            base = dump["base plain"]
+            # what the module got from the 68k: the last word written to each X address after the patch was
+            # in, else what the load left there (the end's dump: DSP state words are never written, so only
+            # an address one run writes and the other does not reads the dump)
+            val = lambda n, a: wr[n].get(a, dump[n][a])
+            # an address whose word differs between ways of setting the same values (other times, other
+            # messages before) is not a parameter's: left out
+            timed = {a for pos in ("lo", "hi") for var in ("later", "odd")
+                     for a in set(wr[f"hand {pos}"]) | set(wr[f"hand {pos} {var}"])
+                     if val(f"hand {pos}", a) != val(f"hand {pos} {var}", a)}
+            keys = list(patch.law(ALL_HI))                     # [(module index, parameter)] in code order
+            names = {(i, idx): f"{m[0]}.{pname}" for i, (m, _) in enumerate(entries, 1) for idx, pname, _, _ in m[5]}
+            owners = {}                                         # address -> the parameters its moves fit
+            if "code 0 0" in wr:
+                for a in set().union(*(wr[f"code {bit} {c}"] for bit in range(5) for c in (0, 1))) - timed:
+                    d = {(bit, c): val(f"code {bit} {c}", a) != base[a] for bit in range(5) for c in (0, 1)}
+                    if not any(d.values()):
+                        continue
+                    # each parameter that moves the word moves it in the runs its bits select; a word of one
+                    # parameter moves in exactly its runs, a word of several in the union of theirs
+                    fits = [k for j, k in enumerate(keys) if all(d[bit, 1 - ((j + 1) >> bit & 1)] for bit in range(5))]
+                    union = {(bit, c) for j, k in enumerate(keys) if k in fits for bit in range(5) for c in (0, 1)
+                             if ((j + 1) >> bit & 1) != c}
+                    owners[a] = fits if fits and union == {x for x, v in d.items() if v} else []
+            own = {k: [a for a, f in owners.items() if f == [k]] for k in keys}
+            shared = {k: [a for a, f in owners.items() if k in f and len(f) > 1] for k in keys}
+            wrong = {}                                          # parameter or None -> [(position, address, base, hand, morph)]
+            for pos in ("lo", "hi"):
+                for a in sorted((set(wr[f"hand {pos}"]) | set(wr[f"morph {pos}"])) - timed):
+                    h, m_ = val(f"hand {pos}", a), val(f"morph {pos}", a)
+                    if h == m_:
+                        continue
+                    for k in owners.get(a) or [None]:
+                        wrong.setdefault(k, []).append((pos, a, base[a], h, m_))
+            moved = sum(1 for a in set(wr["hand hi"]) - timed if val("hand hi", a) != base[a])
+            at = lambda a: f"DSP{a[1] // 4096} {a[0].upper()}:${a[1] % 4096:03x}"
+            law_lo, law_hi = patch.law(ALL_LO), patch.law(ALL_HI)
+            for i, (m, which) in enumerate(entries, 1):
+                lines = []
+                for idx in which:
+                    k = (i, idx)
+                    tag = f"{names[k].split('.', 1)[1]} (p{idx}, {law_lo[k]}/{law_hi[k]})"
+                    if wrong.get(k):
+                        pos, a, b, h, m_ = wrong[k][0]
+                        how = "the morph left the base" if m_ == b else "the morph gave another value"
+                        alone = "its own" if owners.get(a) == [k] else "shared with " + ", ".join(names[q] for q in owners[a] if q != k)
+                        lines.append(f"WRONG {tag}: {len(wrong[k])} words differ ({alone}), first {pos} {at(a)}: "
+                                     f"morph ${m_:06x}, by hand ${h:06x}, base ${b:06x}: {how}")
+                    elif "code 0 0" in wr and not own[k] and not shared[k]:
+                        lines.append(f"not seen: {tag}: no DSP word moves with it alone")
+                    elif "code 0 0" in wr and not own[k]:
+                        lines.append(f"seen only in words shared with others: {tag}")
+                verdicts.setdefault((target, m[0]), []).extend(lines)
+            if None in wrong:
+                ok_all = False
+                where = ", ".join(f"{pos} {at(a)} morph ${m_:06x} hand ${h:06x} base ${b:06x}" for pos, a, b, h, m_ in wrong[None][:int(os.environ.get("G1MODS_MORPH_SHOW", "4"))])
+                verdicts.setdefault((target, None), []).append(
+                    f"WRONG in patch {patches.index(entries) + 1} ({', '.join(m[0] for m, _ in entries)}): {len(wrong[None])} "
+                    f"words no parameter's moves explain differ (without the coded runs no word is named): {where}")
+            print(f"  patch {patches.index(entries) + 1}: {', '.join(m[0] for m, _ in entries)}: {len(morphs)} parameters, "
+                  f"{moved} words moved by hand, {len(owners)} named, {len(timed)} timed left out, "
+                  f"{sum(len(v) for v in wrong.values())} differ")
+
+    print()
+    for target, _, _ in targets:
+        for m in mods:
+            name, author = m[0], m[1]
+            if not m[5]:
+                print(f"{target}: {name} ({author}): no parameters")
+                continue
+            lines = verdicts.get((target, name), ["WRONG: not run"])
+            wrongs = [ln for ln in lines if ln.startswith("WRONG")]
+            ok_all &= not wrongs
+            head = "WRONG" if wrongs else "ok"
+            print(f"{target}: {name} ({author}, {len(m[5])} parameters): {head}")
+            for ln in lines:
+                print(f"    {ln}")
+        for ln in verdicts.get((target, None), []):
+            print(f"{target}: {ln}")
+    print(f"{time.time() - t0:.0f} s")
+    return ok_all
+
+
 def main():
     ok = True
 
@@ -132,14 +439,20 @@ def main():
         print(f"{what}: {detail} -> {'ok' if good else 'WRONG'}")
         ok &= bool(good)
 
+    only = os.environ.get("G1MODS_MORPH_ONLY")      # a word of a target's name: that one alone (only it is built)
+    wanted = lambda name: not only or only in name
     with tempfile.TemporaryDirectory() as tmp:
-        rom = os.path.join(tmp, "rom.bin")
-        subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "all", RACK, rom],
-                       check=True, capture_output=True)
         subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "make_nme_data.py"),
                         os.path.join(ROOT, "..", "Nomad2026", "data"), os.path.dirname(XML)], check=True, capture_output=True)
-        targets = [("rack 3.03", rom, {})]
-        if os.path.exists(CLAVIA):
+        targets = []
+        if wanted("rack 3.03"):
+            rom = os.path.join(tmp, "rom.bin")
+            subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "all", RACK, rom],
+                           check=True, capture_output=True)
+            targets.append(("rack 3.03", rom, {}))
+        if not wanted("3.03b (os =)"):
+            pass
+        elif os.path.exists(CLAVIA):
             ours = os.path.join(tmp, "os.bin")
             subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "all+panel", CLAVIA, ours],
                            check=True, capture_output=True)
@@ -149,9 +462,12 @@ def main():
         if os.environ.get("G1MODS_FLASH_IN") and os.environ.get("G1MODS_BOOT_ROM"):
             targets.append(("3.03b flashed through the Key's boot ROM", os.environ["G1MODS_BOOT_ROM"],
                             {"G1_FLASH_IN": os.environ["G1MODS_FLASH_IN"], "G1_BOOTMS": "8000", "G1_BOOTREADY": "500"}))
-
-        only = os.environ.get("G1MODS_MORPH_ONLY")      # a word of a target's name: that one alone
-        for target, image, env in [t for t in targets if not only or only in t[0]]:
+        targets = [t for t in targets if wanted(t[0])]
+        if os.environ.get("G1MODS_MORPH_ALL"):
+            ok = morph_all(targets, tmp)
+            print("OK" if ok else "FAILED")
+            sys.exit(0 if ok else 1)
+        for target, image, env in targets:
             for patch, m in CASES:
                 def play(text, *args, prepress=None):
                     pch, wav = os.path.join(tmp, "m.pch"), os.path.join(tmp, "m.wav")

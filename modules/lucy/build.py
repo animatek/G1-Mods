@@ -25,7 +25,7 @@ def advance(rate, n=PULSES):
 
 # Swing, 0..63: the pair's second step starts at SP (0: half way; 0.75: seven eighths)
 SWING = [v * 0.75 / 63 for v in range(64)]
-VALUE = 0x29                                     # a parameter's value in the module's record: +$24 + 8 a parameter, + 5
+VALUE = 0x27                                     # a parameter's value in use, the morph's included: +$24 + 8 a parameter, + 3
 #           Rate Wave Width Phase Swing Steps Fill Rot Prob Loop     (Steps is the knob + 1)
 DEFAULTS = (8, 0, 64, 0, 0, 15, 16, 0, 127, 0)
 SEED = 0x1F3A5                                  # the lane's own part of a looped round's first dice
@@ -93,7 +93,10 @@ def build(b, new_type):
         """The routine of one of a pattern's three knobs (which: steps, fill or rot), which writes what the three
         make together: Fill held at Steps, and where the count starts, (Rot * Fill) mod Steps; Steps' its own
         word as well. The knob turned is in d3; the other two are read from the module's record, which a value
-        routine is not given. The request it is handed starts with the place (slot, section, voice, module,
+        routine is not given: the byte at +3 of a parameter's eight, the value in use with the morph's
+        included. Until 2026-12-15 it was +5, the knob's own value, which a morph leaves alone: with two of the
+        three in a morph group, each routine took the other's patch value and the pattern stayed as it was
+        (tests/check_morph.py, G1MODS_MORPH_ALL; NOTES.md, "Morphs on our types"). The request it is handed starts with the place (slot, section, voice, module,
         parameter; $10C49E copies it there), so the record is found from that, as the OS finds it: the slot's
         base ($110666), its section's table of modules ($11067E), the module's entry. Until 2026-12-15 it took
         the table from the caller's a4, which only the OS's loop over the voices ($10DA00) leaves there; the
