@@ -5,6 +5,25 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
+  % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
+  12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57
+  s at 1), and at 0 the hold: g is 0 and the output stays on the pitch it had; a CV that takes Follow below 0 holds
+  too, and raised again it glides on from there. g is applied as a shift of the 48-bit product (S += ((V - S)(1 - F /
+  2)) 2^-s), so the slow end keeps all its digits (a 24-bit g had 1 or 2 bits left there). The log's cubic is a
+  quintic and the power's a quartic (0.02 and 0.01 cent): a held output is the old pitch within those, and with the
+  cubic it was 0.6 cent off and moved with the master. 62 -> 71 cycles, 12 -> 15 X words, the package (510 bytes
+  for Follow), a 512-byte table in the flash. `check_follow.py` rewritten (each step a run of its own, Follow at 127
+  until 50 ms before it; tau fitted to the glide, the LFO slowed to 5.8 s a half for the slow end): tau up and down
+  at Follow 96 5.6/5.6 ms, 80 13.5/13.5, 72 22.3/22.3, 64 34.1/34.1, 48 89.0/89.0, 32 215.5/215.5, 24 356/356, 20
+  575/575, 16 1.21/1.21 s, 12 2.94/2.94, 8 7.72/7.72, 4 23.97/23.97, 1 56.74/56.74 s, each the one-pole's within
+  0.1 %, up/down 1.000 (0.998 with the cubic), no stall; Follow 0 holds within 0.032 cent for a second while the
+  master is an octave away, and Follow 64 then glides on at its tau; Follow 24 with the CV at -40 the same (0.030
+  cent, on at Follow 24's tau); CV +-8, nothing in Mst, moving knobs as before. `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 18, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`,
+  `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `follow-hold`; only the cycles change).
+  The demo with Follow, CV amt and Knob 1 moved, Follow at 0 for a while, on the 3.03b as `os =` with the
+  registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
 - [strikefold] zombieFredrik, Claude: **its display draws the VCA**: the fold-display gets `vca="0.3" hold="3"` (NME 6684f20 reads them): below 0.3 of Fold only the level moves (at 0 nothing), then the folds, the top held as the sound has it. Fredrik: the old picture showed folds where the module was silent.
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike rebuilt with an Angle and a Drive** (Fredrik's decision after the
   measurement below: a memoryless shaper puts its spike where the input peaks, so a fold after it can only swap

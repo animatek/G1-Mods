@@ -16,29 +16,30 @@
   ],
   "about": [
     "A second voice that trails the first. Put Follow between a master and its slaves: the slaves play the master's pitch, but they get there late, sliding up and down to each new note while the master is already on it. A slave on the master itself and one behind Follow make two voices that part on every change of pitch and meet again where it rests.",
-    "Follow says how closely they keep up. At its top they are the master, note for note; turned down, they lag more and more, from a slur you barely hear to a slow slide of more than a second. The glide is in pitch, so an octave up takes as long as an octave down, low or high on the keyboard. The CV moves Follow: an envelope or an LFO that tightens and loosens the lag, positive faster, negative slower.",
+    "Follow says how closely they keep up. At its top they are the master, note for note; turned down, they lag more and more, from a slur you barely hear to a slide of a second, and near the bottom the lag runs away: several seconds, then most of a minute. At 0 they no longer follow at all and stay on the pitch they had, wherever the master goes. The glide is in pitch, so an octave up takes as long as an octave down, low or high on the keyboard. The CV moves Follow: an envelope or an LFO that tightens and loosens the lag, positive faster, negative slower, and enough of it below zero lets go of the master as Follow 0 does, until it rises again and the voice glides on from where it stopped.",
     "Anything that drives slaves can go in: a MasterOsc, a PLL, an LFO's master output, so a glide can sit on a whole family of slave oscillators or LFOs at once, and each of them still keeps its own ratio to the line."
   ],
   "usage": [
     "A MasterOsc into Mst, an OscSlvE on Follow's Mst and another OscSlvE on the MasterOsc itself: play notes and hear the second voice slide after the first.",
-    "Turn Follow up to its top: the two play as one. Down to the middle: a short portamento. To the bottom: the trailing voice takes seconds to arrive.",
+    "Turn Follow up to its top: the two play as one. Down to the middle: a short portamento. Near the bottom: the trailing voice takes seconds to arrive. At 0 it stays where it is: a held note under the moving one.",
     "Set the trailing slave a fifth up and play a line: two voices that move apart and come back together.",
-    "Send an envelope to CV with CV amt up: the glide is short as a note starts and long as the envelope falls."
+    "Send an envelope to CV with CV amt up: the glide is short as a note starts and long as the envelope falls.",
+    "Hold a chord tone: set Follow to 0 while the master plays one note, and the trailing voice stays on it while the master moves on; turn Follow up again and it slides after."
   ],
   "controls": {
-    "follow": "How closely the output keeps up with the master. At the top it is the master; lower, it glides to each new pitch, longer and longer, from about 1 ms to more than a second (12 steps double the time). The glide is as long up as down.",
-    "cv amt": "How much the CV moves Follow. At its top a full CV covers the whole range and more."
+    "follow": "How closely the output keeps up with the master. At the top it is the master; lower, it glides to each new pitch, longer and longer: about 1 ms near the top, a third of a second at a fifth of the way up, then faster growing to seconds and most of a minute just above 0. At 0 it does not follow: it holds the pitch it has. The glide is as long up as down.",
+    "cv amt": "How much the CV moves Follow. At its top a full CV covers the whole range and more, down to holding."
   },
   "inputs": {
     "mst": "The master line to follow: a MasterOsc's Slv, a PLL's Mst, an LFO's master output. With nothing in it, E4, as a slave with nothing in its master input plays.",
-    "cv": "Moves Follow, by CV amt: above zero it keeps up faster, below zero it lags more."
+    "cv": "Moves Follow, by CV amt: above zero it keeps up faster, below zero it lags more, and far enough below it holds, as Follow 0 does."
   },
   "outputs": {
     "mst": "The master, followed: plug slave oscillators into it, Clavia's or ours, as into a MasterOsc's Slv."
   },
-  "notes": "A one-pole low-pass on the master's pitch. The master's word (an increment) is taken to a log (the octave from a count of leading bits, a cubic within it, 1 cent at worst), lagged there in 48 bits, so a slow glide never stops short of the note, and the output is the master times 2 to the power of how far the lag still has to go (a cubic again, a quarter of a cent): when the lag has arrived that is the master itself, whatever the log's error. The lag's coefficient is 2^-L, L from Follow (12 steps an octave of the time) less CV times CV amt. 60 cycles a sample, 12 X words, 58 words of code.",
+  "notes": "A one-pole low-pass on the master's pitch. The master's word (an increment) is taken to a log (the octave from a count of leading bits, a quintic within it, 0.02 cent at worst), lagged there in 48 bits, so a slow glide never stops short of the note, and the output is the master times 2 to the power of how far the lag still has to go (a quartic, 0.01 cent): when the lag has arrived that is the master itself, whatever the log's error. The lag's coefficient is 2^-L, L from a table for Follow (12 steps an octave of the time from 126 to 24, then a curve that stretches to 57 s at 1) less CV times CV amt; it is applied as a shift of the 48-bit product, so the slowest still keep all their digits. At L of 24 octaves and above (Follow 0, or the CV) the coefficient is 0: the output holds, on the pitch it had within 0.05 cent wherever the master goes. 71 cycles a sample, 15 X words, 69 words of code.",
   "credits": "After the Follow control of Make Noise's DPO, which lets its second oscillator's pitch lag behind the first's. The glide itself was first written as TZFM's Lag, taken out of TZFM again.",
   "patch_notes": {
-    "follow.pch": "A MasterOsc into Follow, an OscSlvE a fifth up on Follow's Mst (output 1) and another on the MasterOsc itself (output 2). An LFO's square steps the MasterOsc up and down an octave each second; a slow LFO is on Follow's CV. Knob 1 is Follow, Knob 2 CV amt: the trailing fifth slides after every step, and with CV amt up the slide breathes with the LFO."
+    "follow.pch": "A MasterOsc into Follow, an OscSlvE a fifth up on Follow's Mst (output 1) and another on the MasterOsc itself (output 2). An LFO's square steps the MasterOsc up and down an octave each second; a slow LFO is on Follow's CV. Knob 1 is Follow, Knob 2 CV amt: the trailing fifth slides after every step, and with CV amt up the slide breathes with the LFO. Knob 1 at 0: the fifth stays where it is while the master steps on."
   }
 }
