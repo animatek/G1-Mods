@@ -21,6 +21,9 @@ then X) gives the cell after every edge, which is compared with Out a little aft
 - Gate: high from a move that found a cell, while that clock is high; low on a hold.
 - Range: Out scales with it; Out is the value as a unipolar Constant has it (value / 128 of 0.25).
 - Every cell off: nothing moves, Gate stays low.
+- Wait (Off 1): every cell in order, on or off (X and Y say so); the model's gate (none on an off cell) and Out
+  (the last cell that was on); with Clk Y, XY and a path; Rst to the first cell even when it is off, and a rest
+  there; every cell off: it walks, silent. Off and a switch turned while it plays.
 - Switches turned while it plays (the switches' routine on the 68k): the path without the cells, then with one
   back; a value turned: Out follows.
 - The step LEDs: the OS's meter carries the cell, 0-15.
@@ -49,9 +52,9 @@ CART = 3                   # the Cartesian's module (the first of them)
 OUT4 = 2                   # the 4Output
 
 
-def params(on=(1,) * 16, values=VALUES, path=0, rng=127):
-    """A Cartesian's 40 parameters: path is the knob, 0 XY, 1-16 the paths."""
-    return list(values) + list(on) + [path, rng] + [0] * 6
+def params(on=(1,) * 16, values=VALUES, path=0, rng=127, off=0):
+    """A Cartesian's 40 parameters: path is the knob, 0 XY, 1-16 the paths; off 0 Skip, 1 Wait."""
+    return list(values) + list(on) + [path, rng, off] + [0] * 5
 
 
 def patch(carts, others=(), cables=(), outs=(), name="Cartesian"):
@@ -123,6 +126,13 @@ def edges(x):
     return [i for i in range(SETTLE, len(x)) if x[i] > 0 >= x[i - 1]]
 
 
+def cell_xy(x, y):
+    """The cell X and Y put out (a quarter of a logic high a column, a row), or None."""
+    c, r = x / (HIGH / 4), y / (HIGH / 4)
+    good = all(abs(v - round(v)) < 0.01 and 0 <= round(v) < 4 for v in (c, r))
+    return 4 * round(r) + round(c) if good else None
+
+
 def cell_of(v, rng=127):
     """The cell whose value Out is at, or None."""
     f = (v / HIGH * 128 / (rng / 127) - 4) / 8
@@ -131,17 +141,25 @@ def cell_of(v, rng=127):
 
 class Model:
     """The module as its texts say it works, one event at a time (no ticks): the cell, the step, Clk Y's paths
-    and the arming (Rst arms, and the module stays armed until a clock finds a cell that is on). move() returns
-    whether a clock found a cell that is on (its gate)."""
+    and the arming (Rst arms, and the module stays armed until a clock finds a cell). In Wait (wait) a clock
+    lands on every cell, on or off. move() returns None when nothing moved, else whether the cell it moved to is
+    on (its gate). vcell is the cell Out plays: the last one moved to that is on (None: not known yet)."""
 
-    def __init__(self, on, mode, path, cell=0, s=0, yoff=0, arm=True):
-        self.on, self.mode, self.path = on, mode, path
+    def __init__(self, on, mode, path, cell=0, s=0, yoff=0, arm=True, wait=False):
+        self.on, self.mode, self.path, self.wait = on, mode, path, wait
         self.cell, self.s, self.yoff, self.arm = cell, s, yoff, arm
+        self.vcell = None
+
+    def land(self, s, cell):
+        self.s, self.cell = s, cell
+        if self.on[cell]:
+            self.vcell = cell
+        return bool(self.on[cell])
 
     def find(self, cells, q):
         for i in range(16):
             t = (q + 1 + i) % 16
-            if self.on[cells[t]]:
+            if self.wait or self.on[cells[t]]:
                 return t
         return None
 
@@ -149,36 +167,30 @@ class Model:
         """Rst's search: the first step on the path (a path), the first cell in rows (XY)."""
         p = (self.path + self.yoff) % 16 if self.mode else 0
         t = self.find(PATHS[p][1], 15)
-        if t is not None:
-            self.s, self.cell = t, PATHS[p][1][t]
-        return t is not None
+        return None if t is None else self.land(t, PATHS[p][1][t])
 
     def move(self, kind):
         if kind == "R":
             self.yoff, self.arm = 0, True
             self.first()
-            return False
+            return None
         if self.arm:
-            self.arm = not self.first()
-            return not self.arm
+            got = self.first()
+            self.arm = got is None
+            return got
         r, c = divmod(self.cell, 4)
         if self.mode == 0:
             # along the row (Clk X) or down the column (Clk Y): the path restricted to them
             cells = [4 * r + (c + 1 + i) % 4 for i in range(4)] if kind == "X" else [4 * ((r + 1 + i) % 4) + c for i in range(4)]
-            nxt = next((x for x in cells if self.on[x]), None)
+            nxt = next((x for x in cells if self.wait or self.on[x]), None)
             if nxt is None:
-                return False
-            self.cell = nxt
-            self.s = nxt if kind == "X" else 4 * (nxt % 4) + nxt // 4
-            return True
+                return None
+            return self.land(nxt if kind == "X" else 4 * (nxt % 4) + nxt // 4, nxt)
         if kind == "Y":
             self.yoff = (self.yoff + 1) % 16
         cells = PATHS[(self.path + self.yoff) % 16][1]
         t = self.find(cells, self.s if kind == "X" else (self.s - 1) % 16)
-        if t is None:
-            return False
-        self.s, self.cell = t, cells[t]
-        return True
+        return None if t is None else self.land(t, cells[t])
 
 
 def events(order="RYX", **inputs):
@@ -187,17 +199,17 @@ def events(order="RYX", **inputs):
     return sorted(((i, k) for k, ch in inputs.items() for i in edges(ch)), key=lambda e: (e[0] // 4, order.index(e[1])))
 
 
-def fit(evs, cells, on, mode, path, arm_states=(False, True)):
-    """The model's start (cell, step, Y's paths, armed) from which its cell after every event is the one read
-    (cells, None where nothing could be read), or None."""
+def fit(evs, cells, on, mode, path, arm_states=(False, True), wait=False, key="cell"):
+    """The model's start (cell, step, Y's paths, armed) from which its cell (key "vcell": the cell Out plays)
+    after every event is the one read (cells, None where nothing could be read), or None."""
     for cell in range(16):
         for s in range(16):
             for yoff in (range(16) if mode else (0,)):
                 for arm in arm_states:
-                    m = Model(on, mode, path, cell, s, yoff, arm)
+                    m = Model(on, mode, path, cell, s, yoff, arm, wait)
                     for (_, k), want in zip(evs, cells):
                         m.move(k)
-                        if want is not None and m.cell != want:
+                        if want is not None and getattr(m, key) not in (want, None if key == "vcell" else -1):
                             break
                     else:
                         return (cell, s, yoff, arm)
@@ -235,14 +247,18 @@ def main():
         play_text = lambda text, seconds: record(rom, xml, text, tmp, seconds)
 
         def run(what, on=(1,) * 16, mode=0, path=0, y=None, rst=None, others=(), rec=("gate", "X", "Y"),
-                seconds=2, fits=True, rng=127, wires=()):
+                seconds=2, fits=True, rng=127, wires=(), off=0, start=None):
             """One Cartesian, Clk X from the ClkGen (48 Hz), Clk Y and Rst from what is given ((module, output)).
             Out on channel 1, what rec names on the others (gate, X, Y, R, xo, yo, or a (module, output)).
             The model is fitted to the cells read after the events of the inputs recorded. mode and path are the
-            model's: mode 0 is XY (the knob at 0), else path 0-15 is the knob at path + 1."""
+            model's: mode 0 is XY (the knob at 0), else path 0-15 is the knob at path + 1. With X and Y (xo, yo)
+            recorded the cells are read from them, else from Out (not in Wait, off 1, where Out holds on an off
+            cell); in Wait Out is checked against the model's last cell that is on. start: the model's start, from
+            a run before of the same patch (the bench is the same every run), instead of a fit."""
             cables = [(CART, 0, 1, 0)] + ([(CART, 1, *y)] if y else []) + ([(CART, 2, *rst)] if rst else []) + list(wires)
             src = {"X": (1, 0), "Y": y, "R": rst, "gate": (CART, 1), "xo": (CART, 2), "yo": (CART, 3)}
-            out, *chans = play([params(on=on, path=path + 1 if mode else 0, rng=rng)], others, cables,
+            wait = bool(off)
+            out, *chans = play([params(on=on, path=path + 1 if mode else 0, rng=rng, off=off)], others, cables,
                                [(CART, 0)] + [src[r] if isinstance(r, str) else r for r in rec], seconds=seconds)
             ch = dict(zip([r if isinstance(r, str) else "other" for r in rec], chans))
             res = dict(out=out, pc=record.pc, **ch)
@@ -250,20 +266,47 @@ def main():
                 return res
             assert (not y or "Y" in ch) and (not rst or "R" in ch)
             evs = events(**{k: ch[k] for k in "XYR" if k in ch})
-            cells = [None if v is None else cell_of(v, rng) for v in after(evs, len(out), out)]
-            start = fit(evs, cells, on, mode, path)
-            unread = sum(c is None for c, v in zip(cells, after(evs, len(out), out)) if v is not None)
+            from_out = not ("xo" in ch and "yo" in ch)
+            if not from_out:
+                cells = [None if v is None else cell_xy(*v)
+                         for v in after(evs, len(out), list(zip(ch["xo"], ch["yo"])))]
+            else:
+                cells = [None if v is None else cell_of(v, rng) for v in after(evs, len(out), out)]
             kinds = ", ".join(f"{sum(e[1] == k for e in evs)} {k}" for k in "XYR" if k in ch)
-            report(what, start is not None and unread < len(cells) // 10 and len(set(cells)) > 2,
-                   f"{len(evs)} events ({kinds}), {len(set(cells) - {None})} cells, as the model from {start}")
+            if start is None:
+                start = fit(evs, cells, on, mode, path, wait=wait, key="vcell" if wait and from_out else "cell")
+                unread = sum(c is None for c, v in zip(cells, after(evs, len(out), out)) if v is not None)
+                report(what, start is not None and unread < len(cells) // 10 and len(set(cells)) > 2,
+                       f"{len(evs)} events ({kinds}), {len(set(cells) - {None})} cells, as the model from {start}")
             res.update(evs=evs, cells=cells, start=start)
+            for c, place in (("xo", lambda cell: cell % 4), ("yo", lambda cell: cell // 4)):
+                if start is not None and c in ch and from_out:
+                    # one of X and Y, in a run again with a start known: the cell's column (row) after each event
+                    m, n, bad = Model(on, mode, path, *start, wait=wait), 0, 0
+                    for (_, k), v in zip(evs, after(evs, len(out), ch[c])):
+                        m.move(k)
+                        if v is not None:
+                            n += 1
+                            bad += abs(v - place(m.cell) * HIGH / 4) > 40
+                    report(f"{what}: {c[0].upper()}", n > 20 and bad == 0,
+                           f"{n} events, {bad} not the model's cell's {'column' if c == 'xo' else 'row'}")
+            if start is not None and wait:
+                m, n, bad = Model(on, mode, path, *start, wait=True), 0, 0
+                for (_, k), v in zip(evs, after(evs, len(out), out)):
+                    m.move(k)
+                    if v is not None and m.vcell is not None:
+                        n += 1
+                        bad += cell_of(v, rng) != m.vcell
+                report(f"{what}: Out", n > 20 and bad == 0,
+                       f"{n} events, Out {bad} times not the value of the model's last cell that is on")
             if start is not None and "gate" in ch:
-                m, gs, flags = Model(on, mode, path, *start), None, []
+                m, gs, flags = Model(on, mode, path, *start, wait=wait), None, []
                 for _, k in evs:
                     if gs == k or k == "R":
                         gs = None
-                    if m.move(k):
-                        gs = k
+                    got = m.move(k)
+                    if got is not None:
+                        gs = k if got else None
                     flags.append(gs)
                 # the gate as the model has it, read every 50 samples but near an edge or a clock's fall
                 near = sorted({i for c in ("X", "Y", "R") if c in ch for i in range(SETTLE, len(out))
@@ -367,6 +410,53 @@ def main():
         moves = sum(1 for i in range(SETTLE, len(r["out"])) if r["out"][i] != r["out"][i - 1])
         report("Every cell off: it holds", moves == 0 and max(r["gate"][SETTLE:]) <= 0 and len(edges(r["X"])) > 50,
                f"{len(edges(r['X']))} Clk X and {len(edges(r['Y']))} Clk Y: Out moved {moves} times, the gate's top {max(r['gate'][SETTLE:])}")
+        # Wait (Off 1): every cell in order, on or off; on an off cell no gate, Out holds, X and Y move
+        r = run("Wait, Path 4 (ColSnk), cells off", on=holes, mode=1, path=3, off=1, rec=("X", "xo", "yo"))
+        seen = set(r["cells"]) - {None}
+        report("Wait: the off cells are landed on", seen == set(range(16)), f"cells seen (X and Y) {sorted(seen)}")
+        run("Wait, Path 4 (ColSnk), cells off, the gate", on=holes, mode=1, path=3, off=1, rec=("gate", "X"),
+            start=r["start"])
+        r = run("Wait, XY, cells off, Clk Y", on=off, off=1, y=(10, 0), others=[lfo(10, 100)])
+        for c in ("xo", "yo"):
+            run("Wait, XY, cells off, Clk Y, again", on=off, off=1, y=(10, 0), others=[lfo(10, 100)],
+                rec=("X", "Y", c), start=r["start"])
+        r = run("Wait, Path 9 (Back), cells off, Clk Y", on=holes, mode=1, path=8, off=1, y=(10, 0),
+                others=[lfo(10, 100)])
+        for c in ("xo", "yo"):
+            run("Wait, Path 9 (Back), cells off, Clk Y, again", on=holes, mode=1, path=8, off=1, y=(10, 0),
+                others=[lfo(10, 100)], rec=("X", "Y", c), start=r["start"])
+        # Rst in Wait: the first cell, on or off (here off), and the next clock plays it: a rest
+        first_off = [0] + [1] * 15
+        r = run("Wait, XY, Rst, the first cell off", on=first_off, off=1, rst=(11, 0), others=[lfo(11, 80)],
+                rec=("gate", "X", "R"), seconds=3)
+        run("Wait, XY, Rst, the first cell off, again", on=first_off, off=1, rst=(11, 0), others=[lfo(11, 80)],
+            rec=("X", "R", "xo"), seconds=3, start=r["start"])
+        rs = [k for k, (i, e) in enumerate(r["evs"]) if e == "R"]
+        nxt = [r["evs"][k + 2][0] for k in rs if k + 2 < len(r["evs"]) and r["evs"][k + 1][1] == r["evs"][k + 2][1] == "X"]
+        cells2 = [cell_of(r["out"][min(i + 200, len(r["out"]) - 1)]) for i in nxt]
+        report("Wait: Rst, then a rest on the first cell (off), then cell 2", len(rs) >= 3 and set(cells2) == {1},
+               f"{len(rs)} Rst; the cell Out plays after the second Clk X {cells2}")
+        # every cell off in Wait: it still walks (X and Y move), silent: no gate, Out held
+        r = run("Wait, all off", on=(0,) * 16, mode=1, path=0, off=1, rec=("gate", "xo", "yo"), fits=False)
+        moves = sum(1 for i in range(SETTLE, len(r["out"])) if r["out"][i] != r["out"][i - 1])
+        seen = {cell_xy(x, y) for x, y in zip(r["xo"][SETTLE:], r["yo"][SETTLE:])} - {None}
+        report("Wait, every cell off: it walks, silent", moves == 0 and max(r["gate"][SETTLE:]) <= 0 and seen == set(range(16)),
+               f"cells seen (X and Y) {len(seen)}, Out moved {moves} times, the gate's top {max(r['gate'][SETTLE:])}")
+        # Off and the switches turned while it plays (the 68k routine): Path 1 (Rows), cells 2 and 7 off
+        some = [1, 0, 1, 1, 1, 1, 0, 1] + [1] * 8
+        r = play([params(on=some, path=1)], (), [(CART, 0, 1, 0)], [(CART, 0), (CART, 2), (CART, 3), (CART, 1)],
+                 seconds=3.0, extra=["--param-at", f"0.9:1:{CART}:34:1", "--param-at", f"1.7:1:{CART}:17:1",
+                                     "--param-at", f"2.3:1:{CART}:34:0"])
+        def seg(a, b):
+            xs = {cell_xy(r[1][i], r[2][i]) for i in range(int(a * FS), int(b * FS))} - {None}
+            gate_on = {cell_xy(r[1][i], r[2][i]) for i in range(int(a * FS), int(b * FS)) if r[3][i] > HIGH / 2} - {None}
+            return xs, gate_on
+        (s1, g1), (s2, g2), (s3, g3), (s4, g4) = seg(0.2, 0.85), seg(1.0, 1.65), seg(1.8, 2.25), seg(2.4, 2.95)
+        report("Off and On turned while it plays",
+               s1 == set(range(16)) - {1, 6} and s2 == set(range(16)) and g2 == set(range(16)) - {1, 6}
+               and g3 == set(range(16)) - {6} and s4 == set(range(16)) - {6},
+               f"Skip {len(s1)} cells; Wait {len(s2)} cells, the gate on {sorted(g2)}; On 2 on: the gate on "
+               f"{len(g3)} cells; Skip again {sorted(set(range(16)) - s4)} skipped")
         # the demo: it plays (the AD-Env's sound on the output), and the demo is what demo() writes
         r = play_text(demo(), 3)
         peak = max(abs(v) for v in r[0][SETTLE:]) / 2 ** 23

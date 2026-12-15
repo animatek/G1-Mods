@@ -33,13 +33,14 @@ assert all(sorted(p) == list(range(16)) for _, p in PATHS) and len(PATHS) == 16
 assert PATHS[0][1] == list(range(16)) and PATHS[2][1] == [4 * (s % 4) + s // 4 for s in range(16)]
 
 # The X words (cartesian.asm's list)
-NAMES = ("CX PX CY PY CR PR GA CELL S YOFF PATHK MODE RANGE HIGH KFFFF KF000 K15 K2 SRC").split()
+NAMES = ("CX PX CY PY CR PR GA CELL S YOFF PATHK MODE RANGE HIGH KFFFF KF000 K15 K2 ON VCELL").split()
 KB = len(NAMES)          # the sixteen values, v << 14 (a unipolar control value: 127 is 0.248)
 WB = KB + 16             # the sixteen paths' windows: path p's bit 15 - t set when its step t's cell is on
 PB = WB + 16             # the paths, four cells a word (step 4w + j of path p in bits 4j..4j+3 of word 16w + p)
 X_WORDS = PB + 64
 VALUE = 0x29             # a parameter's value in the module's record: +$24 + 8 a parameter, + 5
 SWITCH0 = 16             # the first switch's parameter
+OFF = 34                 # Off's parameter (Skip, Wait)
 DEFAULT_VALUE = 0        # the cells' knobs
 RANGE = lambda v: (v << 16) + v * 516                     # v / 127 as a fraction ($7FFFFC at 127)
 
@@ -55,12 +56,13 @@ def path_words(v):
     return (v - 1, 1) if v else (0, 0)
 
 
-def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, path=0, rng=127):
+def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, path=0, rng=127, off=0):
     # GA 3: armed, so that the first clock plays the first cell that is on
     pathk, mode = path_words(path)
     v = dict(CX=0, PX=0, CY=0, PY=0, CR=0, PR=0, GA=3, CELL=0, S=0, YOFF=0, PATHK=pathk, MODE=mode,
-             RANGE=RANGE(rng), HIGH=0x200000, KFFFF=0xFFFF, KF000=0xF000, K15=15, K2=2, SRC=0)
-    words = [v[n] for n in NAMES] + [x << 14 for x in values] + [window(c, on) for _, c in PATHS]
+             RANGE=RANGE(rng), HIGH=0x200000, KFFFF=0xFFFF, KF000=0xF000, K15=15, K2=2,
+             ON=sum(1 << c for c in range(16) if on[c]), VCELL=0)
+    words = [v[n] for n in NAMES] + [x << 14 for x in values] + [0xFFFF if off else window(c, on) for _, c in PATHS]
     for w in range(4):       # path p's steps 4w..4w+3 in word 16 w + p
         words += [sum(cells[4 * w + j] << 4 * j for j in range(4)) for _, cells in PATHS]
     assert len(words) == X_WORDS
@@ -69,16 +71,17 @@ def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, path=0, rng=127):
 
 def build(b, new_type):
     """Cartesian: Clk X, Clk Y and Rst in; Out, Gate, X and Y out; sixteen values, sixteen switches, Path
-    (0 XY, 1-16 a path) and Range; sixteen step LEDs (the cell). A switch's routine works out all sixteen windows on the 68k
+    (0 XY, 1-16 a path), Range and Off (Skip, Wait); sixteen step LEDs (the cell). A switch's routine works out all sixteen windows on the 68k
     (cartesian_access.s), from every switch's value in the module's record."""
     # The routine calls the OS's X writer by its rack-ROM address ($10D142); m68k() moves a jsr's operand to where
     # the target's OS has it ($10D162 in the 3.03b, which a real G1 runs: there $10D142 is inside another routine,
     # and the switches' first call wrote to $000004). The bytes are words of code only, so every 4eb9 is a jsr.
     code = open(ACCESS, "rb").read()
-    assert code.hex().count("4eb9") == 1 and "4eb90010d142" in code.hex(), "cartesian_access.m68k: one jsr, to $10D142"
+    assert code.hex().count("4eb9") == code.hex().count("4eb90010d142") == 2, "cartesian_access.m68k: two jsr's, to $10D142"
     access = b.put(m68k(code.hex()))
     table = b.put_once(bytes(c for _, cells in PATHS for c in cells))
     at = {n: i for i, n in enumerate(NAMES)}
+    assert at["ON"] == WB - 18 and OFF == 34, "cartesian_access.s: ON_BELOW, OFFV"
 
     def switch(k):
         # move.l #(WB << 16) + k,d1 / lea table,a0 / jmp access
@@ -91,5 +94,7 @@ def build(b, new_type):
                  # Path: 0 XY, 1-16 a path, as two words (path_words)
                  + [Param("Path", 16, at["PATHK"], table=[path_words(v) for v in range(17)]),
                     # Range: v / 127     move.l d2,d0 / swap d0 / clr.w d0 / move.l d2,d1 / mulu.w #516,d1 / add.l d1,d0
-                    Param("Range", 127, at["RANGE"], "2002 4840 4240 2202 c2fc 0204 d081")],
+                    Param("Range", 127, at["RANGE"], "2002 4840 4240 2202 c2fc 0204 d081"),
+                    # Off: Skip 0, Wait 1, the switches' routine (number 16), as it changes every window
+                    Param("Off", 1, WB, routine=switch(16))],
                  steps=(at["CELL"], 15))

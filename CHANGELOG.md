@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **Off: Skip or Wait, what a cell switched off does** (Fredrik). Skip (0, the
+  default) is as before: a clock goes past an off cell. Wait (1): a clock lands on every cell in order, on or off;
+  on an off cell Gate stays low (a rest) and Out holds the last cell that was on, while the cell (X, Y, the step
+  LED) moves onto it; with every cell off it still walks, silent; Rst goes to the first cell, on or off, and the
+  next clock plays it (a rest if off). The switches' 68k routine (now also Off's) writes every window whole in
+  Wait and a new X word ON (bit c: cell c on); the DSP gives an off cell no gate and keeps VCELL, the cell Out
+  plays. Dearest tick 175 -> 189 cycles, 186 words of code, X 116. Parameter 34 Off; the panel's Skip/Wait
+  buttons with a label Off at the top. check_cartesian.py 75/75 (Wait: a path with cells off, XY and a path with
+  Clk Y, X and Y against the model, the gate and Out against it, Rst onto an off first cell, every cell off, Off
+  and On turned while it plays).
 - [cartesian] zombieFredrik, Claude: **the cell switches are the step LEDs** (Fredrik: one control, not a switch and
   an LED): each On button lights red while its cell plays (NME's new `led-step` on a button, NME branch buttonled);
   the sixteen separate LEDs are gone.
