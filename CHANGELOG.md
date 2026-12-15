@@ -5,6 +5,20 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [tools] zombieFredrik, Claude: **two tools for winning the stalls back without changing a word**.
+  `tools/dspsame.py old.asm new.asm` runs both sources on symbols, every way through, and says whether they
+  leave the same expression in every memory word they write, every output, r3 and r4 (a move reads before its
+  instruction writes; a word read through a computed pointer depends on every write before it; an input on the
+  outputs before it; the carry on every computation since): a proof for a reordering, a refusal for anything
+  that is another sum. `tools/dspspace.py module.asm` uses it: at each line that waits it tries the reading
+  move one to three lines later, the address register's write earlier (an `lua` with the displacements it
+  passes counted again), what a line computes on a neighbouring line, two lines exchanged, a line from up to
+  twelve away brought between; then every line of moves alone tries to ride on a neighbour. A try is kept when
+  it assembles, `dspsame` says the same and it costs less; word 0, the nop, the last word and what a `rep`
+  repeats stay. Checked: every module against itself (52 of 53; the Osc String's `rep y1` is not modelled),
+  and on DirtySpike six changes by hand that must pass or fail (two independent instructions exchanged pass;
+  a move carried past the write of its source, a conditional after another computation, a store through a
+  walked pointer out of its turn fail). What it wins is in the entries above, a module each.
 - [tools] zombieFredrik, Claude: **every module tells the OS what it costs on the chip**: `declared()` is the
   count with the pipeline's stalls (the entry below) and no margin on top (the 15 % stood for the stalls;
   `G1MODS_CYCLE_STALLS=0 G1MODS_CYCLE_MARGIN=0.15` builds the images of before, byte for byte). 51 bytes of the
