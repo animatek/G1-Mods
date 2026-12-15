@@ -1,0 +1,21 @@
+  <module component-id="m119" index="119" name="PLL" fullname="Phase-locked loop (G1-Mods)" category="Oscillator (mods)">
+    <image type="screenshot" src="img/modules/module-9.png" width="256" height="45" />
+    <image type="icon16x16" src="img/icons/16x16/module-id-9.png" width="16" height="16" />
+    <image type="icon32x32" src="img/icons/32x32/module-id-9.png" width="32" height="32" />
+    <connector component-id="c1" index="0" name="in" type="input" signal="audio" />
+    <connector component-id="c2" index="1" name="cv" type="input" signal="control" />
+    <connector component-id="c3" index="0" name="mst" type="output" signal="master-slave" />
+    <light component-id="ledLock" name="lock" index="0" type="led" />
+    <!-- parameter(s) -->
+    <parameter component-id="p1" index="0" name="rate" class="parameter" defaultValue="64" extension="m1" />
+    <parameter component-id="m1" index="0" name="morph:rate" class="morph" role="morph"  minValue="-127" maxValue="127"/>
+    <!-- custom attributes -->
+    <attribute name="cycles" type="double" value="0" />
+    <attribute name="x-mem" type="double" value="0.1" />
+    <attribute name="y-mem" type="double" value="0.0" />
+    <attribute name="prog-mem" type="double" value="0.5" />
+    <attribute name="dyn-mem" type="double" value="0.1" />
+    <attribute name="zero-page" type="double" value="0.875" />
+    <attribute name="height" type="integer" value="3" />
+    <attribute name="background" value="#eda0a4" />
+  </module>

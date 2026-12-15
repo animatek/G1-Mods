@@ -24,6 +24,43 @@ line here, in the same commit (see `CLAUDE.md`).
   compared by the words the 68k writes to the DSPs (G1_HPTRACE, decoded with the kernel's host commands) and
   named by parameter with ten coded runs. Animatek's Mix1-1A is the one other module whose words differ
   (its On, below the morph's top; reported, not changed here).
+- [PLL] zombieFredrik, Claude: **the PLL hears a band, not a low-pass.** On the lab image a TZFM hard-synced to an
+  OscA (a wave above zero most of the cycle) left it with no edges at all: two low-passes kept the DC and lost the
+  crossings. A third one-pole, and the edges on the second's less the third's: no DC, 12 dB an octave above. In
+  the bench (an OscSlvE on its Mst, the note C4): a saw C4 locked in 34 ms; a TZFM with FM at 2:1 in 32 ms (178 ms
+  at Rate 24); the synced TZFM at its sync's C#3 to 0.2 cent (it locked on the 4th harmonic with the band of two,
+  and never with the low-passes); a Swarm, a detuned cluster with no single pitch, wanders about it (+0.7 semitone
+  on average at Rate 24, +2.6 at 64). 84 -> 91 cycles, 12 X words. `check_pll.py`, `check_leds.py pll`,
+  `check_morph.py` pass.
+- [TZFM, PLL] zombieFredrik, Claude: **TZFM gets hard sync and nothing else; soft sync is a module of its own, the
+  PLL** (Fredrik: the complex oscillator "on the best modular way": a PortamentoA between the MasterOsc and TZFM's
+  Master already makes it follow late, a folder after it shapes it, so neither goes inside). The Lag and the
+  off/hard/soft Sync of the commit before are taken out; TZFM keeps its five parameters and gains a Sync input: a
+  rising edge there (below 0, then 0 or more) starts its cycle again, and with nothing plugged in nothing happens.
+  Its words are now read in their order through `(r3)+` (no displaced reads, no tail): **60 cycles where it was 75**,
+  Sync 7 of them. **PLL**, frame8's variant 41: an inner oscillator that chases the pitch of In and gives it out of
+  Mst as a MasterOsc's Slv does (the master's increment, T = 4 f / 96000), so any slave oscillator, Clavia's or ours,
+  follows it. At each rising edge of In (low-passed twice at a third of its own pitch, so a bright wave gives the
+  fundamental's edges) its phase is the error, or -1/+1 when it wrapped no time or twice (a frequency detector: it
+  finds the pitch from anywhere); the phase is pulled by g, the frequency by g^2/4 of itself, g = Rate + 4 CV.
+  Rate 0 holds; an LED while locked. 84 cycles on an edge's sample, 11 X words, 68 of code (91, 12, 74 since: the entry above). Checked in G1-Emu:
+  `check_tzfm.py` (the old cases without the cable, and with it 99.8 % of the power on the sync's harmonics),
+  `check_pll.py` (an OscSlvE on it at an OscA's pitch within 0.1 cent, there in 33 ms at Rate 64 and 428 ms at 16;
+  Rate 0 holds E4; a CV locks it at Rate 0; a fifth up; the OscA an octave up live; nothing in In: E4),
+  `check_leds.py pll` (lit locked, dark unplugged), `check_morph.py` (the PLL's Rate and TZFM's Pitch by morph, rack
+  and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer, `check_web_bundle.py`.
+- [TZFM] zombieFredrik, Claude: **Lag and Sync (off, hard, soft) on TZFM, a complex oscillator's carrier** (a
+  tester asked for a complex oscillator; branch `tzfm-complex`, a design that the next commit takes back to hard sync
+  alone, kept here for its figures). Parameters 6 and 7 of the frame, after the five, which keep their places; a
+  fourth input, Sync. Lag: a one-pole on the Master input's pitch in the log domain (Mitchell's: the octave from `clb`,
+  linear inside it, back by `normf`), S kept in 48 bits so a slow lag never stalls, 1 ms at 1 to 1.45 s at 127, 12
+  steps an octave; Sync: a rising edge multiplies the phase by 0 (hard) or 1/2 (soft, a pull that locks near a
+  multiple). The X words are read in their order through `(r3)+` (no displaced reads, no tail): 75 -> 88 cycles,
+  Lag 25 of them, Sync 9, the reads 21 fewer. Checked in G1-Emu: `check_tzfm.py` (the old cases, Lag 0 with the
+  master, Lag 61 and 85 later by 85 ms and 400 ms, as late up as down; Sync Off/Hard/Soft: 0 %, 99.9 %, 99.5 % of the
+  power on the sync's harmonics, Soft's strongest its second), `check_morph.py` with a TZFM case (Lag, Sync, Pitch;
+  rack and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer. The demo at Lag 0 and Sync Off has
+  the old pitch to the sample's period (the start moves by the longer load).
 - [Fix] zombieFredrik, Claude: **A morph moves our modules' parameters, as it moves Clavia's.** Fredrik
   (G1-Emu's app, NME): Lucy's Fill in a morph group on Knob 1 did nothing; a Wave's parameter went to a wrong
   scale. A morphed parameter is sent by the OS's morph (`$1144C4`), which takes its law from the type's `+$10`,

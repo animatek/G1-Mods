@@ -5,6 +5,7 @@
     <connector component-id="c1" index="0" name="master" type="input" signal="master-slave" />
     <connector component-id="c2" index="1" name="cv" type="input" signal="control" />
     <connector component-id="c3" index="2" name="fm" type="input" signal="audio" />
+    <connector component-id="c5" index="3" name="sync" type="input" signal="audio" />
     <connector component-id="c4" index="0" name="out" type="output" signal="audio" />
     <!-- parameter(s) -->
     <parameter component-id="p1" index="0" name="pitch" class="parameter" defaultValue="64" formatter="value-64" extension="m1" />

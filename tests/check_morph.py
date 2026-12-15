@@ -17,6 +17,10 @@ the four outputs:
 - audio: Wave's Pitch (frame8, audio rate, a ratio law; range +12), Wave's Bank (a routine that sends a row
   of words; range +1), the Scale Quantizer's Scale (type 125, a table parameter; range +1), an OscA's coarse
   pitch (Clavia's; range +12); the morph at 127. The keyboard plays C4.
+- oscillators: a TZFM's Pitch (range +12); a PLL's Rate from 0 (range +127: at 0 it holds E4, the slave on
+  it, an OscSlvE, plays 329.6 Hz; at 127 it locks to its In, an OscA at 138.6 Hz; measured between crossings,
+  not by their count, and not compared when the morph is taken off: back at Rate 0 it holds the pitch it found);
+  an OscB's coarse pitch (Clavia's; range +12); the morph at 127.
 Each patch is played: as it is (the base); with the morph moved by the editor (the $40 message NME sends,
 section 2) and, again, with the parameters set by hand to what the morph's law gives there (base +
 (m * (2 range + 2)) >> 8, held at the parameter's maximum): the two must sound the same, and not as the
@@ -101,7 +105,16 @@ AUDIO = Patch(
     [(2, 0, 12, 127), (3, 6, 1, 15), (4, 1, 1, 15), (6, 0, 12, 127)],
     [("Wave's Pitch (frame8, audio, ratio law)", "hz"), ("Wave's Bank (a row of words)", "shape"),
      ("the Scale Quantizer's Scale (type 125, a table)", "mean"), ("OscA's pitch (Clavia's)", "hz")], note=60)
-CASES = ((CONTROL, 64), (AUDIO, 127))
+OSC = Patch(
+    [(1, 97, 0, 0, [64, 64, 64, 0, 0], None, "Master"), (2, 109, 0, 3, [64, 64, 0, 0, 0, 0, 0, 0], 2, "TZFM"),
+     (3, 109, 0, 8, [0, 0, 0, 0, 0, 0, 0, 0], 41, "PLL"), (4, 13, 0, 11, [64, 64, 0, 0], None, "OscSlvE"),
+     (5, 7, 6, 0, [53, 64, 64, 64, 0, 0, 0, 0, 0, 0], None, "OscA"), (6, 7, 6, 6, [64, 64, 64, 64, 0, 0, 0, 0, 0, 0], None, "OscB"),
+     (7, 3, 12, 0, [127], None, "Out")],
+    [(2, 0, 1, 0), (3, 0, 5, 0), (4, 0, 3, 0), (7, 0, 2, 0), (7, 1, 4, 0), (7, 2, 6, 0)],
+    [(2, 0, 12, 127), (3, 0, 127, 127), (6, 0, 12, 127)],
+    [("TZFM's Pitch (frame8, audio, a ratio law)", "hz"), ("the PLL's Rate (frame8, audio; an OscSlvE on its Mst)", "held"),
+     ("OscB's pitch (Clavia's)", "hz")], note=60)
+CASES = ((CONTROL, 64), (AUDIO, 127), (OSC, 127))
 
 
 def measure(x, kind):
@@ -115,6 +128,9 @@ def measure(x, kind):
         return sum(1 for i in range(1, len(s)) if s[i] > top / 2 >= s[i - 1]) if top > 0.01 else 0
     if kind == "hz":
         return sum(1 for i in range(1, len(s)) if s[i] > 0 >= s[i - 1]) / (TO - FROM)
+    if kind in ("pitch", "held"):     # hz between the first and the last rising crossing, not counted in whole crossings
+        t = [i - 1 + s[i - 1] / (s[i - 1] - s[i]) for i in range(1, len(s)) if s[i - 1] < 0 <= s[i]]
+        return FS * (len(t) - 1) / (t[-1] - t[0]) if len(t) > 1 else 0.0
     return (sum(abs(v) for v in s) / len(s), max(s))          # shape: its mean level and its peak
 
 
@@ -522,7 +538,9 @@ def main():
                     got = runs["Knob 1 swept"][0][k]
                     report(f"{target}, {what}, Knob 1 swept: off the base", not same(kind, got, base[k]),
                            f"{fmt(got)} (base {fmt(base[k])})")
-                    if "at the morph, then taken off" in runs:
+                    if "at the morph, then taken off" in runs and kind == "held":
+                        print(f"{target}, {what}, the morph taken off: not compared (Rate 0 holds the pitch the morph's Rate found)")
+                    elif "at the morph, then taken off" in runs:
                         got = runs["at the morph, then taken off"][0][k]
                         report(f"{target}, {what}, the morph taken off: the base again", same(kind, got, base[k]),
                                f"{fmt(got)} (base {fmt(base[k])})")

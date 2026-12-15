@@ -3,24 +3,27 @@
   "sub": 2,
   "name": "TZFM",
   "fullname": "Through-zero FM oscillator",
-  "summary": "A sine with linear FM that goes through zero, a slave oscillator: Pitch, Fine, Index, a CV for the index, Feedback.",
+  "summary": "A sine with linear FM that goes through zero, a slave oscillator: Pitch, Fine, Index, a CV for the index, Feedback, and a Sync input (hard).",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "nme_after": 115,
   "micro": false,
+  "real_g1": "Played on the Key before the Sync input was added; with it, tested in G1-Emu only.",
   "tests": [
     "check_tzfm.py"
   ],
   "about": [
     "A sine oscillator made to be modulated. Its FM is linear and goes through zero: with enough index the frequency turns negative and the phase runs backwards, which keeps the pitch where an FM slave's drifts. The G1's own FM slave is linear without through-zero and without feedback.",
-    "It is a slave oscillator: Master takes a MasterOsc (with nothing plugged in it is at E4, 329.6 Hz, whatever the note, as Clavia's slaves are) and Pitch and Fine set its ratio to it. Feedback sends its own output back into its phase, a sine on its way to a saw."
+    "It is a slave oscillator: Master takes a MasterOsc (with nothing plugged in it is at E4, 329.6 Hz, whatever the note, as Clavia's slaves are) and Pitch and Fine set its ratio to it. Feedback sends its own output back into its phase, a sine on its way to a saw.",
+    "Sync ties it to another oscillator: each time that one's wave rises through zero, this one starts its cycle again, so it repeats at the other's pitch and its own Pitch becomes a colour, the sweep of a synced oscillator. For the rest of a complex oscillator the G1 has blocks: a PortamentoA between the MasterOsc and Master makes it follow late, a folder after it (StrikeFold) shapes it, and the PLL module locks a master loosely to any sound (soft sync)."
   ],
   "usage": [
     "Plug a MasterOsc into Master and another oscillator into FM, and raise Index.",
     "Set Pitch to a ratio of the modulator's (+12, +19, +24) for harmonic sounds, in between for bells.",
-    "Send an envelope to CV and turn CV amt up: the brightness follows it."
+    "Send an envelope to CV and turn CV amt up: the brightness follows it.",
+    "Plug the modulator into Sync as well and turn Pitch: the sweep of a synced oscillator, with the FM on top."
   ],
   "controls": {
     "pitch": "Tunes the oscillator against the Master in semitones: 64 is the master's own pitch, 76 an octave up, 52 an octave down, 71 a fifth up. For FM, 12, 19 or 24 semitones above the modulator sounds harmonic, in between gives bells.",
@@ -32,13 +35,14 @@
   "inputs": {
     "master": "A MasterOsc, which Pitch and Fine then tune against. With nothing plugged in it is at E4, 329.6 Hz, whatever the note.",
     "cv": "An envelope or an LFO for the FM depth: a rising signal adds to Index, by as much as CV amt lets through. A signal below zero counts as zero.",
-    "fm": "The modulator: another oscillator's sound. It moves this oscillator's frequency up and down, as far as Index says, through zero when that is deep enough."
+    "fm": "The modulator: another oscillator's sound. It moves this oscillator's frequency up and down, as far as Index says, through zero when that is deep enough.",
+    "sync": "Another oscillator's sound. Each of its rising edges (where it goes from below zero to zero or above) starts this oscillator's cycle again. Nothing plugged in: no sync."
   },
   "outputs": {
     "out": "The sine, or what FM and Feedback have made of it, at an oscillator's level."
   },
-  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way: 64 words of code. Its knob laws are 68k routines, so the DSP only multiplies. Not on the Micro: the master input's connection routine has not been looked up in its OS.",
+  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way. Its knob laws are 68k routines, so the DSP only multiplies. Its words are read in the order they lie in: 60 cycles with Sync (7 of them), where it was 75 without. Not on the Micro: the master input's connection routine has not been looked up in its OS.",
   "patch_notes": {
-    "tzfm.pch": "A MasterOsc into Master, an OscA into FM, Out to both outputs."
+    "tzfm.pch": "A MasterOsc into Master, an OscA into FM and Sync, Out to both outputs; Knob 1 is Pitch: turn it for the sync sweep."
   }
 }

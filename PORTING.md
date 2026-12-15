@@ -142,7 +142,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | Module | Type · variant | Rate | Status | What it is |
 | --- | --- | --- | --- | --- |
 | Fold | 109 (frame8) · 1 | audio | ✅ | A Serge-style wavefolder: Fold, Symm, a CV for the fold. (`modules/fold/`, `check_fold.py`) |
-| TZFM | 109 (frame8) · 2 | audio | ✅ | A sine with linear FM through zero, a slave oscillator, with feedback. (`modules/tzfm/`, `check_tzfm.py`) |
+| TZFM | 109 (frame8) · 2 | audio | ✅ | A sine with linear FM through zero, a slave oscillator, with feedback and hard sync. (`modules/tzfm/`, `check_tzfm.py`) |
 | StrikeFold | 109 (frame8) · 3 | audio | ✅ | A wavefolder that is a VCA at the bottom of its range, with a Strike input. (`modules/strikefold/`, `check_strikefold.py`) |
 | LPG | 109 (frame8) · 4 | audio | ✅ | A vactrol low pass gate after the Buchla 292, with a Ping input. (`modules/lpg/`, `check_lpg.py`) |
 | CSaw | 109 (frame8) · 16 | audio | ✅ | The notched saw, after Braids; a slave oscillator. (`modules/csaw/`, `check_csaw.py`) |
@@ -170,6 +170,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | KnobCV | 109 (frame8) · 38 | control | 🟡 prototype | A CV that turns the parameter a panel knob is assigned to. (`modules/knobcv/`, `check_knobcv.py`) |
 | Lorenz | 109 (frame8) · 39 | audio | 🟡 new | The Lorenz attractor: three chaotic outputs, from a slow CV to a sound. (`modules/lorenz/`, `check_lorenz.py`) |
 | Slope | 109 (frame8) · 40 | control | 🟡 new | A slope generator: a slew, an envelope (Once, Hold) and an LFO (Cycle), with EOR and EOC. (`modules/slope/`, `check_slope.py`) |
+| PLL | 109 (frame8) · 41 | audio | 🟡 new | A phase-locked loop: In's pitch out as a master for slave oscillators, Rate and a CV for it, a lock LED. (`modules/pll/`, `check_pll.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |

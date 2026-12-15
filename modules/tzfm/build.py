@@ -8,8 +8,8 @@ ASM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tzfm.asm")
 
 
 def build(b, new_type):
-    """TZFM: a through-zero FM sine, a slave oscillator. Master, CV and FM in, Out; Pitch, Fine,
-    Index, CV amt, Feedback. The knob laws are worked out here, on the 68k, when a knob moves,
+    """TZFM: a through-zero FM sine, a slave oscillator. Master, CV, FM and Sync (hard) in, Out;
+    Pitch, Fine, Index, CV amt, Feedback. The knob laws are worked out here, on the 68k, when a knob moves,
     as Clavia's slave oscillators have theirs: the DSP code only multiplies."""
     # Pitch: the ratio 2^((v - 64) / 12) as 8.16. The semitones split into octaves and a rest
     # 0..11 (a division rounded down), the rest looked up, the octaves a shift.
@@ -29,7 +29,7 @@ def build(b, new_type):
              " d081 0680 0040 0000")          # add.l d1,d0 / addi.l #$400000,d0
     frac = "2002 7210 e3a0"                   # move.l d2,d0 / moveq #16,d1 / asl.l d1,d0: value << 16
     audio_type(b, new_type, ASM,
-               (0x010000, 0x400000, 24 << 16, 0, 0, 0, 0, 0x7FFFFF, 0x1CCCCD, 10),
-               [Param("Pitch", 127, 0, ratio), Param("Fine", 127, 1, cents), Param("Index", 127, 2, frac),
-                Param("CV amt", 127, 3, frac), Param("Feedback", 127, 4, frac)],
+               (0x010000, 0x400000, 0, 24 << 16, 0, 0, 0, 0, 0x7FFFFF, 0x1CCCCD),
+               [Param("Pitch", 127, 0, ratio), Param("Fine", 127, 1, cents), Param("Index", 127, 3, frac),
+                Param("CV amt", 127, 2, frac), Param("Feedback", 127, 6, frac)],
                masters=(0,))
