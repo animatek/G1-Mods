@@ -12,14 +12,14 @@
 | (build.py) adds its number in d1's low word (Off: 16), the X word of the first window in its high word, and the paths'
 | table (sixteen paths of sixteen cells, a byte each) in a0.
 | The switch turned has its new value in the call; the others and Off are read from the module's record,
-| +$24 + 8 * parameter + 5. ON is the X word 18 below the first window (build.py checks it).
+| +$24 + 8 * parameter + 3 (the value in use: a morph writes it, +5 is the knob). ON is the X word 18 below the first window (build.py checks it).
 |
 | Assembled with GNU as for the CPU32 (tools/m68kasm.sh, or m68k-elf-as -mcpu=cpu32); position independent.
 |   $10D142(request.l, value.l, x_word.w)   a control type's X word
 
         .equ WRITE_X,  0x10D142
-        .equ VALUES,   0x29 + 8 * 16        | the first switch's value in the record
-        .equ OFFV,     0x29 + 8 * 34        | Off's
+        .equ VALUES,   0x27 + 8 * 16        | the first switch's value in use in the record (+3; +5 is the knob's own, which a morph leaves)
+        .equ OFFV,     0x27 + 8 * 34        | Off's
         .equ ON_BELOW, 18                   | ON's X word, below the first window's
 
         .text
