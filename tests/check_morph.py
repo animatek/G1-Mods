@@ -15,6 +15,9 @@ the four outputs:
 - audio: Wave's Pitch (frame8, audio rate, a ratio law; range +12), Wave's Bank (a routine that sends a row
   of words; range +1), the Scale Quantizer's Scale (type 125, a table parameter; range +1), an OscA's coarse
   pitch (Clavia's; range +12); the morph at 127. The keyboard plays C4.
+- TZFM: three TZFMs on a MasterOsc, the morph at 127: one's Lag from 127 down (range -127: still gliding in
+  from E4, where its lag starts, when measured, or at C4 at once), one's Sync from Off up (range +2: Soft, an
+  OscA 11 semitones down in its Sync), one's Pitch (range +12); an OscB's coarse pitch (Clavia's; range +12).
 Each patch is played: as it is (the base); with the morph moved by the editor (the $40 message NME sends,
 section 2) and, again, with the parameters set by hand to what the morph's law gives there (base +
 (m * (2 range + 2)) >> 8, held at the parameter's maximum): the two must sound the same, and not as the
@@ -99,7 +102,16 @@ AUDIO = Patch(
     [(2, 0, 12, 127), (3, 6, 1, 15), (4, 1, 1, 15), (6, 0, 12, 127)],
     [("Wave's Pitch (frame8, audio, ratio law)", "hz"), ("Wave's Bank (a row of words)", "shape"),
      ("the Scale Quantizer's Scale (type 125, a table)", "mean"), ("OscA's pitch (Clavia's)", "hz")], note=60)
-CASES = ((CONTROL, 64), (AUDIO, 127))
+TZFM = Patch(
+    [(1, 97, 0, 0, [64, 64, 64, 0, 0], None, "Master"), (2, 109, 0, 3, [64, 64, 0, 0, 0, 127, 0, 0], 2, "TZFM Lag"),
+     (3, 109, 0, 8, [64, 64, 0, 0, 0, 0, 0, 0], 2, "TZFM Sync"), (4, 109, 0, 13, [64, 64, 0, 0, 0, 0, 0, 0], 2, "TZFM Pitch"),
+     (5, 7, 6, 0, [53, 64, 64, 64, 0, 0, 0, 0, 0, 0], None, "OscA"), (6, 7, 6, 6, [64, 64, 64, 64, 0, 0, 0, 0, 0, 0], None, "OscB"),
+     (7, 3, 12, 0, [127], None, "Out")],
+    [(2, 0, 1, 0), (3, 0, 1, 0), (4, 0, 1, 0), (3, 3, 5, 0), (7, 0, 2, 0), (7, 1, 3, 0), (7, 2, 4, 0), (7, 3, 6, 0)],
+    [(2, 5, -127, 127), (3, 6, 2, 2), (4, 0, 12, 127), (6, 0, 12, 127)],
+    [("TZFM's Lag (frame8, audio, a law of its own; from 127 down)", "hz"), ("TZFM's Sync (a row of words: off to soft)", "hz"),
+     ("TZFM's Pitch (a ratio law)", "hz"), ("OscB's pitch (Clavia's)", "hz")], note=60)
+CASES = ((CONTROL, 64), (AUDIO, 127), (TZFM, 127))
 
 
 def measure(x, kind):

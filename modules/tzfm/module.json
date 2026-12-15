@@ -3,42 +3,49 @@
   "sub": 2,
   "name": "TZFM",
   "fullname": "Through-zero FM oscillator",
-  "summary": "A sine with linear FM that goes through zero, a slave oscillator: Pitch, Fine, Index, a CV for the index, Feedback.",
+  "summary": "A sine with linear FM that goes through zero, a slave oscillator: Pitch, Fine, Index, a CV for the index, Feedback, Lag on the master's pitch, and Sync (hard or soft).",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "nme_after": 115,
   "micro": false,
+  "real_g1": "Played on the Key before Lag and Sync were added; with them, tested in G1-Emu only.",
   "tests": [
     "check_tzfm.py"
   ],
   "about": [
     "A sine oscillator made to be modulated. Its FM is linear and goes through zero: with enough index the frequency turns negative and the phase runs backwards, which keeps the pitch where an FM slave's drifts. The G1's own FM slave is linear without through-zero and without feedback.",
-    "It is a slave oscillator: Master takes a MasterOsc (with nothing plugged in it is at E4, 329.6 Hz, whatever the note, as Clavia's slaves are) and Pitch and Fine set its ratio to it. Feedback sends its own output back into its phase, a sine on its way to a saw."
+    "It is a slave oscillator: Master takes a MasterOsc (with nothing plugged in it is at E4, 329.6 Hz, whatever the note, as Clavia's slaves are) and Pitch and Fine set its ratio to it. Feedback sends its own output back into its phase, a sine on its way to a saw.",
+    "It is the carrier half of a complex oscillator. Lag makes it follow the master's pitch late, so that next to another oscillator on the same master it arrives at a new note after that one does, and the two are out of tune while it slides. Sync ties it to another oscillator: hard starts its cycle again at each of that one's, soft pulls it toward them, so that it locks when it is near a multiple of the other's pitch. Shaping toward a harder wave is left to a folder after it (StrikeFold)."
   ],
   "usage": [
     "Plug a MasterOsc into Master and another oscillator into FM, and raise Index.",
     "Set Pitch to a ratio of the modulator's (+12, +19, +24) for harmonic sounds, in between for bells.",
-    "Send an envelope to CV and turn CV amt up: the brightness follows it."
+    "Send an envelope to CV and turn CV amt up: the brightness follows it.",
+    "For a complex oscillator, put a slave oscillator on the same MasterOsc as the modulator, raise Lag a little and play legato: on each new note the FM sweeps while this one catches up.",
+    "Plug the modulator into Sync as well and pick Hard for the sync sweep of a classic oscillator, or Soft, with Pitch near a multiple of the modulator's, for a tone that locks to it."
   ],
   "controls": {
     "pitch": "Tunes the oscillator against the Master in semitones: 64 is the master's own pitch, 76 an octave up, 52 an octave down, 71 a fifth up. For FM, 12, 19 or 24 semitones above the modulator sounds harmonic, in between gives bells.",
     "fine": "Fine tuning, a cent a step: 64 is none, 90 is 26 cents sharp, 38 is 26 cents flat.",
     "index": "How deeply the FM input modulates. At 0 it does nothing and the output is a plain sine; as it rises the sound gets brighter, and with enough the frequency goes through zero while the pitch stays in place.",
     "cv amount": "How much the CV input adds to Index. At 0 the CV does nothing; turned up, an envelope makes the brightness follow it.",
-    "feedback": "Sends the oscillator's own output back into itself: a sine at 0, on its way to a saw as it rises. The note stays the same."
+    "feedback": "Sends the oscillator's own output back into itself: a sine at 0, on its way to a saw as it rises. The note stays the same.",
+    "lag": "How late the oscillator follows the master's pitch. At 0 it is there at once; from 1 it glides there, about 1 ms at 1 and twice as long every 12 steps, 1.4 s at 127. The glide is in the pitch, so it takes as long going up as going down. Only the Master input's pitch lags: FM and Pitch move at once.",
+    "sync": "What the Sync input does. Off: nothing. Hard: each rising edge there starts this oscillator's cycle again, so it repeats at the other's pitch. Soft: each edge pulls the cycle halfway back to its start, which locks it to the other when its pitch is near a multiple of that one's and leaves it free when it is not."
   },
   "inputs": {
     "master": "A MasterOsc, which Pitch and Fine then tune against. With nothing plugged in it is at E4, 329.6 Hz, whatever the note.",
     "cv": "An envelope or an LFO for the FM depth: a rising signal adds to Index, by as much as CV amt lets through. A signal below zero counts as zero.",
-    "fm": "The modulator: another oscillator's sound. It moves this oscillator's frequency up and down, as far as Index says, through zero when that is deep enough."
+    "fm": "The modulator: another oscillator's sound. It moves this oscillator's frequency up and down, as far as Index says, through zero when that is deep enough.",
+    "sync": "Another oscillator's sound. Its rising edges (where it goes from below zero to zero or above) restart or pull this oscillator's cycle, as the Sync control says."
   },
   "outputs": {
     "out": "The sine, or what FM and Feedback have made of it, at an oscillator's level."
   },
-  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way: 64 words of code. Its knob laws are 68k routines, so the DSP only multiplies. Not on the Micro: the master input's connection routine has not been looked up in its OS.",
+  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way. Its knob laws are 68k routines, so the DSP only multiplies. Lag is a one-pole in the pitch, by a cheap logarithm (the octave from clb, linear inside it): it costs 25 cycles of the 88, Sync 9 (it was 75 cycles without them; its words are now read in order, which paid for most of it). Not on the Micro: the master input's connection routine has not been looked up in its OS.",
   "patch_notes": {
-    "tzfm.pch": "A MasterOsc into Master, an OscA into FM, Out to both outputs."
+    "tzfm.pch": "A MasterOsc into Master, an OscA into FM and Sync, Out to both outputs; Knob 1 is Pitch, 2 Lag, 3 Sync."
   }
 }

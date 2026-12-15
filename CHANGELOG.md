@@ -5,6 +5,18 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [TZFM] zombieFredrik, Claude: **Lag and Sync (off, hard, soft) on TZFM, a complex oscillator's carrier** (a
+  tester asked for a complex oscillator; branch `tzfm-complex`, a design that the next commit takes back to hard sync
+  alone, kept here for its figures). Parameters 6 and 7 of the frame, after the five, which keep their places; a
+  fourth input, Sync. Lag: a one-pole on the Master input's pitch in the log domain (Mitchell's: the octave from `clb`,
+  linear inside it, back by `normf`), S kept in 48 bits so a slow lag never stalls, 1 ms at 1 to 1.45 s at 127, 12
+  steps an octave; Sync: a rising edge multiplies the phase by 0 (hard) or 1/2 (soft, a pull that locks near a
+  multiple). The X words are read in their order through `(r3)+` (no displaced reads, no tail): 75 -> 88 cycles,
+  Lag 25 of them, Sync 9, the reads 21 fewer. Checked in G1-Emu: `check_tzfm.py` (the old cases, Lag 0 with the
+  master, Lag 61 and 85 later by 85 ms and 400 ms, as late up as down; Sync Off/Hard/Soft: 0 %, 99.9 %, 99.5 % of the
+  power on the sync's harmonics, Soft's strongest its second), `check_morph.py` with a TZFM case (Lag, Sync, Pitch;
+  rack and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer. The demo at Lag 0 and Sync Off has
+  the old pitch to the sample's period (the start moves by the longer load).
 - [Fix] zombieFredrik, Claude: **A morph moves our modules' parameters, as it moves Clavia's.** Fredrik
   (G1-Emu's app, NME): Lucy's Fill in a morph group on Knob 1 did nothing; a Wave's parameter went to a wrong
   scale. A morphed parameter is sent by the OS's morph (`$1144C4`), which takes its law from the type's `+$10`,

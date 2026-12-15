@@ -56,7 +56,7 @@ connects to a 3.09.
 | 122 | CCOut | A control change out of the G1's MIDI OUT, as the G2's CtrlSend: Ctrl, Value, Chan, In and Send. |
 | 109 | Frame8 | An escape frame: one type number that holds many modules, chosen by a subtype (NOTES.md, "More than 128 types"). Its variants: |
 | 109 / 1 | Fold | A wavefolder, Serge-style: In, a CV for the fold, Fold, Symm, CV amt and Out. |
-| 109 / 2 | TZFM | A through-zero FM sine, a slave oscillator: Master, FM and a CV in; Pitch, Fine, Index, CV amt, Feedback. |
+| 109 / 2 | TZFM | A through-zero FM sine, a slave oscillator: Master, FM, a CV and Sync in; Pitch, Fine, Index, CV amt, Feedback, Lag, Sync (off, hard, soft). |
 | 109 / 3 | StrikeFold | A wavefolder with a VCA below its folds, a saturating top and a Strike input, after the DPO's Fold. |
 | 109 / 4 | LPG | A vactrol low pass gate after the Buchla 292, with a Ping input that strikes it. |
 | 109 / 16 | CSaw | A sawtooth with a notch after each wrap and an overdrive, after Braids' CSAW; a slave oscillator. |
