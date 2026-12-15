@@ -2261,3 +2261,23 @@ chip takes (the LPG, the Rotary) to 11 % over it (the Envelope).
 
 The tool lists a module's dearest way with each stall where it falls (`tools/dspstall.py modules/fold/fold.asm`):
 what to reorder.
+
+**What the OS is told is now the count with stalls, and no margin** (`declared()`; `G1MODS_CYCLE_STALLS=0
+G1MODS_CYCLE_MARGIN=0.15` gives the images of before byte for byte, checked). The margin stood for the stalls
+it did not know of; with them counted it would be 15 % on top of what the chip takes, which Clavia's own
+modules do not have. NME's load figures (`make_nme_data.py`, from the same number) follow: the "NME then"
+column above. How it places a patch, in G1-Emu's bench (`G1_CYCPROF` on each DSP, the copies of each
+module's code that ran there):
+
+| Patch | Told as before | Told the count with stalls |
+| --- | --- | --- |
+| the Organ, five voices, a Rotary in the common area (clean on the real Key) | all on DSP 0 | the voices on DSP 0, the Rotary on DSP 1 |
+| the same, six voices (out of time on the real Key at the plain count) | the voices on DSP 0, the Rotary on DSP 1 | the same |
+| 105 others: every module's own patches (64) and the work repo's session patches (the heavy ones: OP4 four voices, Monk four, Swarm four, the Organ six, the drums, the complex-oscillator patches) | | DSP 0 has the same copies of the same modules in every one |
+
+So one patch moves (five Organ voices and the Rotary were 867 of a sample's 864 cycles on DSP 0 by the
+profile with stalls: at the edge), none loses a voice, and none of them asks for more than a DSP. What
+changes for a patch that fills its DSPs is how many of an audio module one DSP takes: CSaw 5 -> 4, DirtySpike
+4 -> 3, Fold 13 -> 12, the LPG 8 -> 7, OP4 5 -> 4, the Organ 8 -> 7, the PLL 13 -> 12, the Rotary 4 -> 3,
+StrikeFold 9 -> 8, Swarm 5 -> 4, TZFM 15 -> 14, Hat8 7 -> 8 (a
+module alone, 787 cycles; the rest take as many as before).

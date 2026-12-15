@@ -5,6 +5,17 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [tools] zombieFredrik, Claude: **every module tells the OS what it costs on the chip**: `declared()` is the
+  count with the pipeline's stalls (the entry below) and no margin on top (the 15 % stood for the stalls;
+  `G1MODS_CYCLE_STALLS=0 G1MODS_CYCLE_MARGIN=0.15` builds the images of before, byte for byte). 51 bytes of the
+  ROM change, the cycles in each type's descriptor: the sum over the modules is as it was (6,856 -> 6,924), each
+  module's is its own (the Rotary 186 -> 209, DirtySpike 184 -> 200, the LPG 96 -> 109, OP4 153 -> 167, the
+  Organ 94 -> 101; the Envelope 119 -> 107, ChipArp 266 -> 244). NME's layer follows (`make_nme_data.py
+  --layer`: 48 load figures). Checked in G1-Emu's bench, where the OS places 106 patches (every module's own and
+  the work repo's session patches) with the ROM of before and this one, by the copies of each module's code
+  that ran on DSP 0: the same in 105; the Organ's five voices with a Rotary (clean on a real Key, and 867 of
+  864 cycles with stalls) now has the Rotary on DSP 1; six voices as before (voices on DSP 0, the Rotary on
+  DSP 1). No patch loses a voice. `check_nme_data.py` against the layer: ok; `check_web_bundle.py`: ok.
 - [tools] zombieFredrik, Claude: **`cycles()` counts the DSP56300's pipeline stalls** (`tools/dspstall.py`, which
   `g1rom.cycles` now calls; `cycles(path, stalls=False)` is the count as it was, G1-Emu's). G1-Emu takes an
   instruction's cycles from the family manual's table, which is for "no interlocks with previous instructions";

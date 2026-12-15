@@ -1428,17 +1428,19 @@ class Param:
         return b.put(write_table_routine(self.x_word, at, width))
 
 
-# What the OS is told a module costs is more than G1-Emu counts for it. On a real G1 (a Key, 2026-12-10)
-# six Organ voices and a Rotary on one DSP ran out of time (a bright digital noise) where five were clean;
-# G1-Emu counts 811 of a sample's 864 cycles used with six and 718 with five and plays both clean, and the
-# OS, told 81 and 161, put all six on that DSP with three others idle. So the count gets a margin before the
-# OS hears it, and the OS moves a voice to the next DSP sooner. NOTES.md, "A margin on the cycles".
-CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0.15"))
+# What the OS is told a module costs is what it costs on the chip: the costliest way through its code with
+# the pipeline's stalls (cycles(); tools/dspstall.py), as Clavia's own modules tell it (theirs have no stalls,
+# and their figures are their cycles). Until 2026-12-15 it was G1-Emu's count, which has no stalls, and 15 %
+# more: a margin found on one patch (six Organ voices and a Rotary out of time on a real Key, NOTES.md, "A
+# margin on the cycles"), right for the sum of the modules and up to 12 % out for one. G1MODS_CYCLE_STALLS=0
+# with G1MODS_CYCLE_MARGIN=0.15 gives the images of before, byte for byte.
+CYCLE_STALLS = os.environ.get("G1MODS_CYCLE_STALLS", "1") != "0"
+CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0"))
 
 
 def declared(path, library=None):
-    """The cycles a sample the OS is told for a module: cycles() as G1-Emu counts, and CYCLE_MARGIN of it more."""
-    return -(-cycles(path, library, stalls=False) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
+    """The cycles a sample the OS is told for a module: cycles(), the stalls in it (and CYCLE_MARGIN of it more)."""
+    return -(-cycles(path, library, stalls=CYCLE_STALLS) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
 
 
 def cycles(path, library=None, entry=None, stalls=True):
