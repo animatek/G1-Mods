@@ -5,6 +5,9 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **the cell switches are the step LEDs** (Fredrik: one control, not a switch and
+  an LED): each On button lights red while its cell plays (NME's new `led-step` on a button, NME branch buttonled);
+  the sixteen separate LEDs are gone.
 - [cartesian] zombieFredrik, Claude: **One control, Path, instead of Mode and Path** (Fredrik in the emulator: two
   choices confused). Mode is gone; Path is 0 to 16: 0 is XY (Clk X along the row, Clk Y down the column), 1 to 16
   the sixteen paths in their order, walked by Clk X. Clk Y goes round the sixteen paths (after Rnd B, Rows) and
