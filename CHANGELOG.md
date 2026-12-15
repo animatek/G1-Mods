@@ -28,6 +28,45 @@ line here, in the same commit (see `CLAUDE.md`).
   its patch 16, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`,
   `check_nme_data.py` against NME's layer (branch `follow`). A lab image F (3.03b, all+panel, through the Key's boot
   ROM onto R8's flash) plays `follow.pch` with Follow, CV amt and Knob 1 moved: no HANG. Not on a real G1.
+- [Fold, StrikeFold] zombieFredrik, Claude: **a CV on Symm, and Symm's range a whole turn of the fold**, after the
+  DPO's Angle (its manual: Angle pushes the folder's input to one side; with a spike going in, swept slowly, it "will
+  push the Spike shape through-out the entire wave cycle"). Each gains a Symm CV input (bipolar) and Symm amt (Fold's
+  input 2 and parameter 5, StrikeFold's input 3 and parameter 6, after the old ones: old patches keep their places).
+  Symm was an offset of 0 to 0.5 (an eighth of the fold's period of 4), so it could only tilt the wave: it is 0 to 4
+  now (value / 32; 0 is still none, 64 the wave turned over), and Symm CV adds up to 4 either way at Symm amt 127
+  (an LFO's full swing: twice round the fold each way). In StrikeFold the offset comes after the top's hold, so the
+  flattened top turns with it. Panels five rows high: the Fold CV and Symm CV pairs on a bottom row with In and Out
+  (house rules: several modulation inputs make a row of their own); StrikeFold's Strike and its LED at the top left.
+  Cost: Fold 93 cycles (was 89), StrikeFold 143 (was 139). Measured in G1-Emu, DirtySpike's spike into StrikeFold with
+  an LFO on Symm CV: each period the part above the mean (the duty) goes from 0.14 to 0.86, and the peak sits at the
+  spike (about 85 deg) or at the turned-over one (about 265 deg), jumping between them as the offset passes a quarter
+  of the fold: a deep pulse width modulation and a move by half a cycle, not a glide of the spike round the cycle
+  (an offset into a symmetric fold cannot move a feature in time; model and bench agree). So Symm keeps its name.
+  Checked by `check_fold.py` (new: Symm 64 is Symm 0 turned over, sample for sample; Symm CV +-1/32 is Symm 16's and
+  Symm 112's wave, Symm amt 0 none), `check_strikefold.py` (the same at Fold 127, past the hold), `check_dirtyspike.py`
+  (the sweep above, `dirtyspike-strikefold.pch`), `check_morph.py` (`G1MODS_MORPH_ALL=1`, their patch),
+  `check_nme_data.py`, `check_panel_lights.py` and `check_leds.py strikefold` (Strike's LED kept), `check_panel_frames.py`,
+  `check_web_bundle.py`; and in a 3.03b lab image flashed through the Key's boot ROM (label S) the four demos played with
+  their knobs moving, no hang. The demos (`fold.pch`, `strikefold.pch`) are
+  unchanged: their new input is free and their new parameter 0. Not played on a real G1.
+
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike, a new module (frame8's variant 42), a prototype**: a waveshaper
+  for a sine, after the Make Noise DPO's Shape (Fredrik: nothing stock makes the spike; the name is his). Shape
+  goes from the sine (0) through a thin spike (64) to a dirty triangle with a notch at each tip (127). In is taken
+  four times (an oscillator's sine fills -1..1) as u; the spike is u q^15 with q = 1 - alpha (1 - u^2), alpha =
+  (2 Shape)^2, so the sine narrows by degrees into u^31; past 64 the output is S + cc (T - 1.5 S), T a polynomial
+  in u, u^3, u^7, u^15 within 0.04 of a triangle from a sine, cc = 2 Shape - 1: the spike's part goes through
+  nothing at about 110 (the 5th harmonic's phase turns over, the level and brightness dip) and ends turned over in
+  the triangle's tips. CV adds to Shape by CV amt, bipolar (an LFO's full swing at 127 sweeps the range); Shape
+  and Level glide (5 ms). Memoryless but for the glides: 72 cycles on every way (no branch), 72 words of code, 11
+  of X. Checked by `check_dirtyspike.py` in G1-Emu (9 cases): Shape 0 is the OscA's own sine at its own level
+  (harmonics below -82 dB); the share of the sound in the 5th harmonic and up 0.000, 0.023, 0.200, 0.417, 0.551
+  at 0, 16, 32, 48, 64, the spike at the sine's peak, its 3rd to 15th harmonics -1.3, -3.5, -6.8, -11.2, -16.8,
+  -23.6, -31.7 dB against the 1st; 127 at 0.71 of the peak with six turning points a period; the 5th harmonic in
+  phase at 64 and turned over at 127, the dip at 111; CV both ways, CV amt 0, Level, the glide, the demo patch.
+  Also `check_morph.py` (`G1MODS_MORPH_ALL=1`, its patch: ok), `check_nme_data.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`. Not played on a real G1.
+
 - [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
   sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
   missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.

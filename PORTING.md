@@ -141,9 +141,9 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 
 | Module | Type · variant | Rate | Status | What it is |
 | --- | --- | --- | --- | --- |
-| Fold | 109 (frame8) · 1 | audio | ✅ | A Serge-style wavefolder: Fold, Symm, a CV for the fold. (`modules/fold/`, `check_fold.py`) |
+| Fold | 109 (frame8) · 1 | audio | ✅ | A Serge-style wavefolder: Fold, Symm, a CV for each. (`modules/fold/`, `check_fold.py`) |
 | TZFM | 109 (frame8) · 2 | audio | ✅ | A sine with linear FM through zero, a slave oscillator, with feedback and hard sync. (`modules/tzfm/`, `check_tzfm.py`) |
-| StrikeFold | 109 (frame8) · 3 | audio | ✅ | A wavefolder that is a VCA at the bottom of its range, with a Strike input. (`modules/strikefold/`, `check_strikefold.py`) |
+| StrikeFold | 109 (frame8) · 3 | audio | ✅ | A wavefolder that is a VCA at the bottom of its range, with a Strike input and a CV on Symm. (`modules/strikefold/`, `check_strikefold.py`) |
 | LPG | 109 (frame8) · 4 | audio | ✅ | A vactrol low pass gate after the Buchla 292, with a Ping input. (`modules/lpg/`, `check_lpg.py`) |
 | CSaw | 109 (frame8) · 16 | audio | ✅ | The notched saw, after Braids; a slave oscillator. (`modules/csaw/`, `check_csaw.py`) |
 | Swarm | 109 (frame8) · 17 | audio | ✅ | Seven saws around one pitch, overdrive and a highpass, after Braids; a slave oscillator. (`modules/swarm/`, `check_swarm.py`) |
@@ -172,6 +172,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | Slope | 109 (frame8) · 40 | control | 🟡 new | A slope generator: a slew, an envelope (Once, Hold) and an LFO (Cycle), with EOR and EOC. (`modules/slope/`, `check_slope.py`) |
 | PLL | 109 (frame8) · 41 | audio | 🟡 new | A phase-locked loop: In's pitch out as a master for slave oscillators, Rate and a CV for it, a lock LED. (`modules/pll/`, `check_pll.py`) |
 | Follow | 109 (frame8) · 43 | audio | 🟡 new | A glide on a master line: slaves on it slide after the master, as long up as down; Follow and a CV for it. (`modules/follow/`, `check_follow.py`) |
+| DirtySpike | 109 (frame8) · 42 | audio | 🟡 new | A waveshaper: a sine to a spike to a dirty triangle, with a CV. (`modules/dirtyspike/`, `check_dirtyspike.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |

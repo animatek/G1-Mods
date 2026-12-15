@@ -55,9 +55,9 @@ connects to a 3.09.
 | 60 | Note Out | A gate and a note out of the G1's MIDI OUT, as the G2's NoteSend: Chan, Vel, Mute, Gate thru. |
 | 122 | CCOut | A control change out of the G1's MIDI OUT, as the G2's CtrlSend: Ctrl, Value, Chan, In and Send. |
 | 109 | Frame8 | An escape frame: one type number that holds many modules, chosen by a subtype (NOTES.md, "More than 128 types"). Its variants: |
-| 109 / 1 | Fold | A wavefolder, Serge-style: In, a CV for the fold, Fold, Symm, CV amt and Out. |
+| 109 / 1 | Fold | A wavefolder, Serge-style: In, a CV for the fold and one for Symm; Fold, Symm (a whole turn of the fold), CV amt, Out, Mode and Symm amt. |
 | 109 / 2 | TZFM | A through-zero FM sine, a slave oscillator: Master, FM, a CV and Sync (hard) in; Pitch, Fine, Index, CV amt, Feedback. |
-| 109 / 3 | StrikeFold | A wavefolder with a VCA below its folds, a saturating top and a Strike input, after the DPO's Fold. |
+| 109 / 3 | StrikeFold | A wavefolder with a VCA below its folds, a saturating top and a Strike input, after the DPO's Fold; a CV on Symm (a whole turn of the fold, both ways), the DPO's Angle as far as an offset gets it. |
 | 109 / 4 | LPG | A vactrol low pass gate after the Buchla 292, with a Ping input that strikes it. |
 | 109 / 16 | CSaw | A sawtooth with a notch after each wrap and an overdrive, after Braids' CSAW; a slave oscillator. |
 | 109 / 17 | Swarm | Seven detuned sawtooths, an overdrive and a highpass that follows the note, after Braids' SAW SWARM; a slave oscillator. |
@@ -88,6 +88,7 @@ connects to a 3.09.
 | 109 / 40 | Slope | A slope generator, after Serge's slope generator and Buchla's 281: a slew, an envelope and an LFO in one. Rise and Fall from 1 ms to 20 s, Shape from log through linear to exponential, Mode Once, Hold or Cycle (0.025 to 480 Hz). In (slew), Trig, Both (the times, 8 units an octave); Out, EOR, EOC; an LED while Out is above half way. |
 | 109 / 41 | PLL | A phase-locked loop with a master output: it finds the pitch of whatever comes into In (its rising edges, in a band that follows its own pitch) and sends it out of Mst as a MasterOsc does, so any slave oscillator, Clavia's or ours, plays at it: soft sync as a block. Rate from holding (0) to a lock in a few cycles; a CV adds to it; an LED while locked. |
 | 109 / 43 | Follow | A glide on a master line: the master in, the same master out lagged, so the slaves on it slide to each new pitch while the master is already there. Follow from at once (127) through 1 ms to 1.45 s (12 steps an octave of the time), as long up as down; a CV and CV amt move it. |
+| 109 / 42 | DirtySpike | A waveshaper for a sine, audio rate: Shape turns it into a thin, buzzing spike (64) and on into a dirty triangle with a notch at each tip (127), the spike's part going through nothing and coming back upside down on the way. In, CV; Out; Shape, CV amt, Level. |
 | 109 / 35 | Reverb | A large reverb for the common area, after Clouds' as NM 3.03 Dirty has it: four diffusers and a loop of two tanks read at places that move; ten lines in X and Y memory. In L, In R, Mod 1, Mod 2; Size, Decay, Bright, Diff, Mix, Mod. |
 | 109 / 36 | Wave | A wavetable oscillator that scans a bank of eight waves, between the samples and between the waves; the bank is chosen with a knob and sent to the instance (seven banks in the build, a file of your own through `G1MODS_WAVE_BANKS`). A slave oscillator. Master, Position CV, Wave CV; Pitch, Fine, Wave, Position, CV amount, Level, Bank. |
 | 109 / 37 | Speak | Speech from LPC frames, as the talking chips of the seventies made it: a pulse or noise through a lattice of ten stages at 8 kHz; a phrase of two seconds is chosen with a knob and sent to the instance (three computed phrases in the build, a file of your own through `G1MODS_SPEAK_PHRASES`). Trig, Pitch CV; Phrase, Speed, Pitch, Loop, Level. |

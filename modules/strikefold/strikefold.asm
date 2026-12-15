@@ -1,7 +1,7 @@
 ; StrikeFold (G1-Mods, frame8's variant 3): a wavefolder with a VCA below it and a Strike input,
 ; after the Make Noise DPO's Fold.
-;   inputs 0 CV, 1 In, 2 Strike        output 0 Out
-;   parameters 0 Fold, 1 Symm, 2 CV amt, 3 Out, 4 Decay, 5 Mode (0 fold, 1 wrap)
+;   inputs 0 CV, 1 In, 2 Strike, 3 Symm CV        output 0 Out
+;   parameters 0 Fold, 1 Symm, 2 CV amt, 3 Out, 4 Decay, 5 Mode (0 fold, 1 wrap), 6 Symm amt
 ; Audio rate. One amount t runs the whole module: Fold + CV amt * CV * 4 + the strike's envelope,
 ; held to 0..1.
 ; - The first 0.3 of t is a VCA: the level g = t / 0.3, no fold. At 0 the module is silent.
@@ -9,6 +9,9 @@
 ; - Past the last fold it saturates: the driven sample is held to -3..3, where the folded wave
 ;   stays at its peak, so the top of the range flattens the wave and does not fold it further
 ;   (an oscillator's level reaches 3 at t = 0.81).
+; - Then an offset o is added, Symm's (0 to 4: a whole period of the fold) and Symm CV's by Symm amt (both
+;   ways, up to 4 either way: an LFO's full swing at 127), so it moves the wave through every phase of the
+;   fold and back, after the hold so that the flattened top moves with it.
 ; A rising edge at Strike sets the envelope to 1, and it falls by Decay's gain every sample: a
 ; struck note opens all the way and comes down through the folds and the VCA into silence.
 ; Mode 1 wraps where it folds: what goes past the top comes back from the bottom, its jumps sharp.
@@ -18,13 +21,14 @@
 ; of the way to it each sample (5 ms at 96 kHz), so a knob step does not jump the wave (a tick a step,
 ; heard on the Key). t and the level g are held to 1 by moves to a register (the data ALU's limiter),
 ; not by compares.
-; X data (20 words), in the order the code meets them; r3 walks through them:
+; X data (21 words), in the order the code meets them; r3 walks through them:
 ; [0] Strike's last value, [1] Decay's gain a sample, [2] the envelope, [3] Fold's knob, [4] Fold
 ; (gliding), [5] CV amt, [6] 5/6 (t * 4 * 5/6 = t / 0.3), [7] 0.3, [8] 5/7 ((t - 0.3) * 2 * 5/7 =
-; (t - 0.3) / 0.7), [9] Symm's knob, [10] Symm (gliding), [11] 3/8 (the top, 3, over 8), [12] Mode,
-; [13-17] the library's five words: 1 ($7FFFFF), 1/3, the DC blocker's factor, its state, a word of
-; the library's, [18] Out's knob, [19] Out (gliding). Fold, Symm and CV amt are fractions (value / 128),
-; Out a fraction scaled to the stock oscillators' level (build.py), Mode 0 or 1.
+; (t - 0.3) / 0.7), [9] 3/8 (the top, 3, over 8), [10] Symm's knob, [11] Symm (gliding), [12] Symm amt,
+; [13] Mode, [14-18] the library's five words: 1 ($7FFFFF), 1/3, the DC blocker's factor, its state, a
+; word of the library's, [19] Out's knob, [20] Out (gliding). Fold, CV amt and Symm amt are fractions
+; (value / 128), Symm o / 16 (value / 512), Out a fraction scaled to the stock oscillators' level
+; (build.py), Mode 0 or 1.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
@@ -36,7 +40,7 @@
     tfr y1,a
     tst a
     ble nostrike            ;       Strike is low
-    move x:(r3+$c),x0       ;       a strike: the envelope to 1 (the library's 1)
+    move x:(r3+$d),x0       ;       a strike: the envelope to 1 (the library's 1)
     move x0,x:(r3+$1)
 nostrike:
     move x:(r3)+,y0         ;       Decay's gain
@@ -81,15 +85,8 @@ nostrike:
     tfr a,b
     asl #$4,a,a             ;       16 f g x
     sub b,a                 ;       15 f g x
-    add x0,a x:(r3)+,b      ;       g x (1 + 15 f); b = Symm's knob
-; --- Symm glides as Fold
-    move x:(r3),y0          ;       Symm
-    sub y0,b
-    asr #$9,b,b
-    add y0,b                ;       b = Symm, a sample on
-    asr b b,x:(r3)+         ;       Symm / 2; Symm kept
-    add b,a                 ;       y
-; --- past the last fold: y held to -3..3
+    add x0,a                ;       g x (1 + 15 f)
+; --- past the last fold: held to -3..3
     tfr a,b
     abs b x:(r3)+,x0        ;       x0 = 3/8
     asr #$3,b,b             ;       |y| / 8
@@ -101,8 +98,20 @@ nostrike:
     neg b iflt              ;       with y's sign
     tfr b,a
 inside:
+; --- Symm glides as Fold; the offset o = 16 (Symm + Symm amt * Symm CV), after the hold, so it turns
+; the wave through a whole period of the fold however hard it is driven
+    move x:(r3)+,b          ;       Symm's knob
+    move x:(r3),y0          ;       Symm
+    sub y0,b
+    asr #$9,b,b
+    add y0,b                ;       b = Symm, a sample on
+    move x:$0,y1            ; @in3  y1 = Symm CV
+    move b,x:(r3)+          ;       Symm kept
+    move x:(r3)+,x1         ;       x1 = Symm amt
+    mac y1,x1,b             ;       o / 16
+    asl #$4,b,b             ;       o
+    add b,a x:(r3)+,b       ;       y; b = Mode
 ; --- the fold, the rounded tips, the DC blocker: the library; or the wrap
-    move x:(r3)+,b          ;       Mode
     move r3,r2              ;       the library's five words
     tst b
     beq fold
