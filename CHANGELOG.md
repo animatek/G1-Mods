@@ -5,6 +5,7 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [strikefold] zombieFredrik, Claude: **its display draws the VCA**: the fold-display gets `vca="0.3" hold="3"` (NME 6684f20 reads them): below 0.3 of Fold only the level moves (at 0 nothing), then the folds, the top held as the sound has it. Fredrik: the old picture showed folds where the module was silent.
 - [Fix] zombieFredrik, Claude: **Mix1-1A's Ch 1 follows a morph as a switch** (Animatek's module, a commit of its own
   so it can be backed out): its +$10 was the Mixer (3)'s level law, which moved smoothly through the level curve and
   turned Ch 1 on a third of the way through a morph from 0 to 1. `mixer3_morph_law` gives a Mixer-based type's
