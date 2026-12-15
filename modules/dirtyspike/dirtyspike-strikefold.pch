@@ -7,8 +7,8 @@ Version=Nord Modular patch 3.0
 1 7 0 0 
 2 109 0 6 
 3 4 0 25 
-4 24 0 10 
-5 109 0 16 
+4 24 0 11 
+5 109 0 17 
 [/ModuleDump]
 [ModuleDump]
 0 
@@ -30,7 +30,7 @@ Version=Nord Modular patch 3.0
 [ParameterDump]
 1 
 1 7 10 65 64 64 64 0 0 0 0 0 0 
-2 109 8 64 0 110 0 0 0 0 0 
+2 109 8 64 0 110 127 0 0 0 0 
 3 4 3 127 0 0 
 4 24 8 60 1 0 0 0 0 64 0 
 5 109 8 60 0 0 110 96 0 64 0 

@@ -6,6 +6,35 @@ line here, in the same commit (see `CLAUDE.md`).
 ## 2026-12-15
 
 - [strikefold] zombieFredrik, Claude: **its display draws the VCA**: the fold-display gets `vca="0.3" hold="3"` (NME 6684f20 reads them): below 0.3 of Fold only the level moves (at 0 nothing), then the folds, the top held as the sound has it. Fredrik: the old picture showed folds where the module was silent.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike rebuilt with an Angle and a Drive** (Fredrik's decision after the
+  measurement below: a memoryless shaper puts its spike where the input peaks, so a fold after it can only swap
+  spikes, never move one). Angle (parameter 3, default 127) is the level on the input at which the spikes form, with
+  an Angle CV input (2, bipolar) and Angle amt (4): two narrowing bumps, a positive one where u = L and a negative
+  one where u = -L, each the old spike u q^15 made of its own variable (1 - |u - L| and |u + L| - 1, held to one
+  side). At 127 (L = 1) it is the old module word for word; turned down each spike becomes a pair sliding apart
+  towards the zero crossings, where the positive and the negative ones meet and cancel, and past them they cross
+  (at 0 the spikes are upside down on the peaks). With a saw the spike at the jump travels the whole cycle (its
+  negative twin the other way). A hypothesis about the DPO's Angle, to be checked on Fredrik's DPO. Drive
+  (parameter 5, default 0 = the old gain): u = In x 4 (1 + 3 Drive / 127), held to -1..1, so an input at a quarter
+  of an oscillator's level still makes the spike (Fredrik's first use: a sine after StrikeFold at Fold 27 made
+  nothing; at 60 % of full level the old u^31 was gone). Shape, CV amt and Level keep their indexes. Panel five
+  rows: Shape big, Angle, Drive, Level; the two CV pairs on the bottom row with In and Out. Cost 103 cycles (was
+  72), 102 words, 16 of X and 3 of Y: the two spikes' q^15 made side by side in a and b, the triangle last (its sums
+  in the same order, so the old words hold), u kept in r1 (audio rate). The package grows by 212 bytes. Checked in
+  G1-Emu: the old ROM and the new at Angle 127 give the same words (Shape 0, 32, 64, 96, 111, 127 and the demo, 86,000
+  samples each, at the lag the boots differ by); `check_dirtyspike.py` (the old cases at Angle 127, all ok, and new
+  ones: the output within 0.0036 of the full level of the formula's for Shape 0-127 by Angle 127-0; Angle swept
+  with a sine, every spike within 4.1 deg of the formula's place, two of each sign in every period with L in
+  0.05-0.97, the positive ones seen from 1 to 359 deg, at most 3.9 deg a period; with a saw within 3.7 deg, one of
+  each sign, seen from 5 to 355 deg, 402 of 404 steps with L; the peak 0.81-0.92 of the output's, 0.50 where they
+  meet; Angle CV beyond either end is the end's words, Angle amt 0 nothing; Drive at 25/50/75/100/150 % input: the
+  spike gone at Drive 0 below full level, back with Drive 127/43/14 (peak 1.00, high share 0.55/0.52/0.54 of 0.55),
+  150 % clipped to the full level; 86 knob moves on both DirtySpikes, no HANG). The demo `dirtyspike-angle.pch` is
+  new (one LFO on Angle of a sine's and a saw's DirtySpike); the StrikeFold-first case of the earlier entry today is gone with
+  its patch. `check_morph.py` (`G1MODS_MORPH_ALL=1`, its patch 18), `check_live_add.py` (its patch 9),
+  `check_nme_data.py` against NME's layer (branch `dirtyspike-angle`), `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`; the three demos with their knobs moving on the 3.03b (`os =`,
+  all+panel, poison a5a5a5a5 and 0): no HANG. Not on a real G1.
 - [Fix] zombieFredrik, Claude: **Mix1-1A's Ch 1 follows a morph as a switch** (Animatek's module, a commit of its own
   so it can be backed out): its +$10 was the Mixer (3)'s level law, which moved smoothly through the level curve and
   turned Ch 1 on a third of the way through a morph from 0 to 1. `mixer3_morph_law` gives a Mixer-based type's
