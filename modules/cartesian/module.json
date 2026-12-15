@@ -7,7 +7,7 @@
   "kind": "control",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "nme_after": 118,
   "micro": false,
   "real_g1": "New on 2026-12-14: in the emulator only, never put on a real G1.",
@@ -76,7 +76,7 @@
     "y": "The cell's row as a level: 0, 32, 64 and 96, top to bottom."
   },
   "credits": "After the Cartesian sequencers of Eurorack, Make Noise's René the best known: its two clocks, its snake paths and Clk Y choosing the path are that instrument's ways, written new for the G1.",
-  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Control rate. Every move is one search: a switch's routine works out on the 68k which steps of each of the sixteen paths are on (a word a path), and the DSP finds the next step that is on by turning that word round to the step it is on and counting its leading zeros (clb), whatever the path; XY searches the paths Rows and Cols cut to the cell's row or column. The paths are a table of four bits a cell. Path's 0 to 16 is two X words, the path and whether it is one, written from a table. At Wait the switches' routine writes every window whole and a word of which cells are on, by which the DSP gives an off cell no gate and holds Out. Rst and the clocks are taken one a tick (Rst, then Clk Y, then Clk X), so two on one edge are 42 microseconds apart. The dearest tick is 189 cycles; 186 words of code, 116 of X.",
+  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Control rate. Every move is one search: a switch's routine works out on the 68k which steps of each of the sixteen paths are on (a word a path), and the DSP finds the next step that is on by turning that word round to the step it is on and counting its leading zeros (clb), whatever the path; XY searches the paths Rows and Cols cut to the cell's row or column. The paths are a table of four bits a cell. Path's 0 to 16 is two X words, the path and whether it is one, written from a table. At Wait the switches' routine writes every window whole and a word of which cells are on, by which the DSP gives an off cell no gate and holds Out. Rst and the clocks are taken one a tick (Rst, then Clk Y, then Clk X), so two on one edge are 42 microseconds apart. The dearest tick is 161 cycles, a clock in XY (189 before the words an event meets were laid in its order; the same values out, tick for tick); 193 words of code, 112 of X.",
   "patch_notes": {
     "cartesian.pch": "A ClkGen's sixteenths (its second output) into Clk X, a ClkDiv /5 of them into Clk Y; Out through a Scale Quantizer (C major) into an OscA, Gate into an AD-Env, to outputs 1 and 2."
   }

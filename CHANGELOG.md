@@ -5,6 +5,33 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **Cartesian's dearest tick from 189 cycles to 161, the same values out, tick for
+  tick** (control rate; NME's load 7.0 -> 5.9 % of a DSP; a tick without an event 86 -> 81). One event a tick as
+  before, done in the tick it comes in: nothing is spread over ticks, so Out, Gate, X and Y still change together.
+  The words an event meets (the gate's owner, the mode, the path, the paths Clk Y has added, the step) lie after the
+  inputs' six in that order and are read through r2 as it goes on from them; the step a search starts from comes
+  as q + 1, so the window is turned by one shift (a path's Clk Y, which starts on the step itself, reads S as it is:
+  no "step before"; a start reads 0 for 16); the three edge detectors are six instructions each (seven); the XY
+  ways point r2 at the path themselves (`move r3,r2`, `lua (r3+$2),r2`) and the whole window is taken unmasked; an
+  event leaves the gate's owner, the cell Out plays and the cell in b, x1 and y0, and falls into the outputs (the
+  tick without an event reads the three and jumps); the clocks are read again, and Out written, in the parallel
+  moves of instructions that compute; a logic high is an immediate; the data's end is two adds (two `lua` were 6
+  cycles). X 116 -> 112 words (four constants gone; Path's table is written mode first), code 186 -> 193 words (the
+  XY Clk Y way has its own copy of the mask). The 68k switch routine is as it was (through `m68k()`; ON still 18
+  words under the first window). The ways now: a clock in XY 161 (X and Y the same), Clk X on a path 158, a start
+  156, Clk Y on a path 148 (was the dearest, 189). `check_cartesian.py`: every reading as the model's, as before
+  (the sixteen paths, the switches, Wait, Rst, the gate, the step LEDs). Its 31 recordings against the build
+  before: 20 the same 24-bit words on all four outputs from the first sample, 4 the same words 1 or 5 samples
+  apart; in the 7 that take Clk Y from an LFO Clavia's ClkGen starts 496 samples earlier and the LFO 504 later in
+  the new build (both recorded: the inputs differ, not the module), so those are judged by the model alone. For
+  two clocks word for word, eight patches with Clk Y and Rst from ClkDivs of the one ClkGen (XY and paths 3, 7, 9
+  and 16, cells off, Wait, Rst, both clocks on one edge): the same 24-bit words on all four outputs from the first sample, 4 s each. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  patches 17 and 18) and `check_live_add.py` (patch 9) on the rack ROM and the 3.03b, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`).
+  `check_leds.py` has no case for a row of step LEDs (they are in `check_cartesian.py`). The demo with values,
+  switches, Path, Range and Off turned while it plays on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no
+  HANG, the same recording both ways. Not on a real G1. Left: the detectors' 18 cycles a tick, the row's mask
+  (7 cycles on the XY ways), and an event spread over two ticks, which would move the step a tick after its clock.
 - [lpg] zombieFredrik, Claude: **the LPG from 96 cycles to 83, the same words out** (NME's load 14.2 -> 12.3 % of a
   DSP). It already ran in four turns; what was left was where its words lie. Each turn's words are in the order it
   meets them and read through r2, most in the parallel move of an instruction that computes (Ping and CV too), a
