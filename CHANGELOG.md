@@ -5,6 +5,26 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [tzfm] zombieFredrik, Claude: **TZFM from 60 cycles to 44, the same words out** (NME's load 8.8 -> 6.5 % of a DSP).
+  Nothing in the sums changed, only where the words come from: every word of data is read or written in the parallel
+  move of an instruction that computes, and so are CV, FM and Sync (the OS puts an input's address into the word and
+  keeps its low byte, the instruction: Clavia's own modules read inputs that way); a word read and then written
+  stays under its pointer meanwhile, `(r3)` then `(r3)+`, where a move by displacement was 2 cycles (Sync's last
+  value, the last output); the phase and the two constants lie in Y (3 words; X 10 -> 7), so X and Y each go on while
+  the other waits; Index and CV amt come halved and Feedback quartered from their 68k routines, which was a shift each
+  in the code (the value has sixteen zeros under it: no bit is lost); `tst` after a shift that already left the sign;
+  `sub x0,a` for `move x0,b` / `sub b,a`. Compared with the build before it on ten patches with nothing following a
+  note (the MasterOsc's and the OscA's KBT off: Pitch, Fine, Index, Feedback, a CV from an LFO and from a Constant
+  below and above 0, FM and Sync in and out, no master, everything at its top and at its bottom), 1 s each: the same
+  24-bit words on both outputs, sample for sample, in the seven with Sync, with Feedback or with FM, and in the three
+  where the oscillator runs free the same words 5, 20 and 26 samples apart (where its phase starts: the patch's
+  upload is 13 words shorter). With knobs turned while it plays (Pitch, Fine, Index, Feedback, CV amt) the two differ
+  for at most 3 ms after a step and are the same words again from the next Sync edge (a knob's word lands a sample
+  or so apart); levels within 0.0001 dB. `check_tzfm.py`: every figure as before. `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 3) and `check_live_add.py` (patch 3) on the rack ROM and the 3.03b,
+  `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`; only
+  the cycles change). The demo with all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0:
+  no HANG, the same recording both ways. Not on a real G1.
 - [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
   % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
   12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57

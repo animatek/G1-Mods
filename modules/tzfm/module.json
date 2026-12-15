@@ -7,7 +7,7 @@
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "nme_after": 115,
   "micro": false,
   "real_g1": "Played on the Key before the Sync input was added; with it, tested in G1-Emu only.",
@@ -41,7 +41,7 @@
   "outputs": {
     "out": "The sine, or what FM and Feedback have made of it, at an oscillator's level."
   },
-  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way. Its knob laws are 68k routines, so the DSP only multiplies. Its words are read in the order they lie in: 60 cycles with Sync (7 of them), where it was 75 without. Not on the Micro: the master input's connection routine has not been looked up in its OS.",
+  "notes": "Written first for another build of the G1 (NM 3.03 Dirty) and written again here in G1-Mods' own way. Its knob laws are 68k routines, so the DSP only multiplies. Every word of its data, and CV, FM and Sync, is read in the parallel move of an instruction that computes, and the phase lies in Y so that X and Y each go on while the other waits: 44 cycles, where it was 60 (the same words out). Not on the Micro: the master input's connection routine has not been looked up in its OS.",
   "patch_notes": {
     "tzfm.pch": "A MasterOsc into Master, an OscA into FM and Sync, Out to both outputs; Knob 1 is Pitch: turn it for the sync sweep."
   }

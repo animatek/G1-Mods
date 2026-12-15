@@ -27,9 +27,12 @@ def build(b, new_type):
              " 2200 c3c0 c3fc 00b3 e089"      # move.l d0,d1 / muls.w d0,d1 / muls.w #179,d1 / lsr.l #8,d1
              " c1fc 0977"                     # muls.w #2423,d0
              " d081 0680 0040 0000")          # add.l d1,d0 / addi.l #$400000,d0
-    frac = "2002 7210 e3a0"                   # move.l d2,d0 / moveq #16,d1 / asl.l d1,d0: value << 16
+    # Index, CV amt and Feedback: the value as a fraction, value << 16, halved or quartered here where the
+    # code had a shift (tzfm.asm): no bit is lost, the value has sixteen zeros under it
+    half = "2002 720f e3a0"                   # move.l d2,d0 / moveq #15,d1 / asl.l d1,d0: value << 15
+    quarter = "2002 720e e3a0"                # move.l d2,d0 / moveq #14,d1 / asl.l d1,d0: value << 14
     audio_type(b, new_type, ASM,
-               (0x010000, 0x400000, 0, 24 << 16, 0, 0, 0, 0, 0x7FFFFF, 0x1CCCCD),
-               [Param("Pitch", 127, 0, ratio), Param("Fine", 127, 1, cents), Param("Index", 127, 3, frac),
-                Param("CV amt", 127, 2, frac), Param("Feedback", 127, 6, frac)],
-               masters=(0,))
+               (0x010000, 0x400000, 0, 24 << 15, 0, 0, 0),
+               [Param("Pitch", 127, 0, ratio), Param("Fine", 127, 1, cents), Param("Index", 127, 3, half),
+                Param("CV amt", 127, 2, half), Param("Feedback", 127, 5, quarter)],
+               masters=(0,), y_init=(0, 0x7FFFFF, 0x1CCCCD))
