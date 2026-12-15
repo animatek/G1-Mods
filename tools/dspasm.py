@@ -69,6 +69,36 @@ def load():
             _plain.setdefault(text, code)
 
 
+_found = {}
+
+
+def _above(text):
+    """An instruction the index does not hold, or None. The index stops at $5FFFFF (and leaves $300000-$3FFFFF
+    out); above it are the moves of two words of memory at once ("add x1,a x:(r3)+,x0 y:(r4)+,y0", one in X
+    and one in Y, a cycle for both) and the moves to an address register. Such a word's low byte is the
+    instruction that computes, the one the text starts with ("add x1,a": the index has it alone, as $2000xx;
+    none for a bare move), so the 45,056 words above the index with that byte are disassembled and the text
+    looked for among them."""
+    parts = text.split(" ")
+    if parts[0] == "move":
+        low = 0
+    else:
+        heads = [" ".join(parts[:n]) for n in range(len(parts) - 1, 0, -1)]
+        low = next((_plain[h] & 0xFF for h in heads if _plain.get(h, 0) >> 8 == 0x2000), None)
+        if low is None:
+            return None
+    if low not in _found:
+        codes = [hi << 8 | low for hi in list(range(0x3000, 0x4000)) + list(range(0x6000, 0x10000))]
+        out = subprocess.run([DSPDIS], input="".join(f"{v:06x}\n" for v in codes), capture_output=True, text=True,
+                             check=True).stdout
+        _found[low] = {}
+        for line in out.splitlines():
+            m = re.match(r"[0-9a-f]{6}: (.*);\s*([0-9a-f]{6})$", line)
+            if m:
+                _found[low].setdefault(norm(m[1]), int(m[2], 16))
+    return _found[low].get(text)
+
+
 def assemble(path):
     """Returns (words, marks {name: [word indexes]}, source lines per word). The result is kept
     in out/ next to the index, keyed by the source's text, so a build that changes no code does
@@ -119,6 +149,8 @@ def _assemble(path):
             where.setdefault("jsr:" + arg, []).append(i)
         elif text in _plain:
             words.append(_plain[text])
+        elif _above(text) is not None:
+            words.append(_above(text))
         else:
             raise SystemExit(f"{path}: no one-word encoding for '{text}'")
         for m in marks:

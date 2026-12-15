@@ -15,6 +15,9 @@ def build(b, new_type):
     starts at E4, where a slave with nothing in its master input plays, so a PLL with nothing in it is
     such a master; the LED says it is locked."""
     frac = "2002 7210 e3a0"                   # move.l d2,d0 / moveq #16,d1 / asl.l d1,d0: value << 16
+    # X: the second low-pass, the band's last value, Rate, P, the LED (lit at 0: dark until an edge has come after
+    # one wrap), H's most, H. Y: the first low-pass, the third, the wraps, H's least (pll.asm)
     audio_type(b, new_type, ASM,
-               (0, H(329.63), W(1 / 8), 0, 0, 0, 0, 0, RATE << 16, 0, H(10), H(8000)),
-               [Param("Rate", 127, 8, frac)], led=9)
+               (0, 0, RATE << 16, 0, 1, H(8000), H(329.63)),
+               [Param("Rate", 127, 2, frac)], led=dict(x_word=4, zero=True),
+               y_init=(0, 0, 0, H(10)))

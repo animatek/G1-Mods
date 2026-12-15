@@ -1983,3 +1983,39 @@ rebuilt when its subtype came. It is not that.
 - On the way: G1-Emu's `G1_REPLAY` waits for an ACK only after a patch packet; a CableInsert sent on the
   heels of the one before, while the OS still works on it, is lost (the OS resets the PC Port's receiver
   before it ACKs). NME waits for the ACK of a cable; a replay with cables needs the same.
+
+## Cheap DSP code: where a module's cycles are (2026-12-15, zombieFredrik)
+
+TZFM (60 -> 44 cycles) and the PLL (91 -> 50) were rewritten without changing a sum: the same words out,
+compared with the build before on patches that follow no note. What a cycle goes on, as `cycles()` and
+G1-Emu count it (an instruction 1, a move by displacement 2, a `lua` 3, a branch 4):
+
+- **A move of its own is a cycle; a move in an instruction that computes is none.** Every `x:(r3)+` read
+  or write can be the parallel move of an `add`, `mpy`, `tfr`, `tst`... (not of an `ifcc`, a `tcc` or a shift
+  by several bits). An accumulator is written from *before* the instruction (`sub a,b  b,x:(r3)+` keeps the
+  b the sub is about to change), and a register the instruction reads can be loaded by its move
+  (`mpy y0,x0,b  x:(r3)+,x0`).
+- **An input is read that way too.** The OS puts a connector's address into bits 8-13 of the marked word
+  and keeps its low byte, the instruction (its relocation routine, `$12458C`; Clavia's Clip reads its
+  input as `cmp y0,a x:$d,b` in a DSP dump):
+  `add a,b  x:$0,y0  ; @in2`. Not word 0, which runs in the module before (no a or b).
+- **A constant of one byte needs no word**: `add x1,a  #$80,y0` (-1), `#$7f` ($7F0000), `#$10` (1/8).
+- **A word read and then written stays under its pointer meanwhile**: `(r3)` to read, `(r3)+` to write,
+  where `x:(r3)+` and then `x:(r3-$1)` was 3 cycles. Nothing else can come through that pointer in between,
+  so states that overlap in time lie by turns in X and in Y (an audio type's Y words, above), and
+  `(r3)-` steps back to one.
+- **X and Y in one instruction**: `and y0,a  x:(r3)+,x0 b,y:(r4)+` (X to or from x0, x1, a, b; Y to or
+  from y0, y1, a, b). Such words lie above `dspasm.py`'s index, which finds them by disassembling the
+  45,056 words above it that end in the instruction's byte (a fifth of a second).
+- **The dear way should fall through.** The PLL's sample with an edge is the one charged, so the way
+  without one takes the jump (`bra`, 4 cycles) and writes the NCO's words in its own instructions.
+- **A flag another instruction already left** needs no `tst`: a shift leaves the sign (`asl #$2,b,b` /
+  `clr b ifmi`), an `add` the comparison (`clr b iflt`), and an add of a positive step that goes past 1
+  sets the extension bit (`add x1,b ifes`: the PLL's wraps).
+- **A scale the 68k can give is not a shift here**: TZFM's Index and CV amt come halved, its Feedback
+  quartered, from their routines (exact: the value has sixteen zeros under it).
+
+What does not show in a comparison of words: a free oscillator's phase starts a few samples apart when its
+phase word moves from X to Y (the loader writes a module's X and Y words at different moments), and a
+knob's word lands a sample or so apart, so two builds differ for a few ms after a knob step.
+

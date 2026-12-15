@@ -5,6 +5,30 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [pll] zombieFredrik, Claude: **the PLL from 91 cycles to 50, the same words out** (NME's load 13.4 -> 7.4 % of a
+  DSP; a sample without an edge 49 -> 32). No sum changed and nothing was spread over samples (the loop is as tight
+  as it was: no lock time to trade). The filters run first and the NCO after the edge is known, so on an edge its new
+  P and its wraps are still in a and b when the detector wants them (they were written and read back by
+  displacement), and the way without an edge takes the jump and writes them itself; the wraps are counted in H's
+  own unit (a wrap adds H, an edge compares with H) and a wrap is the add's extension bit (`ifes`), which spares the
+  1/8 and a compare; the three low-passes lie by turns in X and Y, each read, and the one before it written, in an
+  instruction that computes; -1, +1 and 0 are immediates in parallel moves; H lies last in X, read first by
+  displacement, so the edge writes it under the pointer; the LED's word is the wraps less one, lit at 0
+  (`led_routine(zero=True)`: `seq`), dark until an edge has come. X 12 -> 7 words, Y 4, code 74 -> 52 words.
+  `tools/dspasm.py` assembles the instructions above its index (a move in X and one in Y in one instruction, a
+  move to an address register) by disassembling the 45,056 words above it that end in the instruction's byte;
+  `audio_type(led=)` takes a dict as `control_type`'s. NOTES.md, "Cheap DSP code". Compared with the build before
+  on thirteen patches that follow no note (the OscA's KBT off; Mst itself on the right output, the slave on the
+  left): Rate 0, 16, 64, 127, the input a saw, a sine and a pulse from far below E4 to far above (no wrap and two
+  wraps: both pushes), a CV from a Constant and from an LFO, nothing in In, 2 s each: the same 24-bit words on both
+  outputs from the first sample in twelve, and in the thirteenth (the LFO) the same words 551 samples apart on
+  every output, the OscA's included (the patch starts apart, not the module). The LED's messages on the PC Port:
+  the same in three patches (locked, holding beside the input, slipping). `check_pll.py`: lock within 0.1
+  semitone after 31 ms at Rate 64 and 514 ms at Rate 16, each period within 0.54 cent, as before; every other
+  figure the same but one pitch reading (-0.02 -> -0.04 cent). `check_leds.py pll`, `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 16, rack and 3.03b), `check_panel_lights.py`, `check_web_bundle.py`,
+  `check_nme_data.py` against NME's layer (branch `pll-cycles`). The demo with Rate and the OscA's pitch moving on
+  the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
 - [tzfm] zombieFredrik, Claude: **TZFM from 60 cycles to 44, the same words out** (NME's load 8.8 -> 6.5 % of a DSP).
   Nothing in the sums changed, only where the words come from: every word of data is read or written in the parallel
   move of an instruction that computes, and so are CV, FM and Sync (the OS puts an input's address into the word and
