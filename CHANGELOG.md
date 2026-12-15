@@ -28,6 +28,18 @@ line here, in the same commit (see `CLAUDE.md`).
   its patch 16, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`,
   `check_nme_data.py` against NME's layer (branch `follow`). A lab image F (3.03b, all+panel, through the Key's boot
   ROM onto R8's flash) plays `follow.pch` with Follow, CV amt and Knob 1 moved: no HANG. Not on a real G1.
+- [dirtyspike] zombieFredrik, Claude: **the DPO's Angle the other way round: a fold with Symm swept before the spike.**
+  The coordinator's hypothesis (2026-12-15): on the DPO, Angle moves the core before the spike is shaped, and a
+  triangle crossing the fold's levels moves those points in time as the offset changes. Measured in G1-Emu with
+  `dirtyspike-angle.pch` (an OscA's triangle into StrikeFold at Fold 88, an LFO on Symm CV, DirtySpike at 64 after
+  it), each spike followed from one period to the next: a spike now glides, 81 deg at most before it is gone and
+  another takes over (two or three a period), where with the spike before the fold none moved at all. With the
+  triangle (and with a sine) they move in pairs, apart and together, steps both with the CV and against it (two
+  thirds with it): a pulse width in time. With the OscA's saw all of them move one way (every step measured, against
+  the CV), up to 101 deg each, the next taking over: a march round the cycle as long as the CV moves one way. No single spike goes round the
+  whole cycle, so StrikeFold's Symm keeps its name. Fold at 72 does the same (about 84 deg). `check_dirtyspike.py`
+  measures it (a new case); the demo played on the 3.03b lab image (label S) with its knobs moving, no hang.
+
 - [Fold, StrikeFold] zombieFredrik, Claude: **a CV on Symm, and Symm's range a whole turn of the fold**, after the
   DPO's Angle (its manual: Angle pushes the folder's input to one side; with a spike going in, swept slowly, it "will
   push the Spike shape through-out the entire wave cycle"). Each gains a Symm CV input (bipolar) and Symm amt (Fold's
