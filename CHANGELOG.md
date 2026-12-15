@@ -5,6 +5,27 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Follow] zombieFredrik, Claude: **Follow at the control rate, in two turns: 71 cycles a sample -> 53 on the dearest
+  tick, 10.5 % of a DSP -> 2.0 % by NME's figures** (Fredrik: "gör alla optimeringar du kan"; a pitch glide does not
+  need 96 kHz). A control-rate type as a MasterOsc is: its master output is a control cell that audio-rate slaves
+  read as they read a MasterOsc's. Turn A (the master's pitch and the lag) and turn B (the coefficient from Follow and
+  the CV, and the output) take every other tick, so the lag steps 12,000 times a second and the output is new 12,000
+  times a second (written every tick). Follow's table is made from the 96 kHz version's time constants for that rate
+  (each within 0.1 %), and the hold's L is 21 octaves at it (24 at 96 kHz, the same time), so the CV reaches it as
+  before. X words in each turn's order, a word the other turn owns by displacement, r2 writes S back; only r2-r5.
+  `control_type` takes `masters=` now, and `connection_routine` passes the part to `$124228` for a control-rate
+  type's master input: with the 0 it passed (an audio type's) a control type's plugged master input read 0, and its
+  slave stood still (unplugged it read E4 either way); the bytes for audio types are unchanged. 20 X words, 81 P
+  words, the package 18 bytes smaller. Checked in G1-Emu: `check_follow.py` with the same table: tau up and down at
+  Follow 96 5.6/5.6 ms, 80 13.5/13.5, 72 22.3/22.3, 64 34.1/34.1, 48 89.0/89.0, 32 215.6/215.5, 24 356/356, 20
+  575/575, 16 1.21/1.21 s, 12 2.94/2.94, 8 7.72/7.72, 4 23.97/23.98, 1 56.74/56.89 s (t50 and t90 up to 0.1 ms
+  later than at 96 kHz: the output's half-rate step), no stall; Follow 0 holds within 0.049 cent and goes on at
+  Follow 64's tau; Follow 24 with the CV at -40 holds within 0.032 cent and goes on at Follow 24's; CV +-8 as Follow
+  72 and 24; nothing in Mst E4; Follow 127 within 0.020 cent of the master. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  patch 18), `check_live_add.py` (patch 9: live as whole, 0 words differ), `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `follow-cycles`:
+  the cycles 10.5 -> 2.0). The demo with Follow, CV amt and Knob 1 moved on the 3.03b as `os =`, poison a5a5a5a5
+  and 0: no HANG, the two recordings the same. Not on a real G1.
 - [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
   % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
   12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57

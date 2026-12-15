@@ -171,7 +171,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | Lorenz | 109 (frame8) · 39 | audio | 🟡 new | The Lorenz attractor: three chaotic outputs, from a slow CV to a sound. (`modules/lorenz/`, `check_lorenz.py`) |
 | Slope | 109 (frame8) · 40 | control | 🟡 new | A slope generator: a slew, an envelope (Once, Hold) and an LFO (Cycle), with EOR and EOC. (`modules/slope/`, `check_slope.py`) |
 | PLL | 109 (frame8) · 41 | audio | 🟡 new | A phase-locked loop: In's pitch out as a master for slave oscillators, Rate and a CV for it, a lock LED. (`modules/pll/`, `check_pll.py`) |
-| Follow | 109 (frame8) · 43 | audio | 🟡 new | A glide on a master line: slaves on it slide after the master, as long up as down, from at once to a minute, and at 0 a hold; Follow and a CV for it. (`modules/follow/`, `check_follow.py`) |
+| Follow | 109 (frame8) · 43 | control | 🟡 new | A glide on a master line: slaves on it slide after the master, as long up as down, from at once to a minute, and at 0 a hold; Follow and a CV for it. (`modules/follow/`, `check_follow.py`) |
 | DirtySpike | 109 (frame8) · 42 | audio | 🟡 new | A waveshaper: a sine to a spike to a dirty triangle, with Angle moving the spikes along the wave (smooth spikes whose width follows the wave: no aliasing), a Drive and CVs. (`modules/dirtyspike/`, `check_dirtyspike.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
