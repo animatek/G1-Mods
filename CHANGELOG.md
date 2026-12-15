@@ -3,6 +3,25 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-15
+
+- [slope] zombieFredrik, Claude: **Slope, a new module (frame8's variant 40), a prototype**: a slope
+  generator after Serge's slope generator and Buchla's 281, at control rate. In is followed at Rise's speed
+  up and Fall's down (a slew); Trig starts a rise from where it is (Once: rise then fall; Hold: up while the
+  gate is high; Cycle: again at each end, an LFO of 0.025 to 480 Hz); Both, 8 units an octave, shortens or
+  lengthens both times; Out (0 to the logic high, times Level), EOR, EOC. Rise and Fall 1 ms x 20000^(v/127)
+  (1 ms, 147 ms at 64, 20 s); Shape a rate that depends on the level, so the time is the same at any shape and
+  a fall is its rise backwards (the middle of a rise at 0.889, 0.5 and 0.111 of the top at 0, 64, 127). The
+  times are a table in the 68k (one word, a shift and a mantissa, so 20 s still moves), Shape's two words and
+  Mode's three masks are written by their routines. 64 words, 14 of X, 69 cycles a tick (Both costs 4); the
+  LED reads the value's own word through a new `above` threshold in `led_routine` (other LEDs' bytes
+  unchanged). The code avoids `add y,b`/`sub y,a`: G1-Emu's JIT reads a 48-bit `y` (or `x`) stale when y0/y1
+  was written earlier in the same block (jitdiff shows it on any such pair; the first draft stuck at one
+  step in the bench), so v's two words go through an accumulator. Checked by `check_slope.py` in G1-Emu (18
+  cases: times at 0, 64, 127, shapes, Once, Hold, Cycle, EOR/EOC tick by tick, slew, Both, Level), by
+  `jitdiff` on its words (blocks of 1 to 32), and by `check_leds.py`, `check_nme_data.py`,
+  `check_web_bundle.py`, `check_panel_frames.py`. The package grows by 1,010 bytes. Not played on a real G1.
+
 ## 2026-12-14
 
 - [Monk] zombieFredrik, Claude: **Breath back to its two high resonators, three times stronger, no noise.**
