@@ -1906,8 +1906,8 @@ answers `$115602` with the parameter's own maximum (the last byte of its 12 in t
 table) for each of the type's own parameters and `$1156B0` for a frame's padding. Our `+$00` hands the
 value over as it is, so a plain value is what the morph has to give: the routine then does the law, the
 same as for the knob. An alias's entry is the real type's, so it has it too. Not the Micro's OS (its
-morph addresses are not looked up): there `+$10` stays the donor's. Mix1-1A keeps the Mixer (3)'s, which
-is its own law.
+morph addresses are not looked up): there `+$10` stays the donor's. Mix1-1A keeps the Mixer (3)'s for its Level, which
+is its own law; its Ch 1 a stepped one (below).
 
 **Lucy's pattern routine** found the module's record through the caller's `a4`, which only `$10DA00`
 leaves there; `$1144C4` calls the routine itself, with other things in `a4`, in two of its three ways (the morph
@@ -1929,7 +1929,9 @@ there; the measure is the words the 68k writes to the DSPs after the patch is in
 the kernel's host commands, so a DSP's own state never enters), each word named by the parameter that moves
 it with ten coded runs. Two failed: Lucy (above, fixed) and Animatek's Mix1-1A, whose On keeps the Mixer
 (3)'s law: at the morph's 48 the plain law gives 0 (off) and the Mixer's gives its Y word `$00045B` (on);
-not changed here. Everything else gives the hand's words at both positions, on the rack's 3.03 and on the
+fixed the same day: `mixer3_morph_law` gives a Mixer-based type's switches `$11554C`, the OS's law that steps
+through a table of one word a value (`$115486` is its smooth twin, 32 words a step), over the Mixer's own words
+for 0..max (every 32nd of the curve at `$156A3C`, as its +$00 gives them); patch 1 then 0 differ. Everything else gives the hand's words at both positions, on the rack's 3.03 and on the
 3.03b flashed through the Key's boot ROM. Not seen alone (their words move only with another's): Lucy's
 Fill and Rot (with Steps at its base Fill is held at Steps and the count's start is 0), Mix1-1A's Level
 (checked alone by hand: as by hand at 48 and 127); they were compared all the same, in the words they move

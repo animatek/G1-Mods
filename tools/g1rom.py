@@ -186,6 +186,7 @@ MICRO_ADDR = {
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
 RACK303B_ADDR = set(MICRO_ADDR) | {0x115602, 0x1156B0, 0x110666, 0x11067E,   # the morph's law (morph_law), a slot's modules
+                                   0x11554C, 0x131B70, 0x156A3C,   # mixer3_morph_law: a table's stepped law, the Mixer (3)'s +$10 and its table
                                    0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
                                    0x1C57E0,                                                # TICK (RAM: $20 up too)
                                    0x15BD68,                                                # READ_X_PORTS
@@ -892,8 +893,40 @@ def mixer3_variant(b, new_type, code=None, code_patch=None, x_words=None, y_word
     if io:
         fields[0x18] = (io[0] << 24) | (io[1] << 16) | (io[2] << 8)   # parameters, inputs, outputs
     io = io or (3, 3, 1)
+    if params and TARGET != "micro" and any(m < 127 for _, m in params):
+        fields[0x10] = mixer3_morph_law(b, [i for i, (_, m) in enumerate(params) if m < 127],
+                                        max(m for _, m in params if m < 127))
     b.specs[new_type] = ([m for _, m in params] if params else [127] * io[0], io[1], io[2])
     b.add_type(new_type, 19, fields)
+
+
+def mixer3_morph_law(b, switches, top):
+    """The +$10 of a type built on the Mixer (3) with switches among its parameters (Mix1-1A's Ch 1). The
+    Mixer's +$10 ($131B70) gives its level curve's law, $115486: a table of 32 words a step, moved through
+    smoothly, right for a level and wrong for a switch, which it turned on a third of the way through a
+    morph from 0 to 1 (the morph check, 2026-12-15: Y word $00045B at 48 where the hand gives 0). A
+    parameter in `switches` gets $11554C, the OS's law that steps through a table of one word a value,
+    with a table of the Mixer's own words for the values 0..top (every 32nd of its curve, which is what
+    the Mixer's +$00 gives a value); the others keep the Mixer's law."""
+    mask = sum(1 << i for i in switches)
+    assert switches and max(switches) < 32
+    table = b.put(b"".join(b.rom_bytes(osa(0x156A3C) + 4 * 32 * v, 4) for v in range(top + 1)))
+    code, _ = _asm68k([
+        "206f 0004",                         # movea.l (4,sp),a0      the place
+        "7000 1028 0004",                    # moveq #0,d0 / move.b (4,a0),d0: which parameter
+        f"223c {mask:08x}",                  # move.l #switches,d1
+        "0101",                              # btst d0,d1
+        ("bcc.s", 0x67, "level"),            # beq.s level
+        "4e56 0000",                         # link a6,#0
+        "102e 000d 3f00",                    # move.b (13,a6),d0 / move.w d0,-(sp)   the range
+        "102e 000f 3f00",                    # move.b (15,a6),d0 / move.w d0,-(sp)   the base
+        "2f2e 0010",                         # move.l (16,a6),-(sp)                   the state
+        f"4879 {table:08x}",                 # pea table
+        f"4eb9 {osa(0x11554C):08x}",         # jsr $11554C
+        "4e5e 4e75",                         # unlk a6 / rts
+        ("label", "level"),
+        f"4ef9 {osa(0x131B70):08x}"])        # jmp the Mixer's +$10
+    return b.put(code)
 
 
 def register_routine():

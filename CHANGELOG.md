@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Fix] zombieFredrik, Claude: **Mix1-1A's Ch 1 follows a morph as a switch** (Animatek's module, a commit of its own
+  so it can be backed out): its +$10 was the Mixer (3)'s level law, which moved smoothly through the level curve and
+  turned Ch 1 on a third of the way through a morph from 0 to 1. `mixer3_morph_law` gives a Mixer-based type's
+  switches the OS's stepped table law ($11554C) over the Mixer's own words; Level keeps the Mixer's law. The last
+  WRONG of `G1MODS_MORPH_ALL`: patch 1 now 0 differ on the rack and the 3.03b; check_mix1_1a OK.
 - [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
   sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
   missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.
