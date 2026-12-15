@@ -25,6 +25,33 @@ line here, in the same commit (see `CLAUDE.md`).
   The demo with Follow, CV amt and Knob 1 moved, Follow at 0 for a while, on the 3.03b as `os =` with the
   registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
 - [strikefold] zombieFredrik, Claude: **its display draws the VCA**: the fold-display gets `vca="0.3" hold="3"` (NME 6684f20 reads them): below 0.3 of Fold only the level moves (at 0 nothing), then the folds, the top held as the sound has it. Fredrik: the old picture showed folds where the module was silent.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike's spikes no longer alias** (Fredrik heard noise, "det brusar").
+  Measured with an exact f0 (a rough f0 counts the high harmonics as noise and made it look the same at every
+  pitch): a sine through Shape 64 below Angle 127 put -27 dB of the sound off the harmonics at 330 Hz and -8 dB at
+  1.3 kHz, and the float formula gives the same, so it was the spike, not the arithmetic: (1 - |u - L|)^31 has a
+  corner at its tip, and its width in time shrinks with the wave's slope and pitch to a sample or two. Now each
+  spike is a smooth bump with no corner, (1 - (t q)^2)^16 with q = 16 Q |d| held to 1, whose width follows the
+  wave's step: Q = RC / max(du, DUMIN), du the larger of the wave's last two steps (two X words kept from sample to
+  sample), so a bump is never narrower than two steps of the wave; a slow wave keeps the first DirtySpike's width
+  (12 degrees of a sine at the top, its top a little flatter). Shape's first half is y1 = u + t (S - u) (the sine
+  at 0, the spikes at 64), its second half y1 + cc (T - 1.5 y1) as before but made at a quarter, so nothing is held
+  (it reaches 1.5 where a moved spike meets the triangle's other sign; Level's word is twice the level). Angle 127
+  is no longer the first version word for word. The float reference is the work repo's
+  `tools/dirtyspike_aa_model.py`; one 14-step division a sample (13 bits of Q: 16 would take 0.3 dB off the noise
+  at 1.3 kHz). Off the harmonics, a sine at Shape 64, Angle 127 / 100 / 70, bench (the formula's for a pure sine):
+  82 Hz -54.5 / -57.0 / -58.7 (-54.4 / -57.0 / -57.5); 330 Hz -61.3 / -59.4 / -58.9 (was -59 / -26.6 / -24.4);
+  1.3 kHz -42.1 / -57.4 / -58.6 (was -60 / -10.2 / -7.7); Shape 32 and 127 at 330 Hz -66 to -70. A saw still
+  aliases at its jump (-18 dB at 349 Hz, Angle 127 and 100; -31 at 70). Cycles cut while at it, the sound the
+  same: 124 (135 as first written, 103 before), 106 words, 21 of X and 3 of Y: X words read in the parallel moves
+  of the instructions that compute, the maxima as a + max(b - a, 0) so the last add leaves the carry clear (no
+  `andi`), t q squared in place of alpha q^2, the Level knob's words in the mix's moves. `check_dirtyspike.py`:
+  the formula is the new one (bench within 0.43 % of the full level for Shape 0-127 by Angle 127-0); a No noise
+  case (exact f0 by a least-squares line through the zero crossings, a pure-Python FFT of 2^17, within 4 dB of the
+  formula's and under -40 dB at 330 Hz below Angle 127); the saw's figure printed; Shape 127's turning points
+  counted above 2 % of the peak (the flat top leaves a ripple under 1 % in the notch); Angle's glide at Shape 64
+  (at Shape 0 Angle now does nothing); the saw sweep leaves out the jump's two samples (its step widens the bump
+  there). All ok; check_morph and check_live_add on the DirtySpike patches 0 words differ; demos with knobs moving
+  on the 3.03b (`os =`), poison a5a5a5a5 and 0: no HANG.
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike rebuilt with an Angle and a Drive** (Fredrik's decision after the
   measurement below: a memoryless shaper puts its spike where the input peaks, so a fold after it can only swap
   spikes, never move one). Angle (parameter 3, default 127) is the level on the input at which the spikes form, with

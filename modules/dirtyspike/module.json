@@ -7,7 +7,7 @@
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "nme_after": 118,
   "micro": false,
   "tests": [
@@ -15,7 +15,7 @@
   ],
   "about": [
     "Put a sine in and turn Shape: at 0 the sine comes out as it went in; towards the middle its peaks narrow until, at 64, only a thin spike is left at each peak, buzzing and resonant, with most of its sound in the high harmonics; past the middle the spike turns over and the wave becomes a triangle with a notch at each tip, rougher and hollower.",
-    "Angle says where on the wave the spikes form. At the top they sit on the peaks, as above. Turned down, each spike splits into two that slide apart along the wave towards the zero crossings, where the positive and the negative ones meet and cancel; further down they have passed each other, and at the bottom the spikes are back on the peaks upside down. With a saw in, the spike that sat at the jump travels the whole cycle as Angle goes from top to bottom (and its negative twin the other way). The spikes get thinner and brighter on their way to the middle of the wave, where it is steepest.",
+    "Angle says where on the wave the spikes form. At the top they sit on the peaks, as above. Turned down, each spike splits into two that slide apart along the wave towards the zero crossings, where the positive and the negative ones meet and cancel; further down they have passed each other, and at the bottom the spikes are back on the peaks upside down. With a saw in, the spike that sat at the jump travels the whole cycle as Angle goes from top to bottom (and its negative twin the other way). A spike keeps its width in time wherever it sits and at any pitch: never narrower than the wave moves in two samples, so it stays clean instead of turning into hiss on the steep middle of the wave or at high notes (as the first version with Angle did).",
     "Swept by an LFO or an envelope on Angle CV the spikes move in time against the oscillator, a kind of pulse width modulation of a spike; between the spike and the triangle the moving spikes cut notches that slide along the triangle's sides.",
     "It shapes by the level of what comes in, so the level matters: Drive sets how loud the input is taken. At 0 an oscillator at full level fills it, as it always did; turned up it takes a quieter input (down to a quarter of that at 127) to the same place, so the module still works after a folder, a VCA or a low-pass gate. Louder than full is clipped, which only widens the spike."
   ],
@@ -41,10 +41,10 @@
     "angle cv": "A control signal added to Angle, by Angle amt: up towards the peaks, down towards the peaks upside down. It stops at both ends."
   },
   "outputs": {
-    "out": "The shaped sound, at the level Level sets: the sine and the spike peak as a full-level input does, the triangle about a third lower."
+    "out": "The shaped sound, at the level Level sets: the sine and the spike peak as a full-level input does, the triangle about a fifth lower. Where Angle has moved a spike onto the triangle's other side (Shape over 64) it can peak up to half again as high: it is not clipped."
   },
   "credits": "Shape's three waves and Angle come from the Make Noise DPO's Shape and Angle controls (its manual: sine, spike, glitched triangle; the spike moved through the wave cycle). How Angle works here is our reading of it, not measured on a DPO yet. The name is Fredrik's.",
-  "notes": "New, a prototype. Audio rate, 103 cycles on every way (no branches), 102 words of code, 16 of X and 3 of Y. The spike is the sine raised to ever higher odd powers (up to the 31st), made twice, once for the positive spikes at Angle's level and once for the negative ones at the same level below zero; the triangle a polynomial close to a triangle made from a sine; Shape, Angle and Level glide to a new value in about 5 ms. At Angle 127 and Drive 0 the output is the first version's word for word.",
+  "notes": "New, a prototype. Audio rate, 124 cycles on every way (no branches), 106 words of code, 21 of X and 3 of Y. Each spike is a smooth bump with no corner, (1 - alpha q^2)^16 of its distance from Angle's level, made twice (positive at the level, negative at the same level below zero); its width follows the wave's own step from sample to sample (one division a sample), so it is never narrower than two samples of the wave and does not alias: the off-harmonic energy of a sine through Shape 64 is about -55 to -60 dB at any Angle up to 1.3 kHz, where the first Angle version (the old spike, a sine to the 31st power, made of 1 - |u - L|) had a corner at each spike's tip and put -27 dB at 330 Hz and -8 dB at 1.3 kHz off the harmonics. A slow wave's spike is as wide as the first DirtySpike's, its top a little flatter, so Angle 127 is no longer the first version word for word. The triangle is a polynomial close to a triangle made from a sine; the mix of spike and triangle is made without clipping. Shape, Angle and Level glide to a new value in about 5 ms.",
   "patch_notes": {
     "dirtyspike.pch": "An OscA's sine through DirtySpike to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike.",
     "dirtyspike-strikefold.pch": "DirtySpike's spike into StrikeFold, an LFO on StrikeFold's Symm CV (Symm amt 64: a whole turn of the fold each way).",
