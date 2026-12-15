@@ -10,10 +10,18 @@
 ; more) starts the cycle again (the phase 0); with nothing plugged in it reads 0 and has none.
 ; Feedback adds a quarter of the last output to the phase, a sine towards a saw. The sine is the
 ; parabola 4 p (1 - |p|), corrected by 0.225 (s |s| - s).
-; X data (10 words), in the order the code reads them, each once through (r3)+, so r3 ends past
-; them with no tail: [0] Pitch's ratio, [1] Fine's, [2] CV amt, [3] Index, [4] the phase,
-; [5] Sync's last value, [6] Feedback, [7] the last output, at full scale, [8] 1 ($7FFFFF),
-; [9] 0.225.
+; A cycle an instruction, so as few as the sums need (44; 60 before 2026-12-15, the same words out):
+; - every word of data is read or written in the parallel move of an instruction that computes, and so
+;   are CV, FM and Sync (the OS puts an input's address into the word and leaves its low byte, the
+;   instruction, alone, as in Clavia's own modules);
+; - a word that is read and then written stays under its pointer meanwhile, (r3) then (r3)+, where a
+;   move by displacement is 2 cycles: Sync's last value and the last output in X, the phase in Y, with
+;   the two constants behind it, so that X and Y each go on while the other waits;
+; - Index and CV amt come halved and Feedback quartered from their routines (the knob's value is 16
+;   bits under the word's top, so nothing is lost), which was a shift each here.
+; X data (7 words), in the order the code meets them: [0] Pitch's ratio, [1] Fine's, [2] CV amt / 2,
+; [3] Index / 2, [4] Sync's last value, [5] Feedback / 4, [6] the last output, at full scale.
+; Y data (3 words): [0] the phase, [1] 1 ($7FFFFF), [2] 0.225.
 ; Word 0 runs in the previous module's nop slot (no a or b); there are no branches.
 
     move x:$0,x0            ; @in0  x0 = the master's increment
@@ -21,45 +29,33 @@
     mpy y0,x0,a  x:(r3)+,y0 ;       Fine's, halved
     asl #$6,a,a
     move a,x0
-    mpy y0,x0,a  x:(r3)+,x0 ;       x0 = CV amt
-    asl a
+    mpy y0,x0,a  x:(r3)+,x0 ;       x0 = CV amt / 2
+    asl a  x:$0,b           ; @in1  b = CV
     move a,x1               ;       x1 = inc
 ; --- m = FM * (Index + CV amt * CV * 4) / 2
-    move x:$0,b             ; @in1  CV
     asl #$2,b,b
-    tst b
-    clr b iflt              ;       below 0: 0
+    clr b ifmi              ;       below 0: 0 (the shift leaves the sign in N)
     move b,y1
-    mpy x0,y1,a  x:(r3)+,b  ;       b = Index
-    add a,b
-    asr b
+    mpy x0,y1,a  x:(r3)+,b  ;       b = Index / 2
+    add a,b  x:$0,y0        ; @in2  y0 = FM
     move b,x0
-    move x:$0,y0            ; @in2  y0 = FM
-    mpy y0,x0,a             ;       m
+    mpy y0,x0,a  x:$0,b     ; @in3  m; b = Sync
     move a,y0
-    mpy x1,y0,a             ;       inc m
+    mpy x1,y0,a  x:(r3),y0  ;       inc m; y0 = Sync's last value
     asl #$5,a,a
-    add x1,a  x:(r3)+,b     ;       inc (1 + 32 m): through zero; b = the phase
+    add x1,a  b1,x:(r3)+    ;       inc (1 + 32 m): through zero; Sync's value kept
 ; --- the phase, wrapping in a1; a rising edge at Sync starts it again
-    add b,a
-    move x:$0,b             ; @in3  Sync
-    move x:(r3)+,y0         ;       its last value
-    move b1,x:(r3-$1)
-    not b
-    and y0,b                ;       negative: an edge
+    not b  y:(r4),x0        ;       x0 = the phase
+    add x0,a  x:(r3)+,x1    ;       x1 = Feedback / 4
+    and y0,b  x:(r3),y1     ;       negative: an edge; y1 = the last output
     clr a ifmi
-    move a1,x:(r3-$2)       ;       the phase
     move a1,b
 ; --- feedback: p = the phase + the last output / 4 * Feedback
-    move x:(r3)+,x1
-    move x:(r3)+,y1
-    mpy y1,x1,a
-    asr #$2,a,a
-    add b,a
-    move a1,x0              ;       x0 = p, -1..1 one cycle
+    mac y1,x1,b  a1,y:(r4)+ ;       the phase kept
+    move b1,x0              ;       x0 = p, -1..1 one cycle
 ; --- the sine: s = 4 p (1 - |p|), s += 0.225 (s |s| - s)
     move x0,a
-    abs a  x:(r3)+,b        ;       b = 1
+    abs a  y:(r4)+,b        ;       b = 1
     sub a,b                 ;       1 - |p|
     move b,y0
     mpy y0,x0,a
@@ -68,12 +64,11 @@
     abs a
     move a,y0
     mpy y0,x0,a             ;       s |s|
-    move x0,b
-    sub b,a  x:(r3)+,y1     ;       y1 = 0.225
+    sub x0,a  y:(r4)+,y1    ;       y1 = 0.225
     move a,x1
     mpy y1,x1,a
     add x0,a
-    move a,x:(r3-$3)        ;       the last output, at full scale
+    move a,x:(r3)+          ;       the last output, at full scale
     asr #$2,a,b             ;       an oscillator's level: a quarter of the word
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

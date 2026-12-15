@@ -33,7 +33,7 @@ assert all(sorted(p) == list(range(16)) for _, p in PATHS) and len(PATHS) == 16
 assert PATHS[0][1] == list(range(16)) and PATHS[2][1] == [4 * (s % 4) + s // 4 for s in range(16)]
 
 # The X words (cartesian.asm's list)
-NAMES = ("CX PX CY PY CR PR GA CELL S YOFF PATHK MODE RANGE HIGH KFFFF KF000 K15 K2 ON VCELL").split()
+NAMES = ("CX PX CY PY CR PR GA MODE PATHK YOFF S CELL RANGE KF000 ON VCELL").split()
 KB = len(NAMES)          # the sixteen values, v << 14 (a unipolar control value: 127 is 0.248)
 WB = KB + 16             # the sixteen paths' windows: path p's bit 15 - t set when its step t's cell is on
 PB = WB + 16             # the paths, four cells a word (step 4w + j of path p in bits 4j..4j+3 of word 16w + p)
@@ -59,9 +59,8 @@ def path_words(v):
 def x_init(on=(1,) * 16, values=(DEFAULT_VALUE,) * 16, path=0, rng=127, off=0):
     # GA 3: armed, so that the first clock plays the first cell that is on
     pathk, mode = path_words(path)
-    v = dict(CX=0, PX=0, CY=0, PY=0, CR=0, PR=0, GA=3, CELL=0, S=0, YOFF=0, PATHK=pathk, MODE=mode,
-             RANGE=RANGE(rng), HIGH=0x200000, KFFFF=0xFFFF, KF000=0xF000, K15=15, K2=2,
-             ON=sum(1 << c for c in range(16) if on[c]), VCELL=0)
+    v = dict(CX=0, PX=0, CY=0, PY=0, CR=0, PR=0, GA=3, MODE=mode, PATHK=pathk, YOFF=0, S=0, CELL=0,
+             RANGE=RANGE(rng), KF000=0xF000, ON=sum(1 << c for c in range(16) if on[c]), VCELL=0)
     words = [v[n] for n in NAMES] + [x << 14 for x in values] + [0xFFFF if off else window(c, on) for _, c in PATHS]
     for w in range(4):       # path p's steps 4w..4w+3 in word 16 w + p
         words += [sum(cells[4 * w + j] << 4 * j for j in range(4)) for _, cells in PATHS]
@@ -91,8 +90,8 @@ def build(b, new_type):
                  # a value v: v << 14     move.l d2,d0 / moveq #14,d1 / asl.l d1,d0
                  [Param(f"Val {k + 1}", 127, KB + k, "2002 720e e3a0") for k in range(16)]
                  + [Param(f"On {k + 1}", 1, WB, routine=switch(k)) for k in range(16)]
-                 # Path: 0 XY, 1-16 a path, as two words (path_words)
-                 + [Param("Path", 16, at["PATHK"], table=[path_words(v) for v in range(17)]),
+                 # Path: 0 XY, 1-16 a path, as two words (path_words), the mode first
+                 + [Param("Path", 16, at["MODE"], table=[path_words(v)[::-1] for v in range(17)]),
                     # Range: v / 127     move.l d2,d0 / swap d0 / clr.w d0 / move.l d2,d1 / mulu.w #516,d1 / add.l d1,d0
                     Param("Range", 127, at["RANGE"], "2002 4840 4240 2202 c2fc 0204 d081"),
                     # Off: Skip 0, Wait 1, the switches' routine (number 16), as it changes every window

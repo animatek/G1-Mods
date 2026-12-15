@@ -26,6 +26,104 @@ line here, in the same commit (see `CLAUDE.md`).
   `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `follow-cycles`:
   the cycles 10.5 -> 2.0). The demo with Follow, CV amt and Knob 1 moved on the 3.03b as `os =`, poison a5a5a5a5
   and 0: no HANG, the two recordings the same. Not on a real G1.
+- [tests] zombieFredrik, Claude: **`tests/same_words.py old-rom new-rom patch.pch [arguments]`**: a patch on two builds,
+  every output word for word (the same; the same a whole number of samples apart; the same from some moment on; or
+  different, with the levels in dB and where). It is what the four cycle rewrites below (TZFM, PLL, LPG, Cartesian)
+  were compared with; its head says what such a patch has to be (no note followed, no knob turned, two clocks from
+  one source) and why. Tried on the four modules' own patches without a note against the tree before them (5ef1105):
+  TZFM and the LPG the same words, the PLL 5 samples apart and Cartesian 1, on both outputs.
+- [cartesian] zombieFredrik, Claude: **Cartesian's dearest tick from 189 cycles to 161, the same values out, tick for
+  tick** (control rate; NME's load 7.0 -> 5.9 % of a DSP; a tick without an event 86 -> 81). One event a tick as
+  before, done in the tick it comes in: nothing is spread over ticks, so Out, Gate, X and Y still change together.
+  The words an event meets (the gate's owner, the mode, the path, the paths Clk Y has added, the step) lie after the
+  inputs' six in that order and are read through r2 as it goes on from them; the step a search starts from comes
+  as q + 1, so the window is turned by one shift (a path's Clk Y, which starts on the step itself, reads S as it is:
+  no "step before"; a start reads 0 for 16); the three edge detectors are six instructions each (seven); the XY
+  ways point r2 at the path themselves (`move r3,r2`, `lua (r3+$2),r2`) and the whole window is taken unmasked; an
+  event leaves the gate's owner, the cell Out plays and the cell in b, x1 and y0, and falls into the outputs (the
+  tick without an event reads the three and jumps); the clocks are read again, and Out written, in the parallel
+  moves of instructions that compute; a logic high is an immediate; the data's end is two adds (two `lua` were 6
+  cycles). X 116 -> 112 words (four constants gone; Path's table is written mode first), code 186 -> 193 words (the
+  XY Clk Y way has its own copy of the mask). The 68k switch routine is as it was (through `m68k()`; ON still 18
+  words under the first window). The ways now: a clock in XY 161 (X and Y the same), Clk X on a path 158, a start
+  156, Clk Y on a path 148 (was the dearest, 189). `check_cartesian.py`: every reading as the model's, as before
+  (the sixteen paths, the switches, Wait, Rst, the gate, the step LEDs). Its 31 recordings against the build
+  before: 20 the same 24-bit words on all four outputs from the first sample, 4 the same words 1 or 5 samples
+  apart; in the 7 that take Clk Y from an LFO Clavia's ClkGen starts 496 samples earlier and the LFO 504 later in
+  the new build (both recorded: the inputs differ, not the module), so those are judged by the model alone. For
+  two clocks word for word, eight patches with Clk Y and Rst from ClkDivs of the one ClkGen (XY and paths 3, 7, 9
+  and 16, cells off, Wait, Rst, both clocks on one edge): the same 24-bit words on all four outputs from the first sample, 4 s each. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  patches 17 and 18) and `check_live_add.py` (patch 9) on the rack ROM and the 3.03b, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`).
+  `check_leds.py` has no case for a row of step LEDs (they are in `check_cartesian.py`). The demo with values,
+  switches, Path, Range and Off turned while it plays on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no
+  HANG, the same recording both ways. Not on a real G1. Left: the detectors' 18 cycles a tick, the row's mask
+  (7 cycles on the XY ways), and an event spread over two ticks, which would move the step a tick after its clock.
+- [lpg] zombieFredrik, Claude: **the LPG from 96 cycles to 83, the same words out** (NME's load 14.2 -> 12.3 % of a
+  DSP). It already ran in four turns; what was left was where its words lie. Each turn's words are in the order it
+  meets them and read through r2, most in the parallel move of an instruction that computes (Ping and CV too), a
+  word a turn reads and then writes stays under r2 meanwhile, and only a word another turn owns is read by
+  displacement (23 such moves, 2 cycles each, were 39); turn 1 works out the cutoff's factor before the gate's
+  amount, so the ping's count and Ping come last and the way without a ping skips nothing; the sample's eight words
+  are the last of the data and read through r3 itself, which so ends past the data (the `lua` to them is the one
+  that was there; the five instructions that added the data's length to r3 are gone, and its word); the turn's
+  distance goes straight to r1 (`move x:(r3),r1`); a `tst` after an `add` that left the comparison is gone. The four
+  turns are 39, 37, 39 and 38 cycles (45, 44, 43, 45), the sample's part 38 (44), the jump 6 (7). X 39 -> 38 words
+  (the LED's word is 4), code 180 -> 164. Compared with the build before on twelve patches that follow no note (a
+  ClkGen at Ping, an LFO or a Constant at CV, In a sine, a saw, a pulse or nothing; Level, VCA, Decay, Ring and Ping
+  from bottom to top), 2 s each: the same 24-bit words from the first sample in all twelve. `check_lpg.py`: every
+  figure the same (the ping's strike and decay, Ring, the Ping knob, Level's glide: the largest jump 0.000045);
+  seven of its eleven recordings are the same words, the three with a note the same words 24 samples apart (the
+  note-on reaches the synth a quarter of a millisecond apart), the one with Level turned within 0.0001 dB.
+  `check_leds.py lpg`, `check_morph.py` (`G1MODS_MORPH_ALL=1`, patch 4) and `check_live_add.py` (patch 3) on the rack
+  ROM and the 3.03b, `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch
+  `pll-cycles`). The demo with notes and all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5
+  and 0: no HANG, the same recording both ways. Not on a real G1. Left: the turns' own sums (a turn is 37-39 of
+  the 83, and each has 5 cycles of finding its words and naming the next turn).
+- [pll] zombieFredrik, Claude: **the PLL from 91 cycles to 50, the same words out** (NME's load 13.4 -> 7.4 % of a
+  DSP; a sample without an edge 49 -> 32). No sum changed and nothing was spread over samples (the loop is as tight
+  as it was: no lock time to trade). The filters run first and the NCO after the edge is known, so on an edge its new
+  P and its wraps are still in a and b when the detector wants them (they were written and read back by
+  displacement), and the way without an edge takes the jump and writes them itself; the wraps are counted in H's
+  own unit (a wrap adds H, an edge compares with H) and a wrap is the add's extension bit (`ifes`), which spares the
+  1/8 and a compare; the three low-passes lie by turns in X and Y, each read, and the one before it written, in an
+  instruction that computes; -1, +1 and 0 are immediates in parallel moves; H lies last in X, read first by
+  displacement, so the edge writes it under the pointer; the LED's word is the wraps less one, lit at 0
+  (`led_routine(zero=True)`: `seq`), dark until an edge has come. X 12 -> 7 words, Y 4, code 74 -> 52 words.
+  `tools/dspasm.py` assembles the instructions above its index (a move in X and one in Y in one instruction, a
+  move to an address register) by disassembling the 45,056 words above it that end in the instruction's byte;
+  `audio_type(led=)` takes a dict as `control_type`'s. NOTES.md, "Cheap DSP code". Compared with the build before
+  on thirteen patches that follow no note (the OscA's KBT off; Mst itself on the right output, the slave on the
+  left): Rate 0, 16, 64, 127, the input a saw, a sine and a pulse from far below E4 to far above (no wrap and two
+  wraps: both pushes), a CV from a Constant and from an LFO, nothing in In, 2 s each: the same 24-bit words on both
+  outputs from the first sample in twelve, and in the thirteenth (the LFO) the same words 551 samples apart on
+  every output, the OscA's included (the patch starts apart, not the module). The LED's messages on the PC Port:
+  the same in three patches (locked, holding beside the input, slipping). `check_pll.py`: lock within 0.1
+  semitone after 31 ms at Rate 64 and 514 ms at Rate 16, each period within 0.54 cent, as before; every other
+  figure the same but one pitch reading (-0.02 -> -0.04 cent). `check_leds.py pll`, `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 16, rack and 3.03b), `check_panel_lights.py`, `check_web_bundle.py`,
+  `check_nme_data.py` against NME's layer (branch `pll-cycles`). The demo with Rate and the OscA's pitch moving on
+  the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
+- [tzfm] zombieFredrik, Claude: **TZFM from 60 cycles to 44, the same words out** (NME's load 8.8 -> 6.5 % of a DSP).
+  Nothing in the sums changed, only where the words come from: every word of data is read or written in the parallel
+  move of an instruction that computes, and so are CV, FM and Sync (the OS puts an input's address into the word and
+  keeps its low byte, the instruction: Clavia's own modules read inputs that way); a word read and then written
+  stays under its pointer meanwhile, `(r3)` then `(r3)+`, where a move by displacement was 2 cycles (Sync's last
+  value, the last output); the phase and the two constants lie in Y (3 words; X 10 -> 7), so X and Y each go on while
+  the other waits; Index and CV amt come halved and Feedback quartered from their 68k routines, which was a shift each
+  in the code (the value has sixteen zeros under it: no bit is lost); `tst` after a shift that already left the sign;
+  `sub x0,a` for `move x0,b` / `sub b,a`. Compared with the build before it on ten patches with nothing following a
+  note (the MasterOsc's and the OscA's KBT off: Pitch, Fine, Index, Feedback, a CV from an LFO and from a Constant
+  below and above 0, FM and Sync in and out, no master, everything at its top and at its bottom), 1 s each: the same
+  24-bit words on both outputs, sample for sample, in the seven with Sync, with Feedback or with FM, and in the three
+  where the oscillator runs free the same words 5, 20 and 26 samples apart (where its phase starts: the patch's
+  upload is 13 words shorter). With knobs turned while it plays (Pitch, Fine, Index, Feedback, CV amt) the two differ
+  for at most 3 ms after a step and are the same words again from the next Sync edge (a knob's word lands a sample
+  or so apart); levels within 0.0001 dB. `check_tzfm.py`: every figure as before. `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 3) and `check_live_add.py` (patch 3) on the rack ROM and the 3.03b,
+  `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`; only
+  the cycles change). The demo with all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0:
+  no HANG, the same recording both ways. Not on a real G1.
 - [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
   % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
   12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57
