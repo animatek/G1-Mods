@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: **One LED by each cell, and the modes named XY and Path** (Fredrik in the
+  emulator: the row of sixteen LEDs under the grid did not say which cell; "Snake" was both a mode and a path).
+  The panel has sixteen one-LED led-arrays, each showing its own step through NME's new `first` attribute
+  (NME branch cartesian); the texts say XY mode and Path mode. Seen in the web designer.
 - [cartesian] zombieFredrik, Claude: **Fix: the switches' 68k routine calls the OS's X writer at the target's
   address** (3.03b: $10D162), through `m68k()` as every hand-written routine, not the rack ROM's $10D142. In the
   3.03b image (R7, never flashed) the first switch value at patch load hung the 68k (`write16 000004 pc 10c29e`:
