@@ -27,6 +27,11 @@ up ("high"), and the peak.
   is found in the middle of each half of the cycle (at the spike, about 85 deg, and at the turned-over one,
   about 265 deg), at least a fifth of the periods each: deep pulse width modulation, and the spike moved by
   half a cycle and back, not a glide round the cycle.
+- The other way round (dirtyspike-angle.pch): the OscA's triangle into StrikeFold, its Symm swept, DirtySpike after it.
+  The spikes now glide: each one followed from period to period goes more than 60 deg (about 85 measured) before it
+  is gone (81 and 101 measured). With the triangle they move in pairs, apart and together (steps both with the CV
+  and against it, a fifth of them at least each way: a pulse width in time); with the OscA's saw they all move one
+  way (more than 90 % of the steps), each about a quarter of the cycle, the next one taking over.
 Exit code 0 when all hold.
 """
 import math
@@ -35,6 +40,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+from wave import open as wave_open
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -207,6 +213,63 @@ def main():
         report("Into StrikeFold, Symm swept", min(duty) < 0.2 and max(duty) > 0.8 and first > 0.2 and second > 0.2,
                f"over {len(where)} periods: the duty from {min(duty):.2f} to {max(duty):.2f}; the peak in the first half's "
                f"middle (45-135 deg) {first:.0%} of them, in the second's (225-315) {second:.0%}, elsewhere {1 - first - second:.0%}")
+
+        # The other way round (dirtyspike-angle.pch): the OscA's triangle into StrikeFold (Fold 88, just past its first
+        # folds), its Symm swept by the LFO (Symm amt 127 here), and DirtySpike's spike made of what comes out. Each
+        # period of the OscA, the spikes (the points where the output is above half its peak and highest around)
+        # are followed from one period to the next (the nearest of the same sign, within 15 deg): how far one goes
+        # (the span of its way), and whether they move with the CV or against it. Then the same with the OscA's saw.
+        def angle(wave):
+            p = (open(os.path.join(HERE, "dirtyspike-angle.pch")).read()
+                 .replace("5 109 8 88 0 0 110 96 0 64 0 \n", "5 109 8 88 0 0 110 96 0 127 0 \n")
+                 .replace("1 7 10 65 64 64 64 1 0 0 0 0 0 \n", f"1 7 10 65 64 64 64 {wave} 0 0 0 0 0 \n")
+                 .replace("3 4 0 20 \n", "3 3 0 20 \n").replace("3 4 3 127 0 0 \n", "3 3 4 127 127 127 127 \n")
+                 .replace("0 3 1 0 2 0 1 \n", "0 3 1 0 4 1 1 \n0 3 2 0 1 0 1 \n").replace("3 2Output\n", "3 4Output\n"))
+            assert p.count("3 3 4 127") == 1 and f"64 64 64 {wave} 0" in p, "dirtyspike-angle.pch's layout changed"
+            open(pch, "w").write(p)
+            subprocess.run([BIN, rom, pch, "--wav", wav, "--note", "-1", "--seconds", "3.2"], check=True, capture_output=True,
+                           env=dict(os.environ, G1_MODULES_XML=xml, G1_BOOTMS=os.environ.get("G1_BOOTMS", "4000")))
+            w = wave_open(wav)
+            raw, ch = w.readframes(w.getnframes()), w.getnchannels()
+            a = [int.from_bytes(raw[i:i + 3], "little", signed=True) / 2 ** 23 for i in range(0, len(raw), 3)]
+            out, lfo, osc = a[0::ch], a[1::ch], a[2::ch]
+            top = max(abs(v) for v in out)
+            ups = [i for i in range(int(0.2 * FS), len(osc)) if osc[i - 1] < 0 <= osc[i]]
+            near = lambda d: (d + 180) % 360 - 180
+            ways, ended, along, against, last, last_cv = [], [], 0, 0, None, None
+            for s, e in zip(ups, ups[1:]):
+                c = [v / top for v in out[s:e]]
+                n = len(c)
+                m = [abs(v) for v in c]
+                at = [(360 * i / n, c[i] > 0) for i in range(n) if m[i] >= 0.5 and m[i] >= m[i - 1] and m[i] >= m[(i + 1) % n]]
+                cv = sum(lfo[s:e]) / (e - s)
+                kept = []
+                for pos, up in at:
+                    same = [w_ for w_ in ways if w_[1] == up and abs(near(pos - w_[0])) < 15]
+                    if same:
+                        w_ = min(same, key=lambda w_: abs(near(pos - w_[0])))
+                        d = near(pos - w_[0])
+                        if abs(d) > 0.3 and abs(cv - last_cv) > 1e-5:
+                            along, against = (along + 1, against) if (d > 0) == (cv > last_cv) else (along, against + 1)
+                        w_[2] += d
+                        w_[3], w_[4] = min(w_[3], w_[2]), max(w_[4], w_[2])
+                        w_[0] = pos
+                        ways.remove(w_)
+                        kept.append(w_)
+                    else:
+                        kept.append([pos, up, 0.0, 0.0, 0.0])
+                ended += ways
+                ways, last_cv = kept, cv
+            spans = sorted(w_[4] - w_[3] for w_ in ended + ways)
+            return spans[-1], along / max(1, along + against), len(ups) - 1
+
+        span_t, with_t, periods = angle(1)
+        span_s, with_s, _ = angle(2)
+        report("Angle the other way round", span_t > 60 and 0.2 < with_t < 0.8 and span_s > 60 and min(with_s, 1 - with_s) < 0.1,
+               f"over {periods} periods, a spike goes {span_t:.0f} deg at most from the triangle and {span_s:.0f} from the saw "
+               f"before it is gone; with the triangle {with_t:.0%} of the steps go with the CV (the spikes come in pairs that "
+               f"move apart and together: a pulse width in time), with the saw {with_s:.0%} (all one way: the spikes march "
+               f"round, each about a quarter of the cycle, the next taking over)")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
