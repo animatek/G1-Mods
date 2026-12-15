@@ -1081,7 +1081,8 @@ def connection_routine(inputs, outputs, part=1, led=None, meter=None, masters=()
         if i in masters:
             return m68k("3f3c", f"{w:04x}",      # move.w #word,-(sp)
                         "2f0b 2f0a",             # move.l a3,-(sp) / move.l a2,-(sp)
-                        "4267 3f3c 00ff",        # clr.w -(sp) / move.w #$FF,-(sp)
+                        "4267" if part == 0 else f"3f3c {part:04x}",   # clr.w -(sp), or move.w #part,-(sp)
+                        "3f3c 00ff",             # move.w #$FF,-(sp)
                         "4eb9 00124228",         # jsr $124228
                         "4fef 000e")             # lea (14,sp),sp
         return m68k("3f3c", f"{w:04x}",          # move.w #word,-(sp)
@@ -1493,11 +1494,13 @@ def cycles(path, library=None, entry=None):
     return from_here(start)
 
 
-def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None):
+def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None, masters=()):
     """A control-rate type, described once: its DSP code (dsp/<asm>, its inputs and outputs from
     the @inN/@outN marks), the initial values of its X words, its parameters and maybe one LED
     (the X word it shows) or a row of step LEDs (steps: the X word with the step, the last step)
     or of bit LEDs (bits: the X word, the mask of the bits shown, up to 14).
+    masters: the inputs that are master inputs (connection_routine), as a MasterOsc's output feeds a
+    slave's: unplugged, the word reads E4's increment (Follow, a control-rate type with one).
     Everything the OS reads about the type is derived from that: the counts
     at +$18, the parameter table, the parameter routines (+$00, +$04, and ClkDiv's +$08, which
     answers 0: the value goes through our routine), the connection routine, and the descriptor
@@ -1542,7 +1545,7 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
     meter_at = (b.put(value_routine(*steps)) if steps is not None
                 else b.put(bits_routine(*bits)) if bits is not None else None)
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
-                                            led=led_at, meter=meter_at))
+                                            led=led_at, meter=meter_at, masters=masters))
     x_at = b.put_flash(words(*x_init))
     p_at = b.put_flash(words(*code))
     # the descriptor: ClkDiv's (control part only), with every field we know of set here, and

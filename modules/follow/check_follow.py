@@ -113,14 +113,9 @@ def cents(f, ref):
 
 
 def theory(follow, cv_steps=0):
-    """tau in seconds, from Follow's L (less cv_steps twelfths of an octave) as follow.asm makes g: s and F
-    from L, g = (1 - F / 2) 2^-s with 1 - F / 2 cut to 24 bits; None where it holds."""
-    lw = max(0, follow_build.law(follow) - cv_steps * follow_build.STEP)
-    if lw >= follow_build.HOLD:
-        return None
-    s, f = lw >> 18, (lw & (1 << 18) - 1) / (1 << 18)
-    g = min(1 - 2 ** -23, math.floor((1 - f / 2) * 2 ** 23) / 2 ** 23) * 2 ** -s
-    return -1 / (FS * math.log(1 - g))
+    """tau in seconds, from Follow's L (less cv_steps twelfths of an octave) as follow.asm makes g, a step of
+    the lag every other tick (build.py: tau_of); None where it holds."""
+    return follow_build.tau_of(max(0, follow_build.law(follow) - cv_steps * follow_build.STEP))
 
 
 def half_period(lfo):

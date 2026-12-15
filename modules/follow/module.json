@@ -4,7 +4,7 @@
   "name": "Follow",
   "fullname": "Master Glide",
   "summary": "A glide on a master line: Mst and a CV for Follow in, Mst out to slave oscillators; Follow, CV amt.",
-  "kind": "audio",
+  "kind": "control",
   "author": "zombieFredrik",
   "licence": "MIT",
   "version": "0.1.0",
@@ -37,7 +37,7 @@
   "outputs": {
     "mst": "The master, followed: plug slave oscillators into it, Clavia's or ours, as into a MasterOsc's Slv."
   },
-  "notes": "A one-pole low-pass on the master's pitch. The master's word (an increment) is taken to a log (the octave from a count of leading bits, a quintic within it, 0.02 cent at worst), lagged there in 48 bits, so a slow glide never stops short of the note, and the output is the master times 2 to the power of how far the lag still has to go (a quartic, 0.01 cent): when the lag has arrived that is the master itself, whatever the log's error. The lag's coefficient is 2^-L, L from a table for Follow (12 steps an octave of the time from 126 to 24, then a curve that stretches to 57 s at 1) less CV times CV amt; it is applied as a shift of the 48-bit product, so the slowest still keep all their digits. At L of 24 octaves and above (Follow 0, or the CV) the coefficient is 0: the output holds, on the pitch it had within 0.05 cent wherever the master goes. 71 cycles a sample, 15 X words, 69 words of code.",
+  "notes": "A one-pole low-pass on the master's pitch. The master's word (an increment) is taken to a log (the octave from a count of leading bits, a quintic within it, 0.02 cent at worst), lagged there in 48 bits, so a slow glide never stops short of the note, and the output is the master times 2 to the power of how far the lag still has to go (a quartic, 0.01 cent): when the lag has arrived that is the master itself, whatever the log's error. The lag's coefficient is 2^-L, L from a table for Follow (12 steps an octave of the time from 126 to 24, then a curve that stretches to 57 s at 1) less CV times CV amt; it is applied as a shift of the 48-bit product, so the slowest still keep all their digits. From the hold's L up (Follow 0, or the CV taking it there) the coefficient is 0: the output holds, on the pitch it had within 0.05 cent wherever the master goes. It runs at the control rate, as a MasterOsc does, in two turns of a tick each (the pitch and the lag, then the coefficient and the output), so the lag steps 12,000 times a second and its table is made for that: the times are those of the 96 kHz version. 53 cycles on the dearest tick (2 % of a DSP by NME's figures, 10.5 % at 96 kHz), 20 X words, 81 words of code.",
   "credits": "After the Follow control of Make Noise's DPO, which lets its second oscillator's pitch lag behind the first's. The glide itself was first written as TZFM's Lag, taken out of TZFM again.",
   "patch_notes": {
     "follow.pch": "A MasterOsc into Follow, an OscSlvE a fifth up on Follow's Mst (output 1) and another on the MasterOsc itself (output 2). An LFO's square steps the MasterOsc up and down an octave each second; a slow LFO is on Follow's CV. Knob 1 is Follow, Knob 2 CV amt: the trailing fifth slides after every step, and with CV amt up the slide breathes with the LFO. Knob 1 at 0: the fifth stays where it is while the master steps on."
