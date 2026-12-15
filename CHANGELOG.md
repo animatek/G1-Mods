@@ -5,6 +5,12 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [tests] zombieFredrik, Claude: **`tests/same_words.py old-rom new-rom patch.pch [arguments]`**: a patch on two builds,
+  every output word for word (the same; the same a whole number of samples apart; the same from some moment on; or
+  different, with the levels in dB and where). It is what the four cycle rewrites below (TZFM, PLL, LPG, Cartesian)
+  were compared with; its head says what such a patch has to be (no note followed, no knob turned, two clocks from
+  one source) and why. Tried on the four modules' own patches without a note against the tree before them (5ef1105):
+  TZFM and the LPG the same words, the PLL 5 samples apart and Cartesian 1, on both outputs.
 - [cartesian] zombieFredrik, Claude: **Cartesian's dearest tick from 189 cycles to 161, the same values out, tick for
   tick** (control rate; NME's load 7.0 -> 5.9 % of a DSP; a tick without an event 86 -> 81). One event a tick as
   before, done in the tick it comes in: nothing is spread over ticks, so Out, Gate, X and Y still change together.
