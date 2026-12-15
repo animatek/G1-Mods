@@ -5,6 +5,7 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [cartesian] zombieFredrik, Claude: the panel's "Off" label is gone (Fredrik): Skip / Wait say it themselves.
 - [cartesian] zombieFredrik, Claude: **Off: Skip or Wait, what a cell switched off does** (Fredrik). Skip (0, the
   default) is as before: a clock goes past an off cell. Wait (1): a clock lands on every cell in order, on or off;
   on an off cell Gate stays low (a rest) and Out holds the last cell that was on, while the cell (X, Y, the step
