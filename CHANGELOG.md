@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Tests] zombieFredrik, Claude: **`tests/check_live_add.py`**: every module of the registry added to a running patch
+  with the messages NME sends (an empty patch, a NewModule each, then its parameters), against the same patch uploaded
+  whole, by every program word of the chain and the last word the 68k wrote at each X/Y address; and the order NME had
+  (a parameter before its module) must differ. From a patch built through NME's MCP bridge that played otherwise than
+  uploaded whole: the recorded PC Port stream had 24 parameter changes ahead of their module's NewModule, which the OS
+  drops; the OS side was right (a variant's subtype rides in its NewModule, its cables link live). The fix is NME's
+  (`live-add`). NOTES.md, 'A patch built live'.
+  All 48 modules, on the rack ROM and the 3.03b: 0 words differ live against whole; the old order differs in 7 to 1031
+  words a patch. Patches that get no voice together are split until they play.
 - [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
   sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
   missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.

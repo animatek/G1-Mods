@@ -1946,3 +1946,38 @@ the Key's boot ROM.
 `undo/PatchActions.h` sends only for a group 0-3): the synth keeps the morph, so the parameter goes on
 following it. The OS takes it off at a MorphAssignment with morph 4 (and puts the parameter back at its
 base, as for Clavia's).
+
+## A patch built live (2026-12-15, zombieFredrik)
+
+A patch built one step at a time through NME's MCP bridge (create_patch, add_module twelve times: ClkGen,
+Cartesian, ScaleQuant, MasterOsc, TZFM twice, PLL, OnOff, Constant, GainControl, StrikeFold, 2Output;
+connect_cable; set_parameter) played otherwise than the same patch uploaded whole (`patches/complex/dpo-v1b.pch`
+in the work repo). The suspicion was the frames: a variant made as its bare frame on a live add and never
+rebuilt when its subtype came. It is not that.
+
+- **What NME sent.** G1-Emu's app keeps every byte it gets on the PC Port (`pcport-in.bin` beside its
+  flash). The session is in it: the empty patch, the twelve NewModules, the seventeen CableInserts, the
+  parameters, and later NME's upload of the same patch whole. Each NewModule carries its module's custom
+  values, so a variant's subtype arrives with it (section 91 in the same packet as section 48: the OS makes
+  the module as the variant at once). But 24 parameter changes, for eight of the twelve modules, came
+  **before** their module's NewModule: NME queues a NewModule or a cable until the synth ACKs the one
+  before, and sent a parameter change at once.
+- **What the OS did with it.** Replayed in G1-Emu with each acked message after its ACK, the slot as the
+  session left it against the slot after NME's whole upload: 18 words the 68k last wrote to the DSPs differ
+  (the OnOff on, `nop` where the upload has `move #0,x0`; Cartesian's sixteen values at 0; StrikeFold's,
+  the Master's and the oscillators' parameters at their defaults). The OS drops a $40 for a module it does
+  not have, and the NewModule made the module with the defaults it carries. The same stream with those
+  changes moved after the NewModules: **every program word and every word the 68k last wrote is the same**
+  as the whole upload, the cables to TZFM's Sync and from the PLL's Mst included.
+- **The fix is NME's** (branch `live-add`): an edit the synth does not ACK (a parameter, knob, controller
+  or morph assignment, the patch's name) waits behind the acked edits queued before it.
+- **The check** (`tests/check_live_add.py`): every module of the registry added live with the messages NME
+  sends and its parameters set after it, against the same patch uploaded whole, by the same words; and the
+  old order (a parameter before its module) must differ, or the check could not see this. All 48 modules, rack
+  ROM and 3.03b: the same words live and whole; the old order differs in every patch. The bench's
+  `--add-module-at` was not used for it: it encodes a NewModule without the widths NME takes from the data,
+  so a type of ours that is no frame's variant (FlipFlop, Mix1-1A...) gets 7-bit parameters there and the OS
+  makes nothing of the packet; that is the bench's, not NME's (NME sets the widths at startup).
+- On the way: G1-Emu's `G1_REPLAY` waits for an ACK only after a patch packet; a CableInsert sent on the
+  heels of the one before, while the OS still works on it, is lost (the OS resets the PC Port's receiver
+  before it ACKs). NME waits for the ACK of a cable; a replay with cables needs the same.
