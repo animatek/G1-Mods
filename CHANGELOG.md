@@ -5,6 +5,23 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike, a new module (frame8's variant 42), a prototype**: a waveshaper
+  for a sine, after the Make Noise DPO's Shape (Fredrik: nothing stock makes the spike; the name is his). Shape
+  goes from the sine (0) through a thin spike (64) to a dirty triangle with a notch at each tip (127). In is taken
+  four times (an oscillator's sine fills -1..1) as u; the spike is u q^15 with q = 1 - alpha (1 - u^2), alpha =
+  (2 Shape)^2, so the sine narrows by degrees into u^31; past 64 the output is S + cc (T - 1.5 S), T a polynomial
+  in u, u^3, u^7, u^15 within 0.04 of a triangle from a sine, cc = 2 Shape - 1: the spike's part goes through
+  nothing at about 110 (the 5th harmonic's phase turns over, the level and brightness dip) and ends turned over in
+  the triangle's tips. CV adds to Shape by CV amt, bipolar (an LFO's full swing at 127 sweeps the range); Shape
+  and Level glide (5 ms). Memoryless but for the glides: 72 cycles on every way (no branch), 72 words of code, 11
+  of X. Checked by `check_dirtyspike.py` in G1-Emu (9 cases): Shape 0 is the OscA's own sine at its own level
+  (harmonics below -82 dB); the share of the sound in the 5th harmonic and up 0.000, 0.023, 0.200, 0.417, 0.551
+  at 0, 16, 32, 48, 64, the spike at the sine's peak, its 3rd to 15th harmonics -1.3, -3.5, -6.8, -11.2, -16.8,
+  -23.6, -31.7 dB against the 1st; 127 at 0.71 of the peak with six turning points a period; the 5th harmonic in
+  phase at 64 and turned over at 127, the dip at 111; CV both ways, CV amt 0, Level, the glide, the demo patch.
+  Also `check_morph.py` (`G1MODS_MORPH_ALL=1`, its patch: ok), `check_nme_data.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`. Not played on a real G1.
+
 - [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
   sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
   missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.

@@ -170,6 +170,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | KnobCV | 109 (frame8) · 38 | control | 🟡 prototype | A CV that turns the parameter a panel knob is assigned to. (`modules/knobcv/`, `check_knobcv.py`) |
 | Lorenz | 109 (frame8) · 39 | audio | 🟡 new | The Lorenz attractor: three chaotic outputs, from a slow CV to a sound. (`modules/lorenz/`, `check_lorenz.py`) |
 | Slope | 109 (frame8) · 40 | control | 🟡 new | A slope generator: a slew, an envelope (Once, Hold) and an LFO (Cycle), with EOR and EOC. (`modules/slope/`, `check_slope.py`) |
+| DirtySpike | 109 (frame8) · 42 | audio | 🟡 new | A waveshaper: a sine to a spike to a dirty triangle, with a CV. (`modules/dirtyspike/`, `check_dirtyspike.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |
