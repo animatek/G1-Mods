@@ -3,35 +3,35 @@
 
     modules/dirtyspike/check_dirtyspike.py
 
-dirtyspike.pch: an OscA's sine into In, an LFO into CV, Out on outputs 1 and 2. The cases take the LFO's cable
-out (or put a Constant in its place) and measure the output over its last 0.5 s: the harmonics by a DFT over
-whole periods (the period from the sine's zero crossings), the share of the sound in the 5th harmonic and
-up ("high"), and the peak.
-- Shape 0: the input's sine itself, at the OscA's own level (an OscA straight to the output, within 0.5 %),
-  every harmonic below -60 dB.
-- Shape 0, 16, 32, 48, 64: the high share grows at each step, and at 64, the spike, more than half the sound
-  is in the 5th harmonic and up, at the sine's peak (within 1 %).
-- Shape 127, the glitched triangle: a peak of 0.6 to 0.8 of the sine's, a notch at each tip (six turning
-  points a period where the sine has two), high share between the sine's and the spike's.
-- The phase reversal: the 5th harmonic is in phase with the fundamental at 64 and turned over at 127, and
-  between them (at 111) the high share dips below both 96's and 127's.
-- CV: Shape 0 with a Constant into CV at CV amt 127 reaches the spike, and Shape 64 with the Constant as far
-  below 0 goes back to the sine (the CV is bipolar); the most negative CV at Shape 0 is the sine, at its
-  level; CV amt 0 lets nothing through.
-- Level: 0 silent, 64 at 64/110 of 110's peak.
-- The glide: with a Constant at In, Shape stepped 0 to 64 and Level 110 to 60, a step every 20 ms: no sample
-  moves more than 0.002 from the one before (without the glide a Shape step jumped 0.03 at this level).
-- The demo patch: as the LFO moves Shape, the high share goes from below 0.15 to above 0.3.
-- Into StrikeFold (dirtyspike-strikefold.pch), an LFO sweeping its Symm over two periods of the fold each way:
-  each period of the OscA, the duty (the part above the mean) goes from below 0.2 to above 0.8, and the peak
-  is found in the middle of each half of the cycle (at the spike, about 85 deg, and at the turned-over one,
-  about 265 deg), at least a fifth of the periods each: deep pulse width modulation, and the spike moved by
-  half a cycle and back, not a glide round the cycle.
-- The other way round (dirtyspike-angle.pch): the OscA's triangle into StrikeFold, its Symm swept, DirtySpike after it.
-  The spikes now glide: each one followed from period to period goes more than 60 deg (about 85 measured) before it
-  is gone (81 and 101 measured). With the triangle they move in pairs, apart and together (steps both with the CV
-  and against it, a fifth of them at least each way: a pulse width in time); with the OscA's saw they all move one
-  way (more than 90 % of the steps), each about a quarter of the cycle, the next one taking over.
+dirtyspike.pch: an OscA's sine into In, an LFO into CV, Out on outputs 1 and 2, Angle at the top (127) and Drive
+0, where the module is the one it was before Angle: every case of that time still holds there. The cases take
+the LFO's cable out (or put a Constant in its place) and measure the output over its last 0.5 s: the harmonics by
+a DFT over whole periods (the period from the sine's zero crossings), the share of the sound in the 5th harmonic
+and up ("high"), and the peak.
+- Shape 0: the input's sine itself, at the OscA's own level, every harmonic below -60 dB.
+- Shape 0, 16, 32, 48, 64: the high share grows at each step; at 64, the spike, more than half the sound is in
+  the 5th harmonic and up, at the sine's peak (within 1 %).
+- Shape 127, the glitched triangle: a peak of 0.6 to 0.8 of the sine's, six turning points a period.
+- The phase reversal: the 5th harmonic in phase with the fundamental at 64, turned over at 127, a dip at 111.
+- CV both ways, Level, the glide (Shape, Level and now Angle stepped: no sample jumps), the demo's sweep.
+- Into StrikeFold (dirtyspike-strikefold.pch): deep pulse width modulation and a half-cycle jump, as before.
+The new cases, on dirtyspike-angle.pch (an LFO on Angle CV of two DirtySpikes, one after an OscA's sine and one
+after its saw; here a 4Output takes the first DirtySpike, the LFO and its OscA):
+- The formula: for Shape 0, 32, 64, 100, 127 and Angle 127, 96, 64, 20, 0 the output is the formula's for the
+  OscA's own samples (dirtyspike.asm's header), within 1 % of the full level: Angle 127 is the old module's.
+- Angle swept by the LFO over the whole range, with the sine and then the saw: each period every spike (above
+  half the output's peak) is where the formula puts it, a positive one where u = L and a negative one where
+  u = -L (within 5 deg); with the sine four a period (two at the top and the bottom), with the saw one of each;
+  the positive ones seen all round the cycle; no spike moves more than 6 deg from one period to the next
+  (continuity); the pairs of the sine move apart as L goes down and the saw's positive spike with L. The
+  spikes' peak, period by period, against L.
+- Angle CV both ways: a Constant into Angle CV beyond the range in either direction gives the top's and the
+  bottom's words exactly (held), half way the spike where the formula puts it for that L, Angle amt 0 nothing.
+- Drive: an Amplifier before In at 25, 50, 75, 100 and 150 % of the OscA's level: at Drive 0 the spike is gone
+  at 25 and 50 %; with Drive at 127 (1/p - 1) / 3 (rounded up) it is back (the peak within 5 %, the high share within 0.05 of
+  the full level's), and at 150 % it is held to the full level's (clipped, a wider spike, never louder).
+- Knobs moving: the Angle demo with all six parameters of both DirtySpikes moved about every 50 ms for 2 s
+  (G1_HANGCHECK, as every run here): no HANG, and both still sound at the end.
 Exit code 0 when all hold.
 """
 import math
@@ -40,14 +40,13 @@ import subprocess
 import sys
 import tempfile
 import wave
-from wave import open as wave_open
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
 BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
-BASE = "2 109 8 32 64 110 0 0 0 0 0 "
+BASE = "2 109 8 32 64 110 127 0 0 0 0 "
 LFO_CABLE = "0 2 1 0 4 1 1 \n"
 FS = 96000
 
@@ -55,13 +54,23 @@ FS = 96000
 def record(rom, xml, patch, tmp, *extra):
     pch, wav = (os.path.join(tmp, "s." + e) for e in ("pch", "wav"))
     open(pch, "w").write(patch)
-    subprocess.run([BIN, rom, pch, "--wav", wav, *extra], check=True, capture_output=True,
-                   env=dict(os.environ, G1_MODULES_XML=xml, G1_BOOTMS=os.environ.get("G1_BOOTMS", "4000")))
+    return channels(rom, xml, patch, tmp, *extra)[0]
+
+
+def channels(rom, xml, patch, tmp, *extra):
+    """Every output channel of a run (G1_HANGCHECK on: a HANG ends the run with exit code 3, and so the check)."""
+    pch, wav = (os.path.join(tmp, "s." + e) for e in ("pch", "wav"))
+    open(pch, "w").write(patch)
+    r = subprocess.run([BIN, rom, pch, "--wav", wav, *extra], capture_output=True,
+                       env=dict(os.environ, G1_MODULES_XML=xml, G1_HANGCHECK="1",
+                                G1_BOOTMS=os.environ.get("G1_BOOTMS", "4000")))
+    if r.returncode or b"HANG" in r.stdout + r.stderr:
+        raise SystemExit(f"g1patchtest: exit {r.returncode}: {(r.stdout + r.stderr).decode(errors='replace')[-800:]}")
     w = wave.open(wav)
     n, ch = w.getnframes(), w.getnchannels()
     raw = w.readframes(n)
     a = [int.from_bytes(raw[i:i + 3], "little", signed=True) / 2 ** 23 for i in range(0, len(raw), 3)]
-    return a[0::ch]
+    return [a[c::ch] for c in range(ch)]
 
 
 def period(y):
@@ -98,6 +107,204 @@ def turns(y, per):
     return sum(1 for i in range(1, len(d)) if (d[i] > 0) != (d[i - 1] > 0)) / (n / per)
 
 
+# ---- Angle, Drive, knobs moving (dirtyspike-angle.pch) ----
+
+ANGLE_SCALE = 16518                      # build.py's: Angle's word a / 4 = value * ANGLE_SCALE / 2^23
+TRIANGLE = (0.617, 0.2167, -0.1209, 0.2474)
+
+
+def shaper(u, s, L):
+    """The module's formula (dirtyspike.asm's header) in floats: u, s = Shape / 127, L Angle's level; with the
+    two limiters the code has (T - 1.5 S and y held to -1..1)."""
+    clip = lambda x: max(-1.0, min(1.0, x))
+    u = clip(u)
+    alpha, cc = min(1.0, 2 * s) ** 2, max(0.0, min(1.0, 2 * s - 1))
+    f = lambda v: v * (1 - alpha * (1 - v * v)) ** 15
+    big_s = f(max(0.0, 1 - abs(u - L))) + f(min(0.0, abs(u + L) - 1))
+    t = sum(c * u ** k for c, k in zip(TRIANGLE, (1, 3, 7, 15)))
+    return clip(big_s + cc * clip(t - 1.5 * big_s))
+
+
+def level_of(angle, amt=0, cv=0.0):
+    """L for Angle's value, Angle amt and the CV word, held to -1..1 as the limiter holds -L."""
+    return max(-1.0, min(1.0, 8 * (angle * ANGLE_SCALE / 2 ** 23 + amt / 128 * cv) - 1))
+
+
+def model_spikes(saw, L):
+    """[(degrees, positive)] where the formula puts the spikes: u = L positive, u = -L negative (the sine's u
+    is sin of the phase from its rising zero crossing, the saw's -1 to 1 from its jump)."""
+    if saw:
+        return [((L + 1) * 180, True), ((1 - L) * 180, False)]
+    a, b = math.degrees(math.asin(L)), math.degrees(math.asin(-L))
+    return [(a % 360, True), ((180 - a) % 360, True), (b % 360, False), ((180 - b) % 360, False)]
+
+
+near = lambda d: (d + 180) % 360 - 180
+
+
+def angle_patch(wave=0, shape=64, angle=64, amt=64, drive=0, cv_const=None, gain=None):
+    """dirtyspike-angle.pch with a 4Output: 1 the first DirtySpike, 2 the LFO (or a Constant), 3 its OscA; the
+    OscA's waveform (0 sine, 2 saw) and the first DirtySpike's knobs as given; an Amplifier (gain) before In."""
+    p = (open(os.path.join(HERE, "dirtyspike-angle.pch")).read()
+         .replace("3 4 0 19 \n", "3 3 0 19 \n").replace("3 4 3 127 0 0 \n", "3 3 4 127 127 127 127 \n")
+         .replace("0 3 1 0 6 0 1 \n", "0 3 1 0 4 1 1 \n0 3 2 0 1 0 1 \n")
+         .replace("1 7 10 65 64 64 64 0 0", f"1 7 10 65 64 64 64 {wave} 0")
+         .replace("2 109 8 64 0 110 64 64 0 0 0 \n", f"2 109 8 {shape} 0 110 {angle} {amt} {drive} 0 0 \n"))
+    assert p.count("3 3 4 127") == 1 and f"110 {angle} {amt} {drive} 0 0" in p, "dirtyspike-angle.pch's layout changed"
+    if cv_const is not None:      # a Constant (bipolar) in the LFO's place on Angle CV and on output 2
+        p = (p.replace("[/ModuleDump]", "7 43 1 0 \n[/ModuleDump]", 1).replace("0 2 2 0 4 1 1 \n", "0 2 2 0 7 0 1 \n")
+             .replace("0 3 1 0 4 1 1 \n", "0 3 1 0 7 0 1 \n")
+             .replace("[/ParameterDump]", f"7 43 2 {cv_const} 0 \n[/ParameterDump]", 1)
+             .replace("6 DirtySpike\n", "6 DirtySpike\n7 Constant\n"))
+    if gain is not None:          # an Amplifier (x 2^((gain - 64) / 32)) between the OscA and In
+        p = (p.replace("[/ModuleDump]", "8 81 1 6 \n[/ModuleDump]", 1)
+             .replace("0 2 0 0 1 0 1 \n", "0 8 0 0 1 0 1 \n0 2 0 0 8 0 1 \n")
+             .replace("[/ParameterDump]", f"8 81 1 {gain} \n[/ParameterDump]", 1)
+             .replace("6 DirtySpike\n", "6 DirtySpike\n8 Amplifier\n"))
+    return p
+
+
+def periods(osc, saw, skip=int(0.2 * FS)):
+    """The starts of the OscA's periods: the sine's rising zero crossings, the saw's jumps."""
+    if not saw:
+        return [i for i in range(skip, len(osc)) if osc[i - 1] < 0 <= osc[i]]
+    pp, starts = max(osc) - min(osc), []
+    for i in range(skip, len(osc)):
+        if osc[i] - osc[i - 2] < -0.5 * pp and (not starts or i - starts[-1] > 10):
+            starts.append(i)
+    return starts
+
+
+def spikes(out, a, b, top):
+    """[(degrees, positive, height)]: the points of a period above half the output's peak and highest around."""
+    c = out[a:b]
+    n, m = len(c), [abs(v) for v in c]
+    return [(360 * i / n, c[i] > 0, m[i] / top) for i in range(n) if m[i] >= 0.5 * top and m[i] >= m[i - 1] and m[i] >= m[(i + 1) % n]]
+
+
+def angle_cases(rom, xml, tmp, report):
+    run = lambda *a, seconds=0.4, extra=(), **k: channels(rom, xml, angle_patch(*a, **k), tmp, "--note", "-1",
+                                                           "--seconds", f"{seconds}", *extra)
+
+    # The formula, the OscA's own samples through it (the outputs read the word times g, about a half: g from
+    # the OscA's peak, which is a quarter of the word; Out is a sample after the OscA)
+    worst, where = 0.0, None
+    for shape in (0, 32, 64, 100, 127):
+        for angle in (127, 96, 64, 20, 0):
+            out, _, osc = run(0, shape, angle, 0)[:3]
+            g = max(osc) / 0.25
+            e = max(abs(out[i] - g * 0.25 * shaper(4 * osc[i - 1] / g, shape / 127, level_of(angle)))
+                    for i in range(int(0.1 * FS), len(out))) / (g * 0.25)
+            if e > worst:
+                worst, where = e, (shape, angle)
+    report("The formula", worst < 0.01,
+           f"Shape 0-127 by Angle 127-0, 25 runs: the output within {worst:.4f} of the full level of the formula's "
+           f"(the worst at Shape {where[0]}, Angle {where[1]}); Angle 127 is the old module's")
+
+    # Angle swept by the LFO (Angle 64, Angle amt 64: L from -1 to 1), with the sine and with the saw
+    for saw in (False, True):
+        out, lfo, osc = run(2 if saw else 0, seconds=3.2)[:3]
+        top = max(abs(v) for v in out)
+        starts = periods(osc, saw)
+        rows = []
+        for a, b in zip(starts, starts[1:]):
+            L = level_of(64, 64, 2 * sum(lfo[a:b]) / (b - a))       # the CV word: the output reads half of it
+            pk = spikes(out, a, b, top)
+            if saw:
+                pk = [p for p in pk if 4 < p[0] < 356]               # the jump crosses every level: left out
+            rows.append((L, pk))
+        err, count_ok, inner, steps, together, apart = 0.0, 0, 0, [], 0, 0
+        for L, pk in rows:
+            if 0.05 < abs(L) < 0.97:
+                inner += 1
+                count_ok += len(pk) == (2 if saw else 4) and sum(s for _, s, _ in pk) == (1 if saw else 2)
+                for d, s, _ in pk:
+                    err = max(err, min(abs(near(d - m)) for m, ms in model_spikes(saw, L) if ms == s))
+        for (l0, p0), (l1, p1) in zip(rows, rows[1:]):
+            for d, s, _ in p1:
+                c = [near(d - e) for e, t, _ in p0 if t == s]
+                if c:
+                    step = min(c, key=abs)
+                    if abs(step) < 20:
+                        steps.append(abs(step))
+                        # the sine's first positive spike (the one before 90 deg while L > 0) and the saw's
+                        # positive one move with L; the sine's other moves against it (the pair apart)
+                        if s and abs(l1 - l0) > 1e-4 and abs(step) > 0.2 and 0.05 < l1 < 0.97 and (saw or d < 90):
+                            together += (step > 0) == (l1 > l0)
+                            apart += (step > 0) != (l1 > l0)
+        pos = [d for _, pk in rows for d, s, _ in pk if s]
+        heights = {}
+        for L, pk in rows:
+            if pk:
+                heights.setdefault(round(L * 4) / 4, []).append(max(h for _, _, h in pk))
+        name = "saw" if saw else "sine"
+        report(f"Angle swept, the {name}", err < 5 and count_ok > 0.95 * inner and min(pos) < 10 and max(pos) > 350
+               and max(steps) < 6 and together > 0.9 * (together + apart),
+               f"{len(rows)} periods: every spike within {err:.1f} deg of where the formula puts it; "
+               f"{count_ok} of {inner} periods with L in 0.05-0.97 have {'one spike of each sign' if saw else 'two of each sign'}; "
+               f"the positive spikes seen from {min(pos):.0f} to {max(pos):.0f} deg; the largest move from a period to the "
+               f"next {max(steps):.1f} deg; {together} of {together + apart} steps of the {'positive spike' if saw else 'first spike of the positive pair'} "
+               f"go with L; the peak against L: " + " ".join(f"{k:+.2f} {min(v):.2f}" for k, v in sorted(heights.items())))
+
+    # Angle CV both ways, held: a Constant beyond the range is the top's or the bottom's words; half way, the spike
+    # where the formula puts it; Angle amt 0 nothing
+    words = lambda y: [round(v * 2 ** 23) for v in y[int(0.1 * FS):]]
+
+    def same(x, y):
+        """Word for word, at the lag (a few samples) the two runs' starts differ by: the boot does not put the
+        OscA's phase at the same sample in every run."""
+        x, y = words(x), words(y)
+        return any(x[8:-8] == y[8 + lag:len(y) - 8 + lag] for lag in range(-8, 9))
+    top_, bottom, mid = (run(0, 64, a, 0, cv_const=64)[0] for a in (127, 0, 64))   # the Constant at 0
+    over = run(0, 64, 64, 127, cv_const=127)[0]
+    under = run(0, 64, 64, 127, cv_const=0)[0]
+    none = run(0, 64, 64, 0, cv_const=127)[0]
+    out, cvw, osc = run(0, 64, 64, 64, cv_const=96)[:3]
+    cv = 2 * sum(cvw[int(0.1 * FS):]) / len(cvw[int(0.1 * FS):])
+    half = level_of(64, 64, cv)
+    s0 = periods(osc, False)
+    first = [min((d for d, s, _ in spikes(out, a, b, max(abs(v) for v in out)) if s), default=None) for a, b in zip(s0, s0[1:])]
+    report("Angle CV", same(over, top_) and same(under, bottom) and same(none, mid)
+           and all(f is not None and abs(near(f - model_spikes(False, half)[0][0])) < 5 for f in first),
+           f"Angle 64 with a Constant +1/4 at Angle amt 127 is Angle 127 word for word, -1/4 Angle 0, Angle amt 0 Angle 64; "
+           f"+1/8 at Angle amt 64 takes L to {half:+.3f}: the first spike at {min(first):.1f}-{max(first):.1f} deg "
+           f"(the formula: {model_spikes(False, half)[0][0]:.1f})")
+
+    # Drive: an Amplifier before In at 25, 50, 75, 100, 150 %, the spike at Drive 0 and at the Drive that fills
+    full = run(0, 64, 127, 0, gain=64)
+    per, start = period(full[2][int(0.1 * FS):])
+    spike = lambda y: (max(abs(v) for v in y[int(0.1 * FS):]), high(harmonics(y[int(0.1 * FS):], per, start)))
+    ref = spike(full[0])
+    rows, good = [], True
+    for pct, gain in ((25, 0), (50, 32), (75, 51), (100, 64), (150, 83)):
+        p = 2 ** ((gain - 64) / 32)
+        drive = max(0, min(127, math.ceil(127 * (1 / p - 1) / 3)))
+        flat, driven = spike(run(0, 64, 127, 0, gain=gain)[0]), spike(run(0, 64, 127, 0, gain=gain, drive=drive)[0])
+        rows.append(f"{pct} %: Drive 0 peak {flat[0] / ref[0]:.2f} high {flat[1]:.2f}, Drive {drive} peak {driven[0] / ref[0]:.2f} high {driven[1]:.2f}")
+        if pct < 100:
+            good &= abs(driven[0] / ref[0] - 1) < 0.05 and abs(driven[1] - ref[1]) < 0.05
+        if pct <= 50:
+            good &= flat[0] / ref[0] < 0.2
+        if pct > 100:
+            good &= driven[0] <= ref[0] * 1.001
+    report("Drive", good, f"the full level's spike: high share {ref[1]:.2f}; " + "; ".join(rows))
+
+    # Knobs moving, both DirtySpikes, every 50 ms for 2 s (the six parameters round), the LFO on Angle CV
+    rnd, moves = 12345, []
+    for k in range(40):
+        for module in (2, 6):
+            rnd = (rnd * 1103515245 + 12345) & 0x7FFFFFFF
+            moves += ["--param-at", f"{0.3 + 0.05 * k:.2f}:1:{module}:{k % 6}:{rnd % 128}"]
+    moves += [a for module in (2, 6) for a in ("--param-at", f"2.35:1:{module}:2:110", "--param-at", f"2.35:1:{module}:5:0",
+                                               "--param-at", f"2.35:1:{module}:0:64")]
+    chans = channels(rom, xml, open(os.path.join(HERE, "dirtyspike-angle.pch")).read(), tmp, "--note", "-1",
+                     "--seconds", "3.0", *moves)
+    tail = [max(abs(v) for v in c[int(2.6 * FS):]) for c in chans[:2]]
+    report("Knobs moving", min(tail) > 0.02,
+           f"{len(moves) // 2} knob moves on both DirtySpikes over 2 s with the LFO on Angle CV: no HANG, and after them "
+           f"both still sound (peaks {tail[0]:.3f}, {tail[1]:.3f})")
+
+
 def main():
     rom = os.path.join(ROOT, "out", f"rom-{BUILD}.bin")
     xml = os.path.join(ROOT, "out", "nme-data", "modules.xml")
@@ -126,8 +333,8 @@ def main():
     db = lambda a, ref: 20 * math.log10(max(a, 1e-12) / ref)
 
     with tempfile.TemporaryDirectory() as tmp:
-        def play(shape, amt=0, level=110, patch=None, seconds=0.6, extra=()):
-            p = (patch or plain).replace(BASE, f"2 109 8 {shape} {amt} {level} 0 0 0 0 0 ")
+        def play(shape, amt=0, level=110, patch=None, seconds=0.6, extra=(), angle=127):
+            p = (patch or plain).replace(BASE, f"2 109 8 {shape} {amt} {level} {angle} 0 0 0 0 ")
             return record(rom, xml, p, tmp, "--note", "-1", "--seconds", f"{seconds}", *extra)
 
         still = lambda *a, **k: play(*a, **k)[int(0.1 * FS):]
@@ -176,8 +383,13 @@ def main():
         steps += [a for i in range(10) for a in ("--param-at", f"{0.7 + 0.02 * i:.2f}:1:2:2:{105 - 5 * i}")]
         yg = play(0, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
         jump = max(abs(yg[i] - yg[i - 1]) for i in range(1, len(yg)))
-        report("Glide", jump < 0.002 and abs(yg[-1]) < 0.8 * abs(yg[0]),
-               f"the largest step from a sample to the next {jump:.6f} (the output from {yg[0]:.4f} to {yg[-1]:.4f})")
+        # Angle stepped from 127 to 0 at Shape 0 (u = 0.75: the level passes it, where the wave is folded)
+        steps = [a for i in range(32) for a in ("--param-at", f"{0.3 + 0.02 * i:.2f}:1:2:3:{124 - 4 * i}")]
+        ya = play(0, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
+        ajump = max(abs(ya[i] - ya[i - 1]) for i in range(1, len(ya)))
+        report("Glide", jump < 0.002 and abs(yg[-1]) < 0.8 * abs(yg[0]) and ajump < 0.002 and abs(ya[-1] + ya[0]) < 0.01 * abs(ya[0]),
+               f"the largest step from a sample to the next {jump:.6f} (the output from {yg[0]:.4f} to {yg[-1]:.4f}); "
+               f"Angle stepped 127 to 0: {ajump:.6f} (from {ya[0]:.4f} to {ya[-1]:.4f}, turned over)")
 
         demo = record(rom, xml, base, tmp, "--note", "-1", "--seconds", "3.1")[int(0.1 * FS):]
         win = int(4 * per)
@@ -214,62 +426,7 @@ def main():
                f"over {len(where)} periods: the duty from {min(duty):.2f} to {max(duty):.2f}; the peak in the first half's "
                f"middle (45-135 deg) {first:.0%} of them, in the second's (225-315) {second:.0%}, elsewhere {1 - first - second:.0%}")
 
-        # The other way round (dirtyspike-angle.pch): the OscA's triangle into StrikeFold (Fold 88, just past its first
-        # folds), its Symm swept by the LFO (Symm amt 127 here), and DirtySpike's spike made of what comes out. Each
-        # period of the OscA, the spikes (the points where the output is above half its peak and highest around)
-        # are followed from one period to the next (the nearest of the same sign, within 15 deg): how far one goes
-        # (the span of its way), and whether they move with the CV or against it. Then the same with the OscA's saw.
-        def angle(wave):
-            p = (open(os.path.join(HERE, "dirtyspike-angle.pch")).read()
-                 .replace("5 109 8 88 0 0 110 96 0 64 0 \n", "5 109 8 88 0 0 110 96 0 127 0 \n")
-                 .replace("1 7 10 65 64 64 64 1 0 0 0 0 0 \n", f"1 7 10 65 64 64 64 {wave} 0 0 0 0 0 \n")
-                 .replace("3 4 0 20 \n", "3 3 0 20 \n").replace("3 4 3 127 0 0 \n", "3 3 4 127 127 127 127 \n")
-                 .replace("0 3 1 0 2 0 1 \n", "0 3 1 0 4 1 1 \n0 3 2 0 1 0 1 \n").replace("3 2Output\n", "3 4Output\n"))
-            assert p.count("3 3 4 127") == 1 and f"64 64 64 {wave} 0" in p, "dirtyspike-angle.pch's layout changed"
-            open(pch, "w").write(p)
-            subprocess.run([BIN, rom, pch, "--wav", wav, "--note", "-1", "--seconds", "3.2"], check=True, capture_output=True,
-                           env=dict(os.environ, G1_MODULES_XML=xml, G1_BOOTMS=os.environ.get("G1_BOOTMS", "4000")))
-            w = wave_open(wav)
-            raw, ch = w.readframes(w.getnframes()), w.getnchannels()
-            a = [int.from_bytes(raw[i:i + 3], "little", signed=True) / 2 ** 23 for i in range(0, len(raw), 3)]
-            out, lfo, osc = a[0::ch], a[1::ch], a[2::ch]
-            top = max(abs(v) for v in out)
-            ups = [i for i in range(int(0.2 * FS), len(osc)) if osc[i - 1] < 0 <= osc[i]]
-            near = lambda d: (d + 180) % 360 - 180
-            ways, ended, along, against, last, last_cv = [], [], 0, 0, None, None
-            for s, e in zip(ups, ups[1:]):
-                c = [v / top for v in out[s:e]]
-                n = len(c)
-                m = [abs(v) for v in c]
-                at = [(360 * i / n, c[i] > 0) for i in range(n) if m[i] >= 0.5 and m[i] >= m[i - 1] and m[i] >= m[(i + 1) % n]]
-                cv = sum(lfo[s:e]) / (e - s)
-                kept = []
-                for pos, up in at:
-                    same = [w_ for w_ in ways if w_[1] == up and abs(near(pos - w_[0])) < 15]
-                    if same:
-                        w_ = min(same, key=lambda w_: abs(near(pos - w_[0])))
-                        d = near(pos - w_[0])
-                        if abs(d) > 0.3 and abs(cv - last_cv) > 1e-5:
-                            along, against = (along + 1, against) if (d > 0) == (cv > last_cv) else (along, against + 1)
-                        w_[2] += d
-                        w_[3], w_[4] = min(w_[3], w_[2]), max(w_[4], w_[2])
-                        w_[0] = pos
-                        ways.remove(w_)
-                        kept.append(w_)
-                    else:
-                        kept.append([pos, up, 0.0, 0.0, 0.0])
-                ended += ways
-                ways, last_cv = kept, cv
-            spans = sorted(w_[4] - w_[3] for w_ in ended + ways)
-            return spans[-1], along / max(1, along + against), len(ups) - 1
-
-        span_t, with_t, periods = angle(1)
-        span_s, with_s, _ = angle(2)
-        report("Angle the other way round", span_t > 60 and 0.2 < with_t < 0.8 and span_s > 60 and min(with_s, 1 - with_s) < 0.1,
-               f"over {periods} periods, a spike goes {span_t:.0f} deg at most from the triangle and {span_s:.0f} from the saw "
-               f"before it is gone; with the triangle {with_t:.0%} of the steps go with the CV (the spikes come in pairs that "
-               f"move apart and together: a pulse width in time), with the saw {with_s:.0%} (all one way: the spikes march "
-               f"round, each about a quarter of the cycle, the next taking over)")
+        angle_cases(rom, xml, tmp, report)
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
