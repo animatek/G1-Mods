@@ -70,7 +70,8 @@
     "lorenz",
     "slope",
     "pll",
-    "cartesian"
+    "cartesian",
+    "follow"
   ],
   "nme": [
     "flipflop",
@@ -124,7 +125,8 @@
     "lorenz",
     "slope",
     "pll",
-    "cartesian"
+    "cartesian",
+    "follow"
   ],
   "_frames": "Escape frames: a frame is a type number that holds many modules (tools/g1rom.py, 'Escape frames'). 'frames' gives each frame its type; 'variants' gives each of a frame's modules its subtype. Both for ever, as a type is: a patch keeps the frame's type and the subtype.",
   "frames": {
@@ -163,7 +165,8 @@
       "38": "knobcv",
       "39": "lorenz",
       "40": "slope",
-      "41": "pll"
+      "41": "pll",
+      "43": "follow"
     },
     "frame16": {
       "2": "organ",
