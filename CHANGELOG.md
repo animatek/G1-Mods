@@ -5,6 +5,36 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike: the first spike back, only a moved spike protected; Drive
+  glides.** R17's smooth bump (the entry below) is withdrawn: Fredrik played it on a plain OscA sine and it sounded
+  nothing like the first DirtySpike ("hela modulen låter skit"): the model changed the formula (a flat-topped bump,
+  a crossfade for Shape 0-64) and lost the sound. Now the first formula is kept, S = F(u - L) - F(u + L), F(d) =
+  v q^15, v = 1 - |d| held to 0..1, q = 1 - alpha (1 - vk^2), and only q's variable vk is protected: vk = max(0,
+  1 - zr), zr = z + p max(0, eps - z)^2 / (2 eps), z = k |d|; step = max(|u - u1| + |L - L1|, the same a sample
+  ago) (L's own motion counts: the mod bus moves Angle at audio rate), r = DUMIN / max(alpha step, DUMIN / 64), k
+  = 1 - p (1 - min(1, r)), eps = EPS0 / max(1, r), p = min(1, 16 (1 - |L|)) (the work repo's
+  `tools/dirtyspike_aa_model.py`, spike() and shape()). At Angle 127 (and 0) p = 0 and the output is the first
+  DirtySpike (3558474) word for word: written in v (X = PG v, W = max(0, v - X + E2), vk = max(0, v - X + PG - W
+  W2)), every term with p in it is 0 there. One reciprocal a sample in place of a division: m = x 2^e by clb and
+  normf, a cubic in x (within 0.18 %). The second half's limiter: T - 1.5 S goes into the multiply held, as the
+  first DirtySpike's, and what was cut is added after it; y over 1 takes Level on its own (|y| reaches 1.5 where a
+  moved spike meets the triangle's other sign). Drive glides now as the other knobs (Fredrik heard zipper noise
+  on it). Off the harmonics, a sine at Shape 64, Angle 127 / 100 / 70, bench (the model's; the first formula's): 82
+  Hz -54.0 / -55.5 / -57.5 (-54.0 / -55.5 / -56.0; -54.0 / -55.6 / -56.1); 330 Hz -62.4 / -56.1 / -55.1 (-62.5 /
+  -53.8 / -53.6; -62.5 / -26.7 / -24.5); 1.3 kHz -59.2 / -46.7 / -37.6 (-59.4 / -44.9 / -36.2; -59.4 / -10.3 /
+  -7.7); Shape 32 at 330 Hz -67.0 / -53.5 / -49.1 (first -67.3 / -43.3 / -38.2), Shape 127 -70.7 / -69.0 / -69.2
+  (first -71.2 / -43.7 / -42.8). A moved spike's peak falls
+  where the wave is steep (0.64 of the full level for a 349 Hz sine below Angle 120, 0.32 at 1.3 kHz and Angle 70):
+  band-limited. 190 cycles (103 for the first DirtySpike, 124 for R17), 185 words, 31 of X and 6 of Y: X words
+  read in parallel moves, the reciprocal's cubic in x itself (no offset), -p from the limiter, the Shape glide's
+  move folded. `check_dirtyspike.py`: the model is the new one (bench within 1 % of the full level); a new case,
+  the first DirtySpike word for word at Angle 127 (3558474 built from Git into a scratch ROM, Shape 0-127 and the
+  demo); No noise prints the first formula's figure beside the model's; the glide steps Drive too, and Angle at
+  Shape 0 (turned over) again; Shape 127's turning points counted as before R17. All ok (the
+  formula within 0.40 %; the first DirtySpike 0 samples differ in all 7 runs); check_morph (patch 18) and
+  check_live_add (patch 9) 0 words differ; check_nme_data, check_panel_lights, check_panel_frames,
+  check_web_bundle ok; the three demos with 60 knob moves per DirtySpike on the 3.03b (`os =`), poison a5a5a5a5
+  and 0: no HANG.
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike's spikes no longer alias** (Fredrik heard noise, "det brusar").
   Measured with an exact f0 (a rough f0 counts the high harmonics as noise and made it look the same at every
   pitch): a sine through Shape 64 below Angle 127 put -27 dB of the sound off the harmonics at 330 Hz and -8 dB at

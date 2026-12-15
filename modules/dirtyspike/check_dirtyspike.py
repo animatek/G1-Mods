@@ -4,26 +4,30 @@
     modules/dirtyspike/check_dirtyspike.py
 
 dirtyspike.pch: an OscA's sine into In, an LFO into CV, Out on outputs 1 and 2, Angle at the top (127) and Drive
-0, where the module sounds as it did before Angle (the spike as wide, its top a little flatter; not word for word
-since the spike's width follows the wave, 2026-12-15): the cases of that time still hold there. The cases take
+0, where the module is the first DirtySpike word for word (the case "The first DirtySpike"): every case of that
+time still holds there. The cases take
 the LFO's cable out (or put a Constant in its place) and measure the output over its last 0.5 s: the harmonics by
 a DFT over whole periods (the period from the sine's zero crossings), the share of the sound in the 5th harmonic
 and up ("high"), and the peak.
 - Shape 0: the input's sine itself, at the OscA's own level, every harmonic below -60 dB.
 - Shape 0, 16, 32, 48, 64: the high share grows at each step; at 64, the spike, more than half the sound is in
   the 5th harmonic and up, at the sine's peak (within 1 %).
-- Shape 127, the glitched triangle: a peak of 0.6 to 0.8 of the sine's, six turning points a period (turns of
-  more than 2 % of the peak: the spike's flat top leaves a ripple under 1 % in the notch).
+- Shape 127, the glitched triangle: a peak of 0.6 to 0.8 of the sine's, six turning points a period.
 - The phase reversal: the 5th harmonic in phase with the fundamental at 64, turned over at 127, a dip at 111.
-- CV both ways, Level, the glide (Shape, Level and now Angle stepped: no sample jumps), the demo's sweep.
+- CV both ways, Level, the glide (Shape, Level, Drive and Angle stepped: no sample jumps; Angle at Shape 0 turns
+  the wave over, at Shape 64 both spikes pass a held input), the demo's sweep.
 - Into StrikeFold (dirtyspike-strikefold.pch): deep pulse width modulation and a half-cycle jump, as before.
 The new cases, on dirtyspike-angle.pch (an LFO on Angle CV of two DirtySpikes, one after an OscA's sine and one
 after its saw; here a 4Output takes the first DirtySpike, the LFO and its OscA):
+- The first DirtySpike: at Angle 127 (and Drive 0) the output is the first DirtySpike's (G1-Mods 3558474, built
+  from Git into a scratch ROM) word for word, Shape 0, 32, 64, 96, 111, 127 and the demo with its LFO: the
+  protection of a moved spike is nothing at the top (p = 0). G1MODS_NOFIRST=1 leaves it out (no Git).
 - The formula: for Shape 0, 32, 64, 100, 127 and Angle 127, 96, 64, 20, 0 the output is the formula's for the
-  OscA's own samples (dirtyspike.asm's header; shaper() here, tools/dirtyspike_aa_model.py in the work repo with
-  Q cut to 13 bits as the code's division makes it), within 1 % of the full level. Not word for word: u comes
-  from the OscA's channel through its gain (estimated from its peak, to about 0.1 %), and the words are cut to 24
-  bits between the code's products; measured within 0.4 %.
+  OscA's own samples (dirtyspike.asm's header; shaper() here, spike() and shape() of
+  tools/dirtyspike_aa_model.py in the work repo), within 1 % of the full level. Not word for word: u comes from
+  the OscA's channel through its gain (estimated from its peak, to about 0.1 %), the words are cut to 24 bits
+  between the code's products, and r is the code's reciprocal (within 0.18 %, the model's cut to 14 bits);
+  measured within 0.4 % (0.8 % at 1.3 kHz, where r is small and the spike's width follows it).
 - Angle swept by the LFO over the whole range, with the sine and then the saw: each period every spike (above
   half the output's peak) is where the formula puts it, a positive one where u = L and a negative one where
   u = -L (within 5 deg); with the sine four a period (two at the top and the bottom), with the saw one of each;
@@ -39,8 +43,9 @@ after its saw; here a 4Output takes the first DirtySpike, the LFO and its OscA):
   each at Angle 127, 100 and 70: the energy that is not on the sine's harmonics (an FFT of 2^17 samples,
   Blackman, more than 4 bins from every k f0; f0 exact, the least-squares line through all the OscA's zero
   crossings: a rough f0 counts the high harmonics as noise) no more than 4 dB over the formula's for a pure sine
-  at that pitch, and under -40 dB at 330 Hz below Angle 127. The first Angle version (the spike a corner where
-  u = L, as narrow as the wave is steep) put -27 dB off the harmonics at 330 Hz and -8 dB at 1.3 kHz: aliasing.
+  at that pitch, and under -40 dB at 330 Hz below Angle 127. Printed beside them the first formula's (no
+  protection, p = 0): its moved spike is a corner where u = L, as narrow as the wave is steep, and put -26 dB off
+  the harmonics at 330 Hz and -10 dB at 1.3 kHz (aliasing); at Angle 127 the two are the same.
 - The saw, for the record: an OscA's saw into Shape 64 at Angle 127, 100, 70, its energy off the harmonics (the
   saw's jump crosses every level within a sample, so it aliases whatever the spike does): printed, no target.
 - Knobs moving: the Angle demo with all six parameters of both DirtySpikes moved about every 50 ms for 2 s
@@ -165,19 +170,12 @@ def off_harmonic(y, f0):
     return 10 * math.log10(max(off, 1e-30) / (on + off))
 
 
-def turns(y, per, swing=0.02):
-    """Turning points a period, over whole periods: where the wave turns after moving more than swing of its peak
-    since the last turn (the spike's flat top leaves a ripple of under 1 % in the notch at 127: not a turn)."""
+def turns(y, per):
+    """Turning points a period (where the slope changes sign), over whole periods."""
     n = int(len(y) // per * per)
-    th = swing * max(abs(v) for v in y[:n])
-    count, ext, rising = 0, y[0], None
-    for v in y[1:n]:
-        if rising is not False and v > ext or rising is False and v < ext:
-            ext = v
-        elif abs(v - ext) > th:
-            count += rising is not None
-            rising, ext = v > ext, v
-    return count / (n / per)
+    d = [y[i] - y[i - 1] for i in range(1, n)]
+    d = [v for v in d if abs(v) > 1e-7]
+    return sum(1 for i in range(1, len(d)) if (d[i] > 0) != (d[i - 1] > 0)) / (n / per)
 
 
 # ---- Angle, Drive, knobs moving (dirtyspike-angle.pch) ----
@@ -186,28 +184,38 @@ ANGLE_SCALE = 16518                      # build.py's: Angle's word a / 4 = valu
 TRIANGLE = (0.617, 0.2167, -0.1209, 0.2474)
 
 
-# the spike (build.py's, from tools/dirtyspike_aa_model.py in the work repo, the float reference)
-N_POW, HW0, W = 16, 0.0221, 2.0
+# a moved spike's protection (build.py's, from tools/dirtyspike_aa_model.py in the work repo, the float reference)
+HW0, W, RMAX, EPS0, P = 0.0221, 2.0, 64.0, 0.03, 16.0
 DUMIN = HW0 / W
-RC = math.sqrt(1 - 0.5 ** (1 / N_POW)) / (16 * W)
 
 
-def shaper(us, s, L):
-    """The module's formula (dirtyspike.asm's header) in floats over a run of samples us (u before the limiter),
-    s = Shape / 127, L Angle's level; Q cut to 13 bits as the code's division makes it, the step kept held to 1
-    as its word is. Nothing else is held: the code holds nothing there."""
+def shaper(us, s, L, protect=True):
+    """The module's formula (dirtyspike.asm's header; the model's spike() and shape()) in floats over a run of
+    samples us (u before the limiter), s = Shape / 127, L Angle's level, held; r cut to 14 bits as the model
+    has it, the step kept held to 1 as its word is. Nothing else is held: the code holds nothing there.
+    protect=False: the first formula (p = 0), the first DirtySpike's."""
     t, cc = min(max(2 * s, 0.0), 1.0), min(max(2 * s - 1, 0.0), 1.0)
     alpha = t * t
+    p = min(1.0, P * (1 - abs(L))) if protect else 0.0
     out, u1, step1 = [], None, 0.0
     for u in us:
         u = max(-1.0, min(1.0, u))
-        step = abs(u - u1) if u1 is not None else 0.0
-        q16 = 16 * math.floor(RC / max(step, step1, DUMIN) * 2 ** 13) / 2 ** 13
-        u1, step1 = u, min(step, 1.0)
-        b = lambda d: (1 - alpha * min(1.0, q16 * abs(d)) ** 2) ** N_POW
-        y1 = u + t * (b(u - L) - b(u + L) - u)
+        now = abs(u - u1) if u1 is not None else 0.0
+        step = min(1.0, max(now, step1))
+        u1, step1 = u, min(now, 1.0)
+        r = DUMIN / max(alpha * step, DUMIN / RMAX)
+        r = math.floor(r / RMAX * 2 ** 14) / 2 ** 14 * RMAX
+        k = 1 - p * (1 - min(1.0, r))
+        ie = max(1.0, r) / EPS0
+
+        def f(d):
+            a = abs(d)
+            z = k * a
+            vk = max(0.0, 1 - z - p * max(0.0, 1 / ie - z) ** 2 * ie / 2)
+            return max(0.0, 1 - a) * (1 - alpha * (1 - vk * vk)) ** 15
+        big_s = f(u - L) - f(u + L)
         tri = sum(c * u ** k for c, k in zip(TRIANGLE, (1, 3, 7, 15)))
-        out.append(y1 + cc * (tri - 1.5 * y1))
+        out.append(big_s + cc * (tri - 1.5 * big_s))
     return out
 
 
@@ -403,6 +411,36 @@ def angle_cases(rom, xml, tmp, report):
            f"both still sound (peaks {tail[0]:.3f}, {tail[1]:.3f})")
 
 
+FIRST = "3558474"                        # the first DirtySpike with Angle (R16), before the protection
+
+
+def first_case(rom, xml, tmp, report, plain, base):
+    """Angle 127: the first DirtySpike's words, from its commit built into a scratch ROM (git archive)."""
+    if os.environ.get("G1MODS_NOFIRST"):
+        return
+    old = os.path.join(tmp, "first")
+    os.mkdir(old)
+    tree = subprocess.run(["git", "-C", ROOT, "archive", FIRST], capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", old], input=tree, check=True)
+    index = os.path.join(ROOT, "out", "dspasm-index.txt")
+    if os.path.exists(index):
+        os.symlink(os.path.realpath(index), os.path.join(old, "out", "dspasm-index.txt"))
+    old_rom = os.path.join(old, "out", "rom-first.bin")
+    subprocess.run([sys.executable, "-I", os.path.join(old, "tools", "patch_rom.py"), BUILD,
+                    os.path.join(EMU, "Roms", "NORD-MODULAR-RACK-VER-3.03.BIN"), old_rom], check=True, capture_output=True)
+
+    def differ(patch):
+        """Samples that differ at the best lag (the boots put the OscA's phase some samples apart)."""
+        x, y = ([round(v * 2 ** 23) for v in record(r, xml, patch, tmp, "--note", "-1", "--seconds", "0.9")[int(0.1 * FS):]]
+                for r in (rom, old_rom))
+        return min(sum(a != b for a, b in zip(x[64 + lag:len(x) - 64 + lag], y[64:len(y) - 64])) for lag in range(-64, 65))
+    rows = [(f"Shape {sh}", differ(plain.replace(BASE, f"2 109 8 {sh} 0 110 127 0 0 0 0 "))) for sh in (0, 32, 64, 96, 111, 127)]
+    rows.append(("the demo", differ(base)))
+    report("The first DirtySpike", all(d == 0 for _, d in rows),
+           f"Angle 127, Drive 0 against {FIRST}'s ROM, samples that differ over 0.8 s: "
+           + ", ".join(f"{w} {d}" for w, d in rows))
+
+
 def main():
     rom = os.path.join(ROOT, "out", f"rom-{BUILD}.bin")
     xml = os.path.join(ROOT, "out", "nme-data", "modules.xml")
@@ -481,15 +519,23 @@ def main():
         steps += [a for i in range(10) for a in ("--param-at", f"{0.7 + 0.02 * i:.2f}:1:2:2:{105 - 5 * i}")]
         yg = play(0, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
         jump = max(abs(yg[i] - yg[i - 1]) for i in range(1, len(yg)))
-        # Angle stepped from 127 to 0 at Shape 64, In held: both bumps pass the held u (at L = u and L = -u)
+        # Drive stepped from 0 to 126 at Shape 0, In held: u from 0.75 up to the top (held at 1), no step (it glides)
+        steps = [a for i in range(21) for a in ("--param-at", f"{0.3 + 0.02 * i:.2f}:1:2:5:{6 * i + 6}")]
+        yd = play(0, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
+        djump = max(abs(yd[i] - yd[i - 1]) for i in range(1, len(yd)))
+        # Angle stepped from 127 to 0 at Shape 0 (u = 0.75: the level passes it, the wave turned over) and at
+        # Shape 64 (both spikes pass the held u, at L = u and L = -u)
         steps = [a for i in range(32) for a in ("--param-at", f"{0.3 + 0.02 * i:.2f}:1:2:3:{124 - 4 * i}")]
+        yo = play(0, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
         ya = play(64, patch=held, seconds=1.0, extra=steps)[int(0.25 * FS):]
-        ajump = max(abs(ya[i] - ya[i - 1]) for i in range(1, len(ya)))
-        report("Glide", jump < 0.002 and abs(yg[-1]) < 0.8 * abs(yg[0]) and ajump < 0.002
+        ajump = max(abs(y[i] - y[i - 1]) for y in (yo, ya) for i in range(1, len(y)))
+        report("Glide", jump < 0.002 and abs(yg[-1]) < 0.8 * abs(yg[0]) and djump < 0.002 and yd[-1] > 1.2 * yd[0] > 0
+               and ajump < 0.002 and abs(yo[-1] + yo[0]) < 0.01 * abs(yo[0])
                and max(ya) > 0.9 * peak(y0) and min(ya) < -0.9 * peak(y0),
-               f"the largest step from a sample to the next {jump:.6f} (the output from {yg[0]:.4f} to {yg[-1]:.4f}); "
-               f"Angle stepped 127 to 0 at Shape 64: {ajump:.6f}, the bumps passing at {max(ya) / peak(y0):.3f} and "
-               f"{min(ya) / peak(y0):.3f} of the full level")
+               f"Shape and Level stepped: the largest step from a sample to the next {jump:.6f} (the output from "
+               f"{yg[0]:.4f} to {yg[-1]:.4f}); Drive stepped 0 to 126: {djump:.6f} (from {yd[0]:.4f} to {yd[-1]:.4f}); "
+               f"Angle stepped 127 to 0: {ajump:.6f}, at Shape 0 from {yo[0]:.4f} to {yo[-1]:.4f} (turned over), at "
+               f"Shape 64 the spikes passing at {max(ya) / peak(y0):.3f} and {min(ya) / peak(y0):.3f} of the full level")
 
         demo = record(rom, xml, base, tmp, "--note", "-1", "--seconds", "3.1")[int(0.1 * FS):]
         win = int(4 * per)
@@ -510,10 +556,11 @@ def main():
                 f0 = FS / exact_period(osc)
                 sine = [math.sin(2 * math.pi * f0 * i / FS) for i in range(NOISE_N)]
                 bench, ideal = off_harmonic(out, f0), off_harmonic(shaper(sine, shape / 127, level_of(angle)), f0)
+                first = off_harmonic(shaper(sine, shape / 127, level_of(angle), False), f0)
                 good &= bench < ideal + 4 and (bench < -40 or angle == 127 or pitch != 64)
-                row.append(f"Angle {angle} {bench:.1f} ({ideal:.1f})")
+                row.append(f"Angle {angle} {bench:.1f} ({ideal:.1f}; first {first:.1f})")
             rows.append(f"Shape {shape} {f0:.1f} Hz (the OscA itself {off_harmonic(osc, f0):.1f}): " + ", ".join(row))
-        report("No noise", good, "off the harmonics, dB, the bench (the formula's): " + "; ".join(rows))
+        report("No noise", good, "off the harmonics, dB, the bench (the formula's; the first formula's): " + "; ".join(rows))
 
         # Into StrikeFold, its Symm swept by an LFO (dirtyspike-strikefold.pch at Symm amt 127, so the LFO's swing
         # is two periods of the fold each way; a 4Output takes StrikeFold, the LFO and the OscA): each period of the
@@ -544,6 +591,7 @@ def main():
                f"over {len(where)} periods: the duty from {min(duty):.2f} to {max(duty):.2f}; the peak in the first half's "
                f"middle (45-135 deg) {first:.0%} of them, in the second's (225-315) {second:.0%}, elsewhere {1 - first - second:.0%}")
 
+        first_case(rom, xml, tmp, report, plain, base)
         angle_cases(rom, xml, tmp, report)
 
     print("OK" if ok else "FAILED")
