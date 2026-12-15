@@ -5,6 +5,28 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Fix] zombieFredrik, Claude: **A morph moves our modules' parameters, as it moves Clavia's.** Fredrik
+  (G1-Emu's app, NME): Lucy's Fill in a morph group on Knob 1 did nothing; a Wave's parameter went to a wrong
+  scale. A morphed parameter is sent by the OS's morph (`$1144C4`), which takes its law from the type's `+$10`,
+  and ours had the donor's: ClkDiv's gave every parameter but the first a 0 at every position of the morph
+  (and while a parameter was in a group, turning it did nothing either), the Mixer (3)'s gave its level
+  curve's DSP words, which our routines took as values. Every type `control_type` and `audio_type` build
+  (frames, their variants, aliases, types of their own: all of zombieFredrik's and Animatek's) now has a
+  `+$10` of its own (`morph_law`: ten bytes a type and one shared routine) that answers the OS's plain law
+  (`$115602`) with the parameter's own maximum, so the morph hands our routines plain values and they do
+  the law as for the knob. Lucy's Steps/Fill/Rot routine found the module through the caller's `a4`,
+  which the morph's own loops do not leave; it finds it from the request now (`$110666`, `$11067E`). New
+  `tests/check_morph.py`: eight parameters (a Constant and an OscA of Clavia's; Slope's Level, frame8
+  control; Lucy's Fill, frame16; Level's Amount, type 42; Wave's Pitch, a ratio law, and its Bank, frame8
+  audio; the Scale Quantizer's Scale, a table) moved by the editor's morph value, by the patch's and by Knob
+  1, each as with the value set by hand, back at its base when the morph is taken off, no 68k hang; on the
+  rack ROM, on the 3.03b (`os =`) and on the 3.03b flashed through the Key's boot ROM. Before the fix (the
+  same check on 302c80a, rack ROM: 16 wrong) the two of Clavia's followed and none of ours: Slope's Level,
+  Lucy's Fill, Level's Amount and the Scale stayed at their base or 0, Wave's Pitch stopped (0-1 Hz for
+  523) and its Bank went to another bank. `check_lucy.py`,
+  `check_panel_frames.py` pass. The package grows by 1,032 bytes (`all`). NOTES.md, "Morphs on our types",
+  also has an NME fault found on the way: taking a parameter out of a morph group sends nothing to the synth.
+
 - [slope] zombieFredrik, Claude: **Slope, a new module (frame8's variant 40), a prototype**: a slope
   generator after Serge's slope generator and Buchla's 281, at control rate. In is followed at Rise's speed
   up and Fall's down (a slew); Trig starts a rise from where it is (Once: rise then fall; Hold: up while the

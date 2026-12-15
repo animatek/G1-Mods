@@ -1374,7 +1374,7 @@ the 13.
 **Not done**: NME's window itself has not been looked at (its model has, through its MCP bridge, against
 G1-Emu: a patch built there with both variants comes back from the synth as both); frames for control-rate
 modules (`control_type` is untouched: only `audio_type` knows frames, and Fold and TZFM are both audio);
-morphs and knobs on a variant; the panel's Edit mode; the
+morphs on a variant (done 2026-12-15: "Morphs on our types"); the panel's Edit mode; the
 Micro (none of these addresses are looked up in its OS); a real G1. And the room: with the frame and
 two variants the package is 7,990 bytes packed, 118 short of the update's 8,108.
 
@@ -1573,7 +1573,7 @@ from the Clip's (`$135A94`...) and the OscSineBank's (its constructor at `$12C8E
 | `+$04` | (record, out) | fills a write request through `$10C4B0` (an X word), `$10C5DC` (a Y word) or `$10C546` (a P word) at the type's offset + the parameter, and answers the routine that sends it, `$10C248`: the address with host command `$BF`, the word with `$B5`. Run for every parameter when a patch is linked and at each change |
 | `+$08` | (record, value) | "this parameter changed, so work that one out again" (coarse and fine); 0: nothing |
 | `+$0C` | (flag.w, cable, dsp) | the connection routine: the cable's byte 5 is the connector (`$FF`: an output) and gives the code word to patch; inputs through `$124202`, master inputs through `$124228` (with a default), outputs through `$1243DA`; all end in `$12458C` |
-| `+$10` | | a parameter's knob and morph law (`$1153E0` plain, `$115602` with a table byte); the usual one answers `$1156B0` |
+| `+$10` | (place, range.w, base.w, state) | a parameter's morph law: answers the routine that gives the value at a morph's position (`$1153E0` through +$00's words, `$115602` plain values up to a maximum); `$1156B0` gives 0. Ours: "Morphs on our types" |
 | `+$14` | (record, out) | the parameter paired with this one on the panel (coarse and fine); 0: none |
 | `+$20` | (index.b, value.w, instance) | the value as the display shows it: `$118372` plain, `$118508` semitones... |
 
@@ -1876,3 +1876,53 @@ to the next DSP sooner. Where the six-voice patch lands, in G1-Emu's bench (work
 0.15 is the largest that still lets one DSP take what the real G1 played clean. It is one patch on one
 synth: a margin that fits the Organ and the Rotary, not a measure of every module. NME's load figure for a
 module is the declared one, so it grows with it.
+
+## Morphs on our types (2026-12-15, zombieFredrik)
+
+Fredrik, in G1-Emu's app with NME: two Lucys with Fill in a morph group on Knob 1, and the sound never
+changed; a Wave's parameter in a group went to a wrong scale. Only Clavia's modules followed a morph.
+Addresses are the rack ROM's (the 3.03b has every one of them `$20` up, checked line by line).
+
+**How a morph reaches a parameter.** A morphed parameter is not sent by `$10D8D8` but by `$1144C4`, at
+each change of its value or of the morph. It asks the type's `+$10` (place, range, base, state) for a
+routine that gives the value at a position of the morph, keeps it in the morph's state, and hands the
+value at the morph's position to the OS's loop over the voices (`$10DA00`), which sends it as any value:
+through `+$04`'s routine, our routine for our types. So whatever `+$10` gives is what our routine gets as
+the value. Clavia's laws are two: `$1153E0` runs `+$00` at the base and at the top and moves between the
+two DSP words; `$115602` moves between two plain values, held within 0 and a maximum it is given.
+`$1156B0` (`moveq #0,d0`) is the law of a parameter a type does not morph: 0 at every position.
+
+**What ours had.** `+$10` came with the donor's entry: ClkDiv's (`$136F02`) for a control-rate type, the
+Mixer (3)'s (`$131B70`) for an audio-rate one, frames and their variants included. ClkDiv's gives its
+first parameter `$115602` with ClkDiv's own maximum and every other one `$1156B0`: a morph on Lucy's
+Fill, Slope's Level, Level's Amount gave 0 at every position (and, while assigned, so did turning the
+parameter itself, which then goes the morph's way). The Mixer (3)'s gives `$115486` with its level
+curve's table: our routine got DSP words as a value, which is a wrong scale at best (a Wave's Pitch,
+a table read past its end).
+
+**The fix.** `morph_law` (`tools/g1rom.py`): every type `control_type` and `audio_type` build gets a
+`+$10` of its own, `move.l #(count << 24 | parameter table),d1` and a jump to one routine for all, which
+answers `$115602` with the parameter's own maximum (the last byte of its 12 in the type's parameter
+table) for each of the type's own parameters and `$1156B0` for a frame's padding. Our `+$00` hands the
+value over as it is, so a plain value is what the morph has to give: the routine then does the law, the
+same as for the knob. An alias's entry is the real type's, so it has it too. Not the Micro's OS (its
+morph addresses are not looked up): there `+$10` stays the donor's. Mix1-1A keeps the Mixer (3)'s, which
+is its own law.
+
+**Lucy's pattern routine** found the module's record through the caller's `a4`, which only `$10DA00`
+leaves there; `$1144C4` calls the routine itself, with other things in `a4`, in two of its three ways (the morph
+group's first byte 1 or 2; the keyboard's velocity and note, it seems: not tried). It finds the record from the request now, whose first
+bytes are the place (`$10C49E` copies them there): `$110666` (the slot's base) and `$11067E` (the
+section's table of modules), as the OS does.
+
+**Checked** (`tests/check_morph.py`): eight parameters, Clavia's two and six of ours (a frame8 control
+variant, a frame16 one, a type of its own, a frame8 audio variant with a ratio law and with a bank, the
+Scale Quantizer's table), each moved by the editor's morph value, by the morph's value in the patch and by
+Knob 1, against the same values set by hand, and back at the base when the morph is taken off (morph 4 in
+the editor's MorphAssignment). On the rack ROM, on the 3.03b as `os =`, and on the 3.03b flashed through
+the Key's boot ROM.
+
+**NME.** Taking a parameter out of its morph group sends nothing to the synth (`MorphAssignAction` in
+`undo/PatchActions.h` sends only for a group 0-3): the synth keeps the morph, so the parameter goes on
+following it. The OS takes it off at a MorphAssignment with morph 4 (and puts the parameter back at its
+base, as for Clavia's).

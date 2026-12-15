@@ -185,7 +185,8 @@ MICRO_ADDR = {
 # same code there; so are the type table ($1C3B20, 31 of 31 uses), the slots ($1AB9A8, 94 of 94) and the MIDI
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
-RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
+RACK303B_ADDR = set(MICRO_ADDR) | {0x115602, 0x1156B0, 0x110666, 0x11067E,   # the morph's law (morph_law), a slot's modules
+                                   0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
                                    0x1C57E0,                                                # TICK (RAM: $20 up too)
                                    0x15BD68,                                                # READ_X_PORTS
                                    0x102C7E,                                                # LABEL_SITE
@@ -512,7 +513,7 @@ class Build:
         self.variants = {}      # a frame's type: its highest subtype built
         self.fields = {}        # type: the fields add_type gave it (alias)
         self.laws = {}          # (audio, a transform): its one routine (SHARED_PARAMS)
-        self.shared00 = self.shared04 = None
+        self.shared00 = self.shared04 = self.shared10 = None
         self.flash_at = DATA_FLASH
         self.flash_blocks = []  # (flash address, bytes): data left in the flash (PACKOS)
         self.stored = None      # finish: [(flash address, bytes)] to store after the packed OS (PACKOS)
@@ -1243,6 +1244,41 @@ def param_routines(b, callbacks):
     return p00, b.put(head + tests + default + bodies)
 
 
+def morph_law(b, table_at, count):
+    """A type's +$10 for parameters handled by routines of ours: the law a morph moves a parameter by. The
+    OS's morph ($1144C4, a morphed parameter's every change) asks +$10(place, range, base, state) for a
+    routine that gives the value at each position of the morph, and sends that value where a parameter's
+    value goes, through +$04's routine. Our +$00 hands the value over as it is and our routines do the
+    law, so the morph has to give plain values too: $115602(maximum, state, base, range), the OS's law for
+    a parameter of a few steps (ClkDiv's), between base and base + range, held within 0 and the maximum.
+    The maximum is the parameter's own, from the type's parameter table (12 bytes a parameter, the
+    maximum last); a parameter past `count` (a frame's padding) answers $1156B0, a morph that gives 0, as
+    ClkDiv's does for its others. A donor's +$10 knew only the donor's parameters: ClkDiv's gave a morph on
+    any parameter but the first a 0 at every position, the Mixer (3)'s its level curve's DSP words, which a
+    routine of ours took as a value (NOTES.md, "Morphs on our types").
+    One routine for every type: a type's +$10 is `move.l #(count << 24 | table),d1 / jmp` to it."""
+    if b.shared10 is None:
+        code, _ = _asm68k([
+            "206f 0004",                 # movea.l (4,sp),a0          the place
+            "7000 1028 0004",            # moveq #0,d0 / move.b (4,a0),d0: which parameter
+            "e199 b001",                 # rol.l #8,d1 / cmp.b d1,d0  against the count
+            ("bcc.s", 0x64, "none"),     # bcc.s none
+            "4201 e099 2241",            # clr.b d1 / ror.l #8,d1 / movea.l d1,a1: the parameter table
+            "c0fc 000c 7200",            # mulu.w #12,d0 / moveq #0,d1
+            "1231 000b",                 # move.b (11,a1,d0.w),d1    its maximum
+            "3f2f 0008",                 # move.w (8,sp),-(sp)        the range
+            "3f2f 000c",                 # move.w (12,sp),-(sp)       the base
+            "2f2f 0010",                 # move.l (16,sp),-(sp)       the state
+            "3f01",                      # move.w d1,-(sp)            the maximum
+            "4eb9 00115602",             # jsr $115602
+            "4fef 000a 4e75",            # lea (10,sp),sp / rts
+            ("label", "none"),
+            "203c 001156b0 4e75"])       # move.l #$1156B0,d0 / rts
+        b.shared10 = b.put(m68k(code.hex()))
+    assert 0 <= count < 256 and table_at < 1 << 24
+    return b.put(bytes.fromhex(f"223c{count:02x}{table_at:06x}4ef9{b.shared10:08x}"))   # move.l #,d1 / jmp
+
+
 def write_table_routine(x_word, table_at, width):
     """A parameter's value routine for $10C49E that writes a row of a table: for the value v it
     writes the `width` signed bytes at table_at + v * width to the module's X words x_word,
@@ -1466,6 +1502,8 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
         fields[0x00], fields[0x04] = param_routines(
             b, [p.routine(b) for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
+        if TARGET != "micro":        # (the Micro's OS: its morph routines are not looked up)
+            fields[0x10] = morph_law(b, fields[0x1C], len(params))
     # led: the X word, or a dict of led_routine's arguments
     led_at = b.put(led_routine(**led) if isinstance(led, dict) else led_routine(led)) if led is not None else None
     meter_at = (b.put(value_routine(*steps)) if steps is not None
@@ -1547,6 +1585,8 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
                 else b.put(write_audio_x_routine(p.x_word, p.transform))
                 for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
+        if TARGET != "micro":
+            fields[0x10] = morph_law(b, fields[0x1C], len(params))
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
                                             part=0, masters=masters,
                                             led=b.put(led_routine(led, audio=True)) if led is not None else None))
