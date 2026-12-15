@@ -5,6 +5,23 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [TZFM, PLL] zombieFredrik, Claude: **TZFM gets hard sync and nothing else; soft sync is a module of its own, the
+  PLL** (Fredrik: the complex oscillator "on the best modular way": a PortamentoA between the MasterOsc and TZFM's
+  Master already makes it follow late, a folder after it shapes it, so neither goes inside). The Lag and the
+  off/hard/soft Sync of the commit before are taken out; TZFM keeps its five parameters and gains a Sync input: a
+  rising edge there (below 0, then 0 or more) starts its cycle again, and with nothing plugged in nothing happens.
+  Its words are now read in their order through `(r3)+` (no displaced reads, no tail): **60 cycles where it was 75**,
+  Sync 7 of them. **PLL**, frame8's variant 41: an inner oscillator that chases the pitch of In and gives it out of
+  Mst as a MasterOsc's Slv does (the master's increment, T = 4 f / 96000), so any slave oscillator, Clavia's or ours,
+  follows it. At each rising edge of In (low-passed twice at a third of its own pitch, so a bright wave gives the
+  fundamental's edges) its phase is the error, or -1/+1 when it wrapped no time or twice (a frequency detector: it
+  finds the pitch from anywhere); the phase is pulled by g, the frequency by g^2/4 of itself, g = Rate + 4 CV.
+  Rate 0 holds; an LED while locked. 84 cycles on an edge's sample, 11 X words, 68 of code. Checked in G1-Emu:
+  `check_tzfm.py` (the old cases without the cable, and with it 99.8 % of the power on the sync's harmonics),
+  `check_pll.py` (an OscSlvE on it at an OscA's pitch within 0.1 cent, there in 33 ms at Rate 64 and 428 ms at 16;
+  Rate 0 holds E4; a CV locks it at Rate 0; a fifth up; the OscA an octave up live; nothing in In: E4),
+  `check_leds.py pll` (lit locked, dark unplugged), `check_morph.py` (the PLL's Rate and TZFM's Pitch by morph, rack
+  and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer, `check_web_bundle.py`.
 - [TZFM] zombieFredrik, Claude: **Lag and Sync (off, hard, soft) on TZFM, a complex oscillator's carrier** (a
   tester asked for a complex oscillator; branch `tzfm-complex`, a design that the next commit takes back to hard sync
   alone, kept here for its figures). Parameters 6 and 7 of the frame, after the five, which keep their places; a
