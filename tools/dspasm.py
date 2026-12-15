@@ -8,6 +8,11 @@ made by disassembling every one-word opcode with G1-Emu's dspdis (built once int
 minutes). So an instruction is written exactly as dspdis prints it ("move x:(r3)+,x1",
 "clr a ifgt"). Short branches ("bgt LABEL") are looked up by their displacement.
 
+The index leaves out the words from $600000 up and $300000-$3FFFFF: a double move ("mac y0,x0,a
+x:(r3)+,x0 y:(r4)+,y0") and a memory move to or from an address register ("asl b x:(r3)+,r1"). Such an
+instruction is looked up when a source has it, the same way: dspdis over every word of those ranges that
+has the instruction's own low byte (its operation, or 0 for a plain move).
+
 A call into a DSP library is `jsr name` (a name that is no label of the file): the one-word jsr
 with its address left for the build to put in (g1rom.py, "DSP libraries").
 
@@ -48,6 +53,33 @@ def build_index():
 
 
 _plain, _branch = None, None
+OUTSIDE = ((0x300000, 0x400000), (0x600000, 0x1000000))    # what RANGES leave out
+_outside = {}                                               # {low byte: {text: word}}
+
+
+def outside(text):
+    """The word of an instruction the index does not cover (the module's docstring), or None. Its low
+    byte is the one of its operation alone (the index has it as $2000xx), or 0 for a move; each word tried
+    is followed by a nop, which a two-word instruction takes as its second."""
+    op, _, rest = text.partition(" ")
+    if op == "move":
+        low = 0
+    else:
+        alone = _plain.get(op + " " + rest.split(" ")[0])
+        if alone is None or alone >> 8 != 0x2000:
+            return None
+        low = alone & 0xFF
+    if low not in _outside:
+        tried = [(h << 8) | low for lo, hi in OUTSIDE for h in range(lo >> 8, hi >> 8)]
+        out = subprocess.run([DSPDIS], input="".join(f"{w:06x}\n000000\n" for w in tried),
+                             capture_output=True, text=True, check=True).stdout
+        found = {}
+        for line in out.splitlines():
+            m = re.match(r"([0-9a-f]{6}): (.*);\s*([0-9a-f]{6})$", line)     # one word: its own, no second
+            if m and int(m[1], 16) % 2 == 0 and int(m[3], 16) == tried[int(m[1], 16) // 2]:
+                found.setdefault(norm(m[2]), int(m[3], 16))
+        _outside[low] = found
+    return _outside[low].get(text)
 
 
 def load():
@@ -119,6 +151,8 @@ def _assemble(path):
             where.setdefault("jsr:" + arg, []).append(i)
         elif text in _plain:
             words.append(_plain[text])
+        elif outside(text) is not None:
+            words.append(outside(text))
         else:
             raise SystemExit(f"{path}: no one-word encoding for '{text}'")
         for m in marks:

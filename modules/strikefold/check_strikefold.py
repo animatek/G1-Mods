@@ -22,7 +22,7 @@ The glide: with a constant at In (the output at rest, the DC blocker having take
 to 80 and then Symm 30 to 50, a step every 20 ms: no sample moves more than 0.0002 from the one before
 (without the glide a Fold step jumped 0.009 at this level, a Symm step 0.0005).
 The library: its words are at the top of every DSP's program memory, and the module's code
-calls it there.
+calls it there (`jsr (r1)` in the chain, fold_core's address, Mode 0's word, in that DSP's X memory).
 Exit code 0 when all hold.
 """
 import os
@@ -147,10 +147,14 @@ def main():
         mem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_p.hex")).read())] for k in range(4)]
         # (and nothing else up there: the library is in a DSP once, not once a module that names it)
         there = [m[0x1000 - len(lib):] == list(lib) and all(w == 0x00000C for w in m[0xF00:0x1000 - len(lib)]) for m in mem]
-        call = 0x0D0000 | (0x1000 - len(lib))
-        called = [call in m[:0x1000 - len(lib)] for m in mem]
+        # the call is `jsr (r1)`, r1 from Mode's X word: the entry's address (build.py), fold_core's at Mode 0,
+        # which is the library's first word
+        call, entry = 0x0BE180, 0x1000 - len(lib)
+        xmem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_x.hex")).read())] for k in range(4)]
+        called = [call in m[:0x1000 - len(lib)] and entry in x for m, x in zip(mem, xmem)]
         report("the library", all(there) and any(called),
-               f"{len(lib)} words at P:${0x1000 - len(lib):03X} on DSP 0-3: {there}; the call ${call:06X} in a chain: {called}")
+               f"{len(lib)} words at P:${0x1000 - len(lib):03X} on DSP 0-3: {there}; the call ${call:06X} in a chain "
+               f"and the entry ${entry:06X} in its X memory: {called}")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)

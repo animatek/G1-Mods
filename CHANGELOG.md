@@ -5,6 +5,61 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Fold, StrikeFold] zombieFredrik, Claude: **half the cycles, the same words out.** Fold 93 -> 49 cycles on its
+  dearest way (13.7 -> 7.3 % of a DSP in NME's figure), StrikeFold 143 -> 71 (21.1 -> 10.5 %). Nothing they compute
+  changed; parameters, connectors, types and panels are as they were. Where the cycles went (NOTES.md, "Fold and
+  StrikeFold at half their cycles"): *no branch* (StrikeFold's strike and its hold to -3..3 are conditional
+  instructions, 31 cycles -> 9; the CV's "not below 0" is CV + |CV|); *Mode's word is the library's entry*, called
+  by `jsr (r1)`, in place of a test, a branch and two calls (the 68k writes fold_core's or wrap_core's address:
+  `entry_word` in the two build.py); *every word read in a parallel move*: X in the order the code meets it, the
+  glides' states, the envelope and the DC blocker's state in Y (`y_init`; r4 waits on a state while r3 goes on),
+  the inputs read beside an operation; *the library* (`lib/foldcore.asm`, 30 -> 28 words) takes its words from r3
+  and r4 as they come (it read five by displacement through r2), keeps the caller's Out and multiplies by it,
+  38 -> 23 cycles with its `rts` (by the count below); *Fold's and Symm's glides* are an add and a mac on a knob
+  word that is the value / 512 (`value << 7`, `value << 5`: the same to the bit as s + (K - s) / 512). Code: Fold
+  35 -> 24 words, StrikeFold 79 -> 46; X 14 -> 11 and 21 -> 18 words, Y 0 -> 4 and 5. The 68k package is 194 bytes
+  larger (48,700 -> 48,894: the parameter laws of the two shifts and of Mode's address), 260 bytes less are left
+  in the flash (91,984). A glide in turns (a knob a sample) was counted and is dearer: the turn's branches cost
+  more than the two glides they would spare.
+  *The count*: `g1rom.cycles()` took a call for 4, the routine with its `rts` as 1, and 4 more; G1-Emu's profile
+  (`G1_CYCPROF=0 G1_JITBLOCK=1`) says 3 for the `jsr`, a `jsr (r1)` too, and 3 for the `rts`, and that is what it
+  counts now: 3 of the cycles each module lost (the old code is 90 and 140 by it). The profile's own sum for the
+  new code, the demos playing: 49.00 and 71.00 cycles a sample (Fold wrapping 46). It reads a `jsr (r1)`'s
+  entries after `@to`, as a `bra r1`'s labels; `make_nme_data.py` finds the library of such a call.
+  *The assembler*: `tools/dspasm.py` looks up an instruction its index leaves out ($600000 up: a double move,
+  `x:(r3)+,a y:(r4),y0`, or a memory move to an address register) by dspdis among the words with its operation's
+  low byte, when a source has one.
+  *The same words*: the build before (next, 5ef1105) and this one in G1-Emu's bench, each recording compared word
+  for word (24 bits). Fold: 17 settings with a fixed signal through an AudioIn (Fold 0 to 127, Symm 16 to 127, Out
+  0, 1, 64, 110, 127, both modes) the same at lag 0; its demo and 5 more settings with the OscA, 7 with three
+  oscillators (In, CV, Symm CV; CV amt and Symm amt 0 to 127, both modes), the module before it into CV (its word
+  0): the same at one lag each (a build's patch starts some samples sooner). StrikeFold: 17 settings with the OscA
+  (Fold 0, 19, 38, 60, 100, 127, Symm, wrap, Out 0, 1, 64, 110), 6 with three oscillators, 8 with its strikes from
+  an oscillator in the chain (Decay 0, 70, 96, 115, 127; with CV and Symm CV; wrap), the module before it into
+  Strike, DirtySpike into it with its Symm swept (check_dirtyspike's pair): the same at one lag each; a strike
+  from the keyboard at Decay 70, 96 and 115: the same. The knobs moved by the editor's messages with a constant
+  at In, a step each 120 ms (Fold, Symm, Mode, Out; 18 and 17 steps): the same words in every stretch between two
+  steps, each at a lag of its own (-28 to +23 samples: when a step reaches the DSP is the 68k's matter). Out
+  stepped 72 times while the sound plays (three runs: Fold with the fixed signal and with the OscA, StrikeFold with
+  the OscA): the steps that reached the DSP on the same sample in both builds (2 of Fold's with the fixed signal,
+  10 of StrikeFold's; rising and falling) give the same words through the glide; the others differ for at most 38
+  ms after the step, by at most 6 % of the signal's peak (a step up to 28 samples apart on a glide of 5 ms), and
+  are the same words again before the next. Through an AudioIn StrikeFold's recordings differ (11 settings of 12;
+  they were the same before the library's last three cycles went), and so do two builds of one DSP code (this one
+  with `G1MODS_PARAMS=own`, Fold at 96): an AudioIn's recordings are no measure (NOTES.md).
+  With a played note (the demos, note 60; a struck StrikeFold; StrikeFold at Fold 100) the note-on's moment
+  differs: peaks and RMS the same to 0.001 dB, the 40 largest partials within 0.03 dB.
+  `check_fold.py` (15 of 15) and `check_strikefold.py` (11 of 11; its library case now looks for `jsr (r1)` in a
+  chain and fold_core's address in that DSP's X memory) pass, and run on the build before they print the same
+  figures line for line but the residues that move with the phase a played note starts at (a second harmonic
+  at -99 or -90 dB, a mean of 0.00002 or 0.0001 of the peak, 555 or 554 jumps); the glides' largest step is
+  0.000015 and 0.000023 in both. `check_morph.py` (`G1MODS_MORPH_ALL=1`, patch 3: ctrl-send, fold, tzfm,
+  strikefold; 22 parameters, 0 differ, rack and 3.03b); `check_live_add.py` (patch 3); `check_dirtyspike.py`;
+  `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer
+  (branch `fold-cycles`: only the two cycles change). The demos with every knob moving (120 and 136 moves, Mode
+  among them, StrikeFold struck six times) on the 3.03b as `os =`, the 68k's registers poisoned a5a5a5a5 and 0:
+  no HANG, the same recording both
+  ways. Not on a real G1: there `move a1,a` and a P address in an X word are to be heard first.
 - [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
   % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
   12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57
