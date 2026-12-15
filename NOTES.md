@@ -2100,3 +2100,164 @@ Figures in CHANGELOG.md.
 
 **Not on a real G1.** What the emulator cannot say: `move a1,a` (no stock module was seen to move an
 accumulator's middle into itself; the manual defines it), and a P address kept in an X word.
+
+## Pipeline stalls: what a module costs on the chip (2026-12-15, zombieFredrik)
+
+**G1-Emu counts no stalls, and neither did `cycles()`.** G1-Emu's DSP core takes an instruction's cycles from
+the DSP56300 Family Manual's table A-1 (`dsp56kEmu/opcodecycles.h`), whose T is for "no interlocks with
+previous instructions"; `cycles()` counted the same (a word 1, a displaced move 2, a branch 4...). The chip
+waits where the manual's sections 3.6 and A.2 say, and our code is full of what it waits for: an accumulator
+read by a move in the very instruction after the one that computed it. That is where the Organ's six voices
+and the Rotary went out of time on a real Key ("A margin on the cycles", above): told 81 and 161, they cost
+101 and 209.
+
+**The rules** (`tools/dspstall.py --rules`, the DSP56300FM Rev. 2.0's sections; each as far as the manual
+states it):
+
+| Stall | Cycles | When | Manual |
+| --- | --- | --- | --- |
+| arithmetic | +1 | a move portion reads A or B (or a part: A0, A1, A2, A10, AB) and the instruction before is a Data ALU instruction with that accumulator as destination (`mpy x0,y0,a` then `move a,x0`; `tfr x0,a a,y0` after any). The next Data ALU instruction taking it as an operand waits for nothing. cmp, cmpm and tst have no destination; a conditional instruction (`clr b iflt`, `tgt x0,a`, `max a,b`) has | 3.6.1, A.2.3 |
+| transfer | +1 | a move portion reads A or B (or a part) and the move portion of the instruction before wrote it or a part of it | 3.6.2.1, A.2.3 |
+| a logic instruction's own | +1 | and, or, eor or not with a move to the same accumulator's A0 or A2 in the same instruction | 3.6.2.1, the note |
+| status | +2, +1 | SR read (a move from SR, a bit instruction on it) one or two cycles after a Data ALU instruction. None in the modules | 3.6.2, A.2.3 |
+| address generation | +3, +2, +1 | an address formed from Rn while an instruction 0, 1 or 2 clock cycles before wrote Rn, Nn or Mn in its move portion. Clock cycles: a two-cycle instruction between counts two, and the cycles a stall put in count too | A.2.4, figure A-1, example A-2 |
+| conditional transfer | +1 | an instruction naming R0-R7 as a source right after a Tcc. None in the modules | A.2.4 |
+
+What the manual does not say, and what is counted (each a switch in `tools/dspstall.py`, for the day a
+measurement says otherwise):
+- **`lua` writes its address register as a move does** (`G1MODS_STALL_LUA=0` takes it out). A.2.4 says "in its
+  move portion"; an `lua` has none, and takes three cycles where a move to Rn takes one, which may be its own
+  wait. Taken as a writer, at the end of its three cycles: the worse of the two. 91 cycles of the modules' sum,
+  and 64 more at their ends (below).
+- **`bra Rn`, `jsr (Rn)` form an address from Rn** as a move does (`G1MODS_STALL_JUMP=0`): 46 cycles, the
+  turns' `move a1,r1` / `bra r1`.
+- Two stalls on one instruction: the larger, not the sum (the idle cycles put in before it serve both).
+- A reader that takes two cycles itself (`move a,x:(r3+$4)`) waits as any other: the manual has no exception.
+- **Not counted: A.2.6.3**, "a conditional change of flow whose condition is false delays the next
+  instruction's decoding by one cycle" (`G1MODS_STALL_FALSE_BRANCH=1` counts it: 2 % more). Clavia's own figures
+  are the table's 4 for a branch that falls through (below).
+
+**A module's ends.** The nop two words before a module's end is where the OS puts the next module's word 0.
+- A module's word 0 is taken to find nothing to wait for: no address register written in the three cycles
+  before the slot it lands in. That is so after every module of Clavia's (below), and a module of ours that
+  writes r3 or r4 later than that is charged for it itself: as if its slot's instruction formed an address from
+  both (3 less the distance). Clavia's modules' figures are in the ROM and cannot take it, and a word 0 of
+  Clavia's is as often `move x:(r3)+,...` as an input's read. 115 cycles of the sum: `move a1,r3` / nop (the
+  modules in turns) is 3, `lua (r3+$n),r3` / nop 3.
+- Word 1 follows the module before's last word, an output's move, which writes no accumulator and no address
+  register. Word 0 to word 1 is counted as written (the worst case: a slot that is its module's last word).
+- The nop is counted, 1, as it was. Clavia's figures leave it out.
+
+**Clavia's modules have no stalls at all, and their figures are exact.** Read from a RAM dump of the 3.03
+after boot (the type table at `$1C3B00`, each type's code and the cycles its descriptor tells the OS, the
+audio part's and the control part's: 125 pieces of code, 5,566 instructions), disassembled with G1-Emu's
+dspdis and put through the same rules, every instruction after the one before it:
+- **0 arithmetic stalls, 0 transfer stalls, 0 address interlocks.** Of the 523 nops in that code, 403 stand
+  exactly between a Data ALU instruction and a move that reads its accumulator (`asl b` / `nop` / `move b,x0`),
+  and the chain's slot is one of them wherever it can be (the last computation, the slot, the output's move:
+  ours have that too). An address register is written three instructions before its first use, never fewer
+  (`move a,r2`, three others, `x:(r2)+n2`), and three before the slot (`move x:(r3)+,r4`, three others, the
+  slot). An `lua` is never within three cycles of a use either, which says nothing about the open question.
+- The only thing the rules find is the conditional transfer interlock, five times (`tgt y1,a` / `move r2,b`
+  in the NoteSeqs and the KeyQuant), and Clavia's figures do not count it.
+- **The figure a type tells the OS is our plain count less one** (the slot, which the next module's word 0
+  takes) in 112 of the 125: displaced moves 2, two-word instructions 2, a branch 4 taken or not (the KeybSplit
+  tells 25, and its dearest way is 26 with its two branches falling through at 4 each: so A.2.6.3 is not in
+  Clavia's count). The 13
+  others are the ones with jumps through a register and loops, which this counter's path search does not follow
+  in a disassembly; not looked into.
+So Clavia wrote for the pipeline and told the OS the truth, and the OS's budget (787 of a sample's 864 cycles)
+is in cycles of the chip. A module of ours has to tell it the same.
+
+**Checked against G1-Emu's profile.** `G1_JITBLOCK=1 G1_CYCPROF=0` lists every instruction that ran with its
+count; the work repo's `tools/dsp_stalls.py` puts the stalls on it (the first tool with these rules, another
+session's). Each module's own patch, two seconds, the module's block found by its words; "on the profile" is
+per sample, of what ran:
+
+| Module | G1-Emu, cycles a sample | `cycles(stalls=False)` | Stalls, static | `dsp_stalls.py` on the profile | These rules on the profile |
+| --- | --- | --- | --- | --- | --- |
+| DirtySpike | 160.0 | 160 | +40 | +40.0 | +40.0 |
+| Fold (without its library) | 26.0 | 26 | +4 | +4.0 | +4.0 |
+| StrikeFold (without) | 48.0 | 48 | +9 | +9.0 | +9.0 |
+| TZFM | 44.0 | 44 | +12 | +12.0 | +12.0 |
+| PLL | 32.0 | 50 | +12 | +5.0 | +5.0 |
+| LPG | 76.4 | 83 | +26 | +17.8 | +21.8 |
+| Organ | 77.2 | 81 | +20 | +20.8 | +19.5 |
+| OP4 | 128.5 | 133 | +34 | +34.9 | +32.2 |
+| Speak | 85.5 | 142 | +26 | +10.2 | +13.0 |
+| Triple | 73.8 | 175 | +40 | +12.2 | +13.7 |
+
+Code without a branch (the first four) agrees to the cycle. Where they differ:
+- a module with ways through is charged its dearest (the PLL's sample with an edge, a turn module's dearest
+  turn), and the profile is the mean of what ran;
+- `dsp_stalls.py` does not see a `bra r1` after `move a1,r1` as an address formed (+3 here, each turn module's
+  dispatch) nor the slot's charge;
+- it counts the address interlock's distance in instructions and goes on counting after a stall (`move ...,r3`,
+  then three reads through r3: 3 + 2 + 1), where the manual's example A-2 has the cycles a stall put in count
+  (3, and the next two wait for nothing): it is the higher of the two there.
+
+**Every module** (`tools/dspstall.py`): the plain count, the count with stalls, what the OS is told now (the
+plain count and 15 %) and what it should be told, and NME's load figure (per cent of a DSP) for both:
+
+| Module | Rate | Plain | With stalls | Told now (plain + 15 %) | Told then (with stalls) | NME now | NME then |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| acid | audio | 153 | 180 (+27) | 176 | 180 | 22.5 | 23.0 |
+| bits | control | 138 | 151 (+13) | 159 | 151 | 5.1 | 4.8 |
+| byte | audio | 162 | 177 (+15) | 187 | 177 | 23.9 | 22.6 |
+| cartesian | control | 161 | 183 (+22) | 186 | 183 | 5.9 | 5.9 |
+| chip | audio | 104 | 127 (+23) | 120 | 127 | 15.3 | 16.2 |
+| chiparp | control | 231 | 244 (+13) | 266 | 244 | 8.5 | 7.8 |
+| circles | audio | 191 | 231 (+40) | 220 | 231 | 28.1 | 29.5 |
+| counter8 | control | 80 | 88 (+8) | 92 | 88 | 2.9 | 2.8 |
+| csaw | audio | 132 | 162 (+30) | 152 | 162 | 19.4 | 20.7 |
+| ctrl-send | control | 53 | 58 (+5) | 61 | 58 | 2.0 | 1.9 |
+| cz | audio | 143 | 172 (+29) | 165 | 172 | 21.1 | 22.0 |
+| dirtyspike | audio | 160 | 200 (+40) | 184 | 200 | 23.5 | 25.6 |
+| divider | control | 263 | 287 (+24) | 303 | 287 | 9.7 | 9.2 |
+| envelope | control | 103 | 107 (+4) | 119 | 107 | 3.8 | 3.4 |
+| flipflop | control | 60 | 65 (+5) | 69 | 65 | 2.2 | 2.1 |
+| fold | audio | 49 | 61 (+12) | 57 | 61 | 7.3 | 7.8 |
+| follow | control | 53 | 66 (+13) | 61 | 66 | 2.0 | 2.1 |
+| frame16 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| frame40 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| frame8 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| hat8 | audio | 87 | 98 (+11) | 101 | 98 | 12.9 | 12.5 |
+| hat9 | audio | 97 | 110 (+13) | 112 | 110 | 14.3 | 14.1 |
+| kick8 | audio | 110 | 131 (+21) | 127 | 131 | 16.2 | 16.8 |
+| kick9 | audio | 103 | 123 (+20) | 119 | 123 | 15.2 | 15.7 |
+| knobcv | control | 32 | 38 (+6) | 37 | 38 | 1.2 | 1.2 |
+| level | control | 46 | 49 (+3) | 53 | 49 | 1.7 | 1.6 |
+| lorenz | audio | 78 | 96 (+18) | 90 | 96 | 11.5 | 12.3 |
+| lpg | audio | 83 | 109 (+26) | 96 | 109 | 12.3 | 13.9 |
+| lucy | control | 88 | 101 (+13) | 102 | 101 | 3.3 | 3.2 |
+| monk | audio | 134 | 152 (+18) | 155 | 152 | 19.8 | 19.4 |
+| mux8 | control | 40 | 42 (+2) | 46 | 42 | 1.5 | 1.3 |
+| note-out | control | 61 | 67 (+6) | 71 | 67 | 2.3 | 2.1 |
+| op4 | audio | 133 | 167 (+34) | 153 | 167 | 19.6 | 21.4 |
+| organ | audio | 81 | 101 (+20) | 94 | 101 | 12.0 | 12.9 |
+| osc-string | audio | 231 | 267 (+36) | 266 | 267 | 34.0 | 34.1 |
+| pll | audio | 50 | 62 (+12) | 58 | 62 | 7.4 | 7.9 |
+| random | control | 169 | 182 (+13) | 195 | 182 | 6.2 | 5.8 |
+| reverb | audio | 161 | 190 (+29) | 186 | 190 | 23.8 | 24.3 |
+| rotary | audio | 161 | 209 (+48) | 186 | 209 | 23.8 | 26.7 |
+| scale-quantizer | control | 41 | 51 (+10) | 48 | 51 | 1.5 | 1.6 |
+| slope | control | 69 | 83 (+14) | 80 | 83 | 2.6 | 2.7 |
+| snare8 | audio | 112 | 130 (+18) | 129 | 130 | 16.5 | 16.6 |
+| snare9 | audio | 115 | 135 (+20) | 133 | 135 | 17.0 | 17.3 |
+| source | control | 349 | 393 (+44) | 402 | 393 | 12.9 | 12.6 |
+| speak | audio | 142 | 168 (+26) | 164 | 168 | 21.0 | 21.5 |
+| step-seq-5 | control | 77 | 84 (+7) | 89 | 84 | 2.8 | 2.7 |
+| strikefold | audio | 71 | 88 (+17) | 82 | 88 | 10.5 | 11.3 |
+| swarm | audio | 135 | 162 (+27) | 156 | 162 | 19.9 | 20.7 |
+| trio | audio | 155 | 186 (+31) | 179 | 186 | 22.9 | 23.8 |
+| triple | audio | 175 | 215 (+40) | 202 | 215 | 25.8 | 27.5 |
+| turing-machine | control | 105 | 120 (+15) | 121 | 120 | 3.9 | 3.8 |
+| tzfm | audio | 44 | 56 (+12) | 51 | 56 | 6.5 | 7.2 |
+| wave | audio | 154 | 182 (+28) | 178 | 182 | 22.8 | 23.3 |
+| all 53 | | 5940 | 6924 (+984) | 6856 | 6924 | | |
+
+The 15 % was right for the sum (6,856 against 6,924) and wrong for each module: from 12 % short of what the
+chip takes (the LPG, the Rotary) to 11 % over it (the Envelope).
+
+The tool lists a module's dearest way with each stall where it falls (`tools/dspstall.py modules/fold/fold.asm`):
+what to reorder.

@@ -5,6 +5,25 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [tools] zombieFredrik, Claude: **`cycles()` counts the DSP56300's pipeline stalls** (`tools/dspstall.py`, which
+  `g1rom.cycles` now calls; `cycles(path, stalls=False)` is the count as it was, G1-Emu's). G1-Emu takes an
+  instruction's cycles from the family manual's table, which is for "no interlocks with previous instructions";
+  the chip waits a cycle when a move reads an accumulator the instruction before computed (arithmetic stall,
+  3.6.1) or loaded (transfer stall, 3.6.2.1) and up to three when an address is formed from a register written
+  less than three cycles before (A.2.4). Counted on each way through, the dearest taken; `lua` and a jump by a
+  register are taken as a move's write and use (the manual does not say; switches), A.2.6.3 is left out, and a
+  module that writes r3 or r4 less than three cycles before its slot is charged what the next module's word 0
+  would wait. The 53 modules with DSP code: 5,940 cycles plain, 6,924 with stalls (+17 %; DirtySpike 160 -> 200,
+  Triple 175 -> 215, the Rotary 161 -> 209, the Organ 81 -> 101). Nothing a build makes changes yet: what the OS
+  is told is still the plain count and 15 % (the next entry up). Checked: the plain count is the old `cycles()`
+  for every module and `rom-all.bin` builds byte for byte; G1-Emu's profile of ten modules' own patches with the
+  work repo's `dsp_stalls.py` on it (the four without a branch to the cycle: DirtySpike +40, Fold +4, StrikeFold
+  +9, TZFM +12; the others differ by the dearest way against the mean and by two rules, NOTES.md); and Clavia's
+  own modules through the same rules: 5,566 instructions, **no stall in any of them** (403 of their 523 nops
+  stand between a computation and the move that reads it), and the cycles each tells the OS are our plain count
+  less one in 112 of 125. NOTES.md, "Pipeline stalls: what a module costs on the chip", has the rules with their
+  sections, the assumptions and the table of every module. `tools/dspstall.py <module.asm>` lists a module's
+  dearest way with each stall where it falls.
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike 190 -> 160 cycles, the same words out** (Fredrik: "kan vi ta en
   optimeringsrunda direkt"; the sound is locked since R18). Nothing it computes changed, only how the code gets at
   it, as for Fold and StrikeFold (NOTES.md, "Cheap DSP code"): the glides' states in Y and the X words in the order
