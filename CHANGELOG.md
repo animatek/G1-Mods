@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-15
 
+- [Fix] zombieFredrik, Claude: **StrikeFold's panel has its Strike LED.** The OS sends one (Strike's last value
+  above 0) and NME's data names it, but the panel had no light, so NME counted one LED too few and every LED-bearing
+  module after StrikeFold in a patch showed its neighbour's LED (Fredrik in the emulator: an AD-Env's LED blinking
+  with nothing in its trigger). Found by comparing every module's OS LED/meter with its panel's lights; the rest agree.
 - [Fix] zombieFredrik, Claude: **Lucy's Steps, Fill and Rot follow a morph together.** Each of the three
   knobs' routine writes what the three make together (Fill held at Steps, the count's start (Rot * Fill) mod
   Steps) and read the other two from the module's record at +5 of a parameter's eight bytes: the knob's own
