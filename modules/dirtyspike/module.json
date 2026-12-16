@@ -49,6 +49,5 @@
     "dirtyspike.pch": "An OscA's sine through DirtySpike to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike.",
     "dirtyspike-strikefold.pch": "DirtySpike's spike into StrikeFold, an LFO on StrikeFold's Symm CV (Symm amt 64: a whole turn of the fold each way).",
     "dirtyspike-angle.pch": "One LFO on the Angle CV of two DirtySpikes at Shape 64: an OscA's sine on the left, where the spikes slide apart in pairs and back, and an OscA's saw on the right, where they travel the whole cycle."
-  },
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+  }
 }

@@ -5,6 +5,9 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [docs] zombieFredrik, Claude: **the real-G1 marks brought up to date.** Cartesian, Slope, PLL, Follow, DirtySpike,
+  DirtySpkB and TZFM's Sync have played on Fredrik's Key with R21 (every module of R21, his word), so their
+  `real_g1` notes go; Strike, new in R25 and played in G1-Emu only, gets one. Checked: check_web_bundle ALL OK.
 - [tests] zombieFredrik, Claude: **a type the build lacks is refused, and the next patch taken**
   (`tests/check_unknown_type.py`). Reported: on the Micro (R25) a patch with Ctrl Send (122, not on the Micro) gave
   NME "code 5: Stream execute error" and every later upload seemed refused until a restart. Measured: NME's own bytes

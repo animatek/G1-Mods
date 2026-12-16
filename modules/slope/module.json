@@ -44,6 +44,5 @@
   "notes": "New, a prototype. Control rate (24,000 times a second): the value moves towards its target by a step that depends on where it is (the shape) and on the time, kept in two words so that 20 s still moves; the times are a table in the 68k, and Both is added to them as a logarithm, so between whole octaves it can be up to 6 % off (the knobs are exact). At the shortest times the steps are few (24 at 1 ms) and the shape's ends are up to 12 % off in time. EOC shows the last tick, so it comes a tick (a twenty-fourth of a millisecond) after the slope arrives. 69 cycles a tick (Both costs 4 of them), 64 words of code, 14 of X.",
   "patch_notes": {
     "slope.pch": "A keyboard's gate into Trig, Mode Once, Rise 32 (12 ms), Fall 72 (0.27 s); Out, EOR and EOC on outputs 1-3."
-  },
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+  }
 }

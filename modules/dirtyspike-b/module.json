@@ -51,6 +51,5 @@
   "patch_notes": {
     "dirtyspike-b.pch": "An OscA's sine through DirtySpkB to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike (DirtySpike's demo with B in it).",
     "dirtyspike-b-ab.pch": "One OscA's sine into a DirtySpkB (Out 1) and a DirtySpike (Out 2), Shape 64, one LFO sweeping Angle on both (Angle 64, Angle amt 64): the two protections side by side."
-  },
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+  }
 }

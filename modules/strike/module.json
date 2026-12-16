@@ -2,6 +2,7 @@
   "frame": "frame8",
   "sub": 45,
   "name": "Strike",
+  "real_g1": "New in R25 (2026-12-16): tested in G1-Emu only, not played on a real G1 yet.",
   "fullname": "Strike: a struck VCA with a drive out",
   "summary": "A VCA that a trigger strikes open and that falls back by Decay, with a second output, Env, that carries what is left of the strike above full level to a shaper: into Fold it is StrikeFold, into DirtySpike, TZFM or a filter it strikes them too.",
   "kind": "audio",

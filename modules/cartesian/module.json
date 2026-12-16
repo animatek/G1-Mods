@@ -10,7 +10,6 @@
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 118,
-  "real_g1": "New on 2026-12-14: in the emulator only, never put on a real G1.",
   "tests": [
     "check_cartesian.py"
   ],
