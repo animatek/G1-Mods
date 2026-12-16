@@ -5,6 +5,40 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [rotary] zombieFredrik, Claude: **the Rotary at half its cycles, the same words out**: 209 cycles on its dearest
+  way with the DSP56300's pipeline stalls (161 as G1-Emu counts) -> **107, none of them a stall**; 275 words of code
+  -> 205; X 297 words -> 52, Y none -> 260 (the two lines, where they are written and the three delays). NME's load
+  26.7 -> 13.7 % of a DSP; a DSP alone takes seven where it took three. Nothing it computes changed, and every
+  knob's word is read by the same slow job on the same sample of its round. How (NOTES.md, "The Rotary at half its
+  cycles"): two chains that take turns in `a` and `b` (the split beside the search for the slow job; a reader's
+  interpolation beside the next reader's glide), so no move reads an accumulator the line before computed; a slow
+  job's own words in a row through r2 (`X[JP]` is their place: the head takes the job's distance to r1 and the next
+  job's place there, three lines before `bra r1`), the words it shares read by their distance from r3; the longest
+  job last, running into the readers, and the readers' first line in every job's last free line; the lines and
+  the delays in Y, a delay and its goal in one move; a reader in 8 computations where it was 11 (`mac d,#$11` for
+  the cell and the part of a sample at once, `mpysu` for the step by that part); two address registers and two
+  writes 63 on for the lines' four writes; r3 past the X words by an `lua` in the cycles the address registers
+  wait anyway. The distances of `bra r1` are worked out by `build.py` from the marks `@jump` and `@job0`..`@job7`,
+  and it checks every `x:(r3+$n)` against the word its comment names. `nme-modules.xml`: x-mem 3.5, y-mem 17.7,
+  prog-mem 5.6 (they were 2.0, 0.0 and 0.75: figures nobody had set; the old ones would have been 20.2, 0 and 7.5).
+  Checked: the DSP code alone on G1-Emu's DSP core, the old source against the new with the same sound, the same
+  Fast and the same knob words on the same samples, every register else set to noise before each sample: 6 million
+  samples, 8,900 knob steps, every output word the same (interpreter and JIT). In G1-Emu's bench, the build
+  before against this one with `tests/same_words.py`: the demo and the 19 sounding cases of `check_rotary.py`
+  (no note sent) are the same words from the first sample, 14.3 million words, four of them with a Speed step
+  while it plays; on the 3.03b as `os =` the same at a lag of 12 samples. Knob steps while it plays: Doppler, Horn,
+  Drum the same words within 5 ms, Tremolo within 31 ms; Rate and Speed the same to the end when the word reaches
+  the DSP at the same moment in both builds (6 of 14 Rate steps, 6 of 7 Speed steps; G1_HPTRACE: within 15
+  microseconds), and else the two rotors are some rounds apart from the step on, as the old build is against
+  itself with 37 words more of X (five Rate steps of five). The Organ's patch is no measure of words (a played
+  note: the old build against itself differs all through); old and new play it at the same level. `check_rotary.py` (17 lines), `check_morph.py` with every parameter (rack and
+  3.03b), `check_live_add.py` for its patch, `check_panel_frames.py`, `check_panel_lights.py`,
+  `check_web_bundle.py`, `check_nme_data.py` against the NME layer written from this tree: ok. In the bench that
+  counts stalls and a DSP's missed sample clocks (`ext/build-stalls`), `organ-rotary-session.pch` on the 3.03b
+  with every module and the panel: five voices and the Rotary on DSP 0 at 761 of 864 cycles (they were 856 with
+  the old one); six voices on DSP 0 at 738 with the Rotary on DSP 1 at 198 (293), as the OS already placed them
+  with the old figure; no clock missed in either, nor with every knob stepped and the registers poisoned
+  `a5a5a5a5` or 0 under G1_HANGCHECK. Not on a real G1.
 - [tools] zombieFredrik, Claude: **a distance between two labels as an immediate, `#(there-here)`** (and
   `#(there-here)/2`), in `tools/dspasm.py`: the one thing the assembler writes itself. Organ, OP4, Monk, the Reverb
   (and the Rotary) keep "the next turn's code is n words past the jump" as numbers typed in their sources, and a
