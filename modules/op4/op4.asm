@@ -66,6 +66,12 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 167 -> 151 cycles on the chip's dearest way (133 ->
+; 125 as G1-Emu counts). A comment's part about a word that moved may stand a line off. The distance to the next
+; turn's code, which was a number, is written as its labels, #(there-here): the assembler counts it.
+
     move x:(r3),x0            ;       whose turn it was: 0, or all ones
     tfr x0,a
     not a
@@ -73,14 +79,13 @@
     bpl turnb
 ; === A: operators 4 and 3, an envelope
     lua (r3+$1),r2
+    move x:(r3+$7),y0            ;       its own output, the mean of the last ones
     move x:(r2)+,x0         ;       operator 4
     move x:(r2),a
     add x0,a
     move a1,x:(r2)+
-    move a1,x1              ;       its phase, -1..1 a cycle, wrapped
     move x:(r2)+,y1
-    move x:(r3+$7),y0            ;       its own output, the mean of the last ones
-    mpy y1,y0,a
+    mpy y1,y0,a a1,x1       ;       its phase, -1..1 a cycle, wrapped
     move x:$0,y0            ; @in7  In 4
     add y0,a
     asl #$4,a,a             ;       a full operator moves the phase two cycles each way
@@ -102,14 +107,12 @@
     asr b
     move b,x:(r2)+
     move x:(r2)+,y1
-    mpy y1,y0,b             ;       the output's sum
-    move x:(r2)+,x0         ;       operator 3
+    mpy y1,y0,b x:(r2)+,x0  ;       the output's sum; operator 3
     move x:(r2),a
     add x0,a
     move a1,x:(r2)+
-    move a1,x1              ;       its phase, -1..1 a cycle, wrapped
     move x:(r2)+,y1
-    mpy y1,y0,a
+    mpy y1,y0,a a1,x1       ;       its phase, -1..1 a cycle, wrapped
     move x:$0,y0            ; @in6  In 3
     add y0,a
     asl #$4,a,a             ;       a full operator moves the phase two cycles each way
@@ -126,21 +129,19 @@
     move a,y0
     mpy y0,x0,a
     move a,x:(r2)+ a,y0
-    move y0,x:$0            ; @out1 Out 3: operator 3 alone (the word keeps it till the next turn A)
     move x:(r2)+,y1
-    mac y1,y0,b
-    move b,x:(r2)+
+    mac y1,y0,b r3,a
 ; --- an envelope: r2 to its words
-    move r3,a
     move x:(r3+$22),x0
-    add x0,a
+    add x0,a b,x:(r2)+
+    move y0,x:$0            ; @out1 Out 3: operator 3 alone (the word keeps it till the next turn A)
     move a1,r2
+    move x:(r3+$25),b
     move x:(r2)+,x0
     move x:(r2)+,x1
     move x:(r2)+,y0
     move x:(r2)+,y1
     move x:(r2),a
-    move x:(r3+$25),b
     add a,b
     tst a
     tpl b,a                 ;       a new key: it rises from where it is
@@ -149,8 +150,7 @@
     move x:(r3+$26),b
     tst b
     bne e2
-    move #$7f,b
-    add x0,a                ;       rising, by Attack's step,
+    add x0,a #$7f,b         ;       rising, by Attack's step,
     tpl b,a                 ;       to the top
     bra e4
 e2:
@@ -162,8 +162,7 @@ e3:
     tst b
     tfr x1,b
     tne y1,b
-    move b,x1               ;       Decay's part of the way to Sustain, or with the key up
-    tfr y0,b
+    tfr y0,b b,x1           ;       Decay's part of the way to Sustain, or with the key up
     clr b ifne
     sub a,b
     move b,y0
@@ -172,16 +171,14 @@ e4:
     move a,x:(r2)+
     asl a x:(r2)+,x1         ;       (past Level and Velocity, the levels' job's)
     lsr a x:(r2)+,x1         ;       its level, rising or not: the sign's bit off
+    move x:(r2)+,x1
     move a1,y0
-    move x:(r2)+,x1
-    mpy x1,y0,b
-    move x:(r2)+,x1
+    mpy x1,y0,b x:(r2)+,x1
     move x:(r2)+,x0
     move r3,a
     add x0,a
     move a1,r1              ;       r1 to the operator's two levels
-    move b,x:(r1)+
-    mpy x1,y0,b
+    mpy x1,y0,b b,x:(r1)+
     move b,x:(r1)
     move x:(r2)+,x0
     move x0,x:(r3+$22)
@@ -189,18 +186,16 @@ e4:
 ; === B: operators 2 and 1, the output, another job
 turnb:
     lua (r3+$11),r2
+    move x:(r3+$e),y0
     move x:(r2)+,x0         ;       operator 2
     move x:(r2),a
     add x0,a
     move a1,x:(r2)+
-    move a1,x1              ;       its phase, -1..1 a cycle, wrapped
-    move x:(r3+$e),y0
     move x:(r2)+,y1
-    mpy y1,y0,a
+    mpy y1,y0,a a1,x1       ;       its phase, -1..1 a cycle, wrapped
     move x:(r3+$6),y0
     move x:(r2)+,y1
-    mac y1,y0,a
-    move x:$0,y0            ; @in5  In 2
+    mac y1,y0,a x:$0,y0     ; @in5  In 2
     add y0,a
     asl #$4,a,a             ;       a full operator moves the phase two cycles each way
     add x1,a
@@ -214,25 +209,19 @@ turnb:
     mpy y1,y0,a x:(r2)+,y1
     add y1,a                ;       its level by (0.7734 + 0.8984 |q|): the parabola made a sine, a quarter of the word
     move a,y0
-    mpy y0,x0,a
-    move a,y0
+    mpy y0,x0,a x:(r2)+,y1
     move x:(r3+$10),b
-    move x:(r2)+,y1
-    mac y1,y0,b
-    move x:(r2)+,x0         ;       operator 1
-    move x:(r2),a
+    move x:(r2)+,x0 a,y0    ;       operator 1
+    mac y1,y0,b x:(r2),a
     add x0,a
     move a1,x:(r2)+
-    move a1,x1              ;       its phase, -1..1 a cycle, wrapped
     move x:(r2)+,y1
-    mpy y1,y0,a
+    mpy y1,y0,a a1,x1       ;       its phase, -1..1 a cycle, wrapped
     move x:(r3+$e),y0
     move x:(r2)+,y1
-    mac y1,y0,a
+    mac y1,y0,a x:(r2)+,y1
     move x:(r3+$6),y0
-    move x:(r2)+,y1
-    mac y1,y0,a
-    move x:$0,y0            ; @in4  In 1
+    mac y1,y0,a x:$0,y0     ; @in4  In 1
     add y0,a
     asl #$4,a,a             ;       a full operator moves the phase two cycles each way
     add x1,a
@@ -247,11 +236,11 @@ turnb:
     add y1,a                ;       its level by (0.7734 + 0.8984 |q|): the parabola made a sine, a quarter of the word
     move a,y0
     mpy y0,x0,a
+    move x:(r2)+,y1
     move a,y0
-    move x:(r2)+,y1
     mac y1,y0,b
-    move b,x0
     move x:(r2)+,y1
+    move b,x0
     mpy x0,y1,a
     move a,x:(r3+$21)
     move x:(r3+$23),a
@@ -261,25 +250,22 @@ jumpb:
     bra r2                  ;       @to gate inc4 inc3 inc2 inc1 vel bright ways lev4 lev3 lev2 lev1
 ; --- the gate: -1 in TRG after a new key (till this job comes again), -1 in OFF while it is up; the velocity
 gate:
-    move x:$0,a             ; @in1  Gate
-    move #$7f,x0
-    clr b
-    tst a
+    clr b x:$0,a            ; @in1  Gate
+    tst a #$7f,x0
     tgt x0,b
     move x:(r3+$24),a
     move b,x:(r3+$24)
-    move #$80,x1
+    sub a,b #$80,x1
     move #$0,x0
-    sub a,b
     tfr x0,a
     tgt x1,a
-    move a,x:(r3+$25)
     move x:(r3+$24),b
+    move a,x:(r3+$25)
     tst b
     tfr x0,a
     teq x1,a
+    move #(inc4-jumpb),x1 
     move a,x:(r3+$26)
-    move #$66,x1
     move x1,x:(r3+$23)
     bra join
 ; --- the velocity: what the key lacked of a full one; and a new key's phases
@@ -289,8 +275,8 @@ vel:
     move #$7f,b
     sub a,b
     clr b iflt
-    move b,x:(r3+$27)
     move x:(r3+$25),a
+    move b,x:(r3+$27)
     tst a
     beq v1
     clr a                   ;       a new key: the four phases from 0, so every note starts alike
@@ -299,7 +285,7 @@ vel:
     move a,x:(r3+$12)
     move a,x:(r3+$19)
 v1:
-    move #$27,x1
+    move #(bright-jumpb),x1 
     move x1,x:(r3+$23)
     bra join
 ; --- Bright, and what comes in at its input, on the algorithm's six ways
@@ -309,22 +295,24 @@ bright:
     move x:(r3+$28),x0
     add x0,a
     clr a iflt
+    lua (r3+$2b),r2
     move a,x0
     move a,x:(r3+$29)
-    lua (r3+$2b),r2
     move x:(r2)+,y1
     mpy x0,y1,b x:(r2)+,y1
+    move #(ways-jumpb),x1 
     move b,x:(r3+$b)
     mpy x0,y1,b x:(r2)+,y1
+    move x1,x:(r3+$23)
     move b,x:(r3+$13)
     mpy x0,y1,b
     move b,x:(r3+$14)
-    move #$39,x1
-    move x1,x:(r3+$23)
     bra join
 ways:
     move x:(r3+$29),x0
     lua (r3+$2e),r2
+    move #(lev4-jumpb),x1 
+    move x1,x:(r3+$23)
     move x:(r2)+,y1
     mpy x0,y1,b x:(r2)+,y1
     move b,x:(r3+$1a)
@@ -332,96 +320,92 @@ ways:
     move b,x:(r3+$1b)
     mpy x0,y1,b
     move b,x:(r3+$1c)
-    move #$45,x1
-    move x1,x:(r3+$23)
     bra join
 ; --- an operator's level: Level, less Velocity's part of what the key lacked, for the sine's two parts
 lev4:
     lua (r3+$36),r2
-    move #$49,x1
+    move #(lev3-jumpb),x1 
     move x1,x:(r3+$23)
     bra levs
 lev3:
     lua (r3+$3f),r2
-    lua (r2+$2),r2
-    move #$4e,x1
+    move #(lev2-jumpb),x1 
     move x1,x:(r3+$23)
+    lua (r2+$2),r2
     bra levs
 lev2:
     lua (r3+$3f),r2
-    lua (r2+$d),r2
-    move #$53,x1
+    move #(lev1-jumpb),x1 
     move x1,x:(r3+$23)
+    lua (r2+$d),r2
     bra levs
 lev1:
     lua (r3+$3f),r2
     lua (r2+$18),r2
-    move #$1,x1
+    move #(gate-jumpb),x1 
     move x1,x:(r3+$23)
 levs:
     move x:(r2)+,x0
     move x:(r2)+,y1
     move x:(r3+$27),y0
     mpy y1,y0,b
-    move b,y1
-    tfr x0,a
+    tfr x0,a b,y1
     mac -x0,y1,a
-    move a,x0
     move #$73,y1            ;       0.9: the sine's square part
+    move a,x0
     mpy x0,y1,b
-    move b,x:(r2)+
     move #$63,y1            ;       0.775: its straight part
-    mpy x0,y1,b
+    mpy x0,y1,b b,x:(r2)+
     move b,x:(r2)+
     bra join
 ; --- an operator's step: Master by Fine's, Detune's and Ratio's
 inc4:
-    lua (r3+$1),r1
     lua (r3+$3f),r2
+    lua (r3+$1),r1
     lua (r2+$1e),r2
-    move #$6c,x1
+    move #(inc3-jumpb),x1 
     move x1,x:(r3+$23)
     bra incs
 inc3:
-    lua (r3+$9),r1
     lua (r3+$3f),r2
+    lua (r3+$9),r1
     lua (r2+$21),r2
-    move #$72,x1
+    move #(inc2-jumpb),x1 
     move x1,x:(r3+$23)
     bra incs
 inc2:
-    lua (r3+$11),r1
     lua (r3+$3f),r2
+    lua (r3+$11),r1
     lua (r2+$24),r2
-    move #$78,x1
+    move #(inc1-jumpb),x1 
     move x1,x:(r3+$23)
     bra incs
 inc1:
-    lua (r3+$18),r1
     lua (r3+$3f),r2
+    lua (r3+$18),r1
     lua (r2+$27),r2
-    move #$16,x1
+    move #(vel-jumpb),x1 
     move x1,x:(r3+$23)
 incs:
     move x:$0,x0            ; @in0  Master: the master's step
     move x:(r2)+,y1
     mpy x0,y1,a
     asl a
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     asl a
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     asl #$5,a,a
     move a1,x:(r1)          ;       wrapped: a step past half the rate folds
 join:
 ; --- every sample: the output, held
-    move x:(r3+$21),b
     move r3,a
     move x:(r3+$2a),x0
     add x0,a
+    move x:(r3+$21),b
     move a1,r3
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

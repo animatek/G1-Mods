@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [op4] zombieFredrik, Claude: **Op4: 167 -> 151 cycles on the chip's dearest way (133 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 48 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 21.4 -> 19.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on op4-bass.pch, op4-bell.pch, op4-brass.pch, op4-drawbars.pch, op4.pch; `check_op4.py`: ok; its knobs
+  moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph
+  (every parameter) and check_live_add on the build with all of them (the entry that closes these, above).
 - [cartesian] zombieFredrik, Claude: **Cartesian: 183 -> 170 cycles on the chip's dearest way (161 -> 157 as G1-Emu
   counts), the same words out.** `tools/dspspace.py`: 15 changes (a reading move a line or two later, lines changing
   place, a line of moves alone riding on a neighbour). NME's load 5.9 -> 5.4. Checked: `dspsame.py` against the source
