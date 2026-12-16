@@ -22,13 +22,16 @@
 ; r3 stays at the data's start; r2 walks the counters and the buttons. Word 0 runs in the previous
 ; module's nop slot (no a or b); no branch lands on the nop slot or after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 287 -> 266 cycles on the chip's dearest way (263 ->
+; 256 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = Clk
-    move x:$0,x1            ; @in1  x1 = Rst
-    move x:(r3),y0           ;       y0 = the threshold
     move x:(r3+$1),y1           ;       y1 = high
 ; Rst: a rising edge starts every counter again at its full count
-    clr b
-    tfr x1,a
+    clr b x:$0,x1           ; @in1  x1 = Rst
+    tfr x1,a x:(r3),y0      ;       y0 = the threshold
     cmp y0,a
     tfr y1,b ifgt
     move x:(r3+$9),a
@@ -78,124 +81,91 @@ clk:
     move b1,x:(r3+$8)
     sub a,b
     ble phase               ;       no edge: the next step of the last one
-    move #$1,x1             ;       x1 = a counter's unit
-    move x:(r3+$3),y1            ;       y1 = 1, a bit
     lua (r3+$2c),r2           ;       division 16 first: it ends in bit 15
-    clr b
+    clr b #$1,x1            ;       x1 = a counter's unit
     asl b
+    move x:(r3+$3),y1            ;       y1 = 1, a bit
     move x:(r2),a
-    sub x1,a
-    move #$10,x0
+    sub x1,a #$10,x0
     tfr x0,a ifeq           ;       division 16 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$f,x0
+    sub x1,a #$f,x0
     tfr x0,a ifeq           ;       division 15 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$e,x0
+    sub x1,a #$e,x0
     tfr x0,a ifeq           ;       division 14 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$d,x0
+    sub x1,a #$d,x0
     tfr x0,a ifeq           ;       division 13 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$c,x0
+    sub x1,a #$c,x0
     tfr x0,a ifeq           ;       division 12 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$b,x0
+    sub x1,a #$b,x0
     tfr x0,a ifeq           ;       division 11 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$a,x0
+    sub x1,a #$a,x0
     tfr x0,a ifeq           ;       division 10 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$9,x0
+    sub x1,a #$9,x0
     tfr x0,a ifeq           ;       division 9 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$8,x0
+    sub x1,a #$8,x0
     tfr x0,a ifeq           ;       division 8 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$7,x0
+    sub x1,a #$7,x0
     tfr x0,a ifeq           ;       division 7 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$6,x0
+    sub x1,a #$6,x0
     tfr x0,a ifeq           ;       division 6 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$5,x0
+    sub x1,a #$5,x0
     tfr x0,a ifeq           ;       division 5 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$4,x0
+    sub x1,a #$4,x0
     tfr x0,a ifeq           ;       division 4 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$3,x0
+    sub x1,a #$3,x0
     tfr x0,a ifeq           ;       division 3 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$2,x0
+    sub x1,a #$2,x0
     tfr x0,a ifeq           ;       division 2 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
-    asl b
+    asl b a1,x:(r2)-
     move x:(r2),a
-    sub x1,a
-    move #$1,x0
+    sub x1,a #$1,x0
     tfr x0,a ifeq           ;       division 1 fires, and starts again
-    move a1,x:(r2)-
     add y1,b ifeq
+    clr a a1,x:(r2)-
     move b1,x:(r3+$c)
-    clr a
     move a1,x:(r3+$b)           ;       the gates are out when the logic's tick has them
     move a1,x:(r3+$1c)
     move y1,x:(r3+$a)            ;       next tick: lane A
@@ -212,8 +182,8 @@ phase:
     move x:(r3+$3),a
     lsl x0,a
     sub #<$1,a
-    move a1,x:(r3+$f)         ;       the N lowest divisions
     lua (r3+$2d),r2
+    move a1,x:(r3+$f)         ;       the N lowest divisions
     clr b                   ;       lane A: its sixteen buttons, each its own bit
     move x:(r2)+,x0
     add x0,b x:(r2)+,x0
@@ -232,17 +202,17 @@ phase:
     add x0,b x:(r2)+,x0
     add x0,b x:(r2)+,x0
     add x0,b
-    move b1,x:(r3+$d)
     move x:$0,x0            ; @in2  Rot A CV
+    move b1,x:(r3+$d)
     tfr x0,a
     asl #$2,a,a
     move x:(r3+$4),x1
     add x1,a
     lsr #$10,a
     and #<$f,a
+    move x:(r3+$7),x0
     move a1,x1
     tfr x1,a                ;       the turn, 0..15
-    move x:(r3+$7),x0
     tfr a,b
     sub x0,b
     tfr b,a ifge
@@ -288,35 +258,34 @@ phase:
     tfr a,b
     sub x0,b
     tfr b,a ifge
-    move a1,x0              ;       x0 = the turn within the span
     move x:(r3+$7),b
+    move a1,x0              ;       x0 = the turn within the span
     sub x0,b
-    move b1,x1              ;       x1 = N - it
     move x:(r3+$c),a
     move x:(r3+$f),y0
-    and y0,a
+    and y0,a b1,x1          ;       x1 = N - it
     move a1,x:(r3+$e)          ;       the N lowest divisions that fired
     lsr x0,a
     move x:(r3+$e),b
     lsl x1,b
+    move x:(r3+$1),y1
     move b1,x1
     or x1,a
-    and y0,a                ;       turned among themselves
     move x:(r3+$c),b
     move x:(r3+$e),x1
     eor x1,b                ;       the divisions above the span, as they are
+    and y0,a                ;       turned among themselves
     move b1,x1
     or x1,a
     move x:(r3+$d),x1
     and x1,a                ;       the marked ones that fired
-    move a1,x:(r3+$10)
-    move x:(r3+$1),y1
     clr b
     tst a
     tfr y1,b ifne
-    move b1,x:(r3+$12)
+    move a1,x:(r3+$10)
     clr a
     add #<$2,a
+    move b1,x:(r3+$12)
     move a1,x:(r3+$a)
 hop1:
     bra hop2
@@ -341,17 +310,17 @@ laneb:
     add x0,b x:(r2)+,x0
     add x0,b x:(r2)+,x0
     add x0,b
-    move b1,x:(r3+$d)
     move x:$0,x0            ; @in3  Rot B CV
+    move b1,x:(r3+$d)
     tfr x0,a
     asl #$2,a,a
     move x:(r3+$5),x1
     add x1,a
     lsr #$10,a
     and #<$f,a
+    move x:(r3+$7),x0
     move a1,x1
     tfr x1,a                ;       the turn, 0..15
-    move x:(r3+$7),x0
     tfr a,b
     sub x0,b
     tfr b,a ifge
@@ -397,35 +366,34 @@ laneb:
     tfr a,b
     sub x0,b
     tfr b,a ifge
-    move a1,x0              ;       x0 = the turn within the span
     move x:(r3+$7),b
+    move a1,x0              ;       x0 = the turn within the span
     sub x0,b
-    move b1,x1              ;       x1 = N - it
     move x:(r3+$c),a
     move x:(r3+$f),y0
-    and y0,a
+    and y0,a b1,x1          ;       x1 = N - it
     move a1,x:(r3+$e)          ;       the N lowest divisions that fired
     lsr x0,a
     move x:(r3+$e),b
     lsl x1,b
+    move x:(r3+$1),y1
     move b1,x1
     or x1,a
-    and y0,a                ;       turned among themselves
     move x:(r3+$c),b
     move x:(r3+$e),x1
     eor x1,b                ;       the divisions above the span, as they are
+    and y0,a                ;       turned among themselves
     move b1,x1
     or x1,a
     move x:(r3+$d),x1
     and x1,a                ;       the marked ones that fired
-    move a1,x:(r3+$11)
-    move x:(r3+$1),y1
     clr b
     tst a
     tfr y1,b ifne
-    move b1,x:(r3+$13)
+    move a1,x:(r3+$11)
     clr a
     add #<$3,a
+    move b1,x:(r3+$13)
     move a1,x:(r3+$a)
 hop2:
     bra outs
@@ -435,24 +403,23 @@ logic:
     move x:(r3+$13),x1
     tfr x0,b
     and x1,b
+    move x:(r3+$6),a
     move b1,x:(r3+$19)            ;       AND
     tfr x0,b
     or x1,b
     move b1,x:(r3+$1a)            ;       OR
     tfr x0,b
-    eor x1,b
-    move b1,x:(r3+$1b)            ;       XOR
-    move x:(r3+$6),a
+    eor x1,b #$0,x1
     move x:(r3+$1),x0
-    move #$0,x1
+    move b1,x:(r3+$1b)            ;       XOR
     tfr a,b
     sub #<$3,b
     tfr b,a ifge            ;       a = which of the three
     tfr x1,b
     tfr x0,b ifge           ;       b = high when it is inverted
+    move x:(r3+$1a),x0
     move b1,x:(r3+$18)
     move x:(r3+$1b),b
-    move x:(r3+$1a),x0
     cmp #<$1,a
     tfr x0,b ifeq
     move x:(r3+$19),x0
@@ -460,8 +427,8 @@ logic:
     tfr x0,b ifeq
     move x:(r3+$18),x0
     eor x0,b
-    move b1,x:(r3+$16)
     move x:(r3+$10),x0          ;       Val: the same on the two lanes' divisions, bit by bit
+    move b1,x:(r3+$16)
     move x:(r3+$11),x1
     tfr x0,b
     eor x1,b
@@ -478,9 +445,8 @@ logic:
     cmp #<$2,a
     tfr x1,b ifeq
     move x:(r3+$2),x1
-    move #$0,x0
     move x:(r3+$18),a
-    tst a
+    tst a #$0,x0
     tfr x0,a
     tfr x1,a ifne           ;       all 16 bits flipped when it is inverted
     move a1,x0
@@ -520,25 +486,24 @@ logic:
     lsr a
     rol b
     lsl #$5,b               ;       /1 is bit 20: half the logic high
-    move b1,x:(r3+$17)
     move x:(r3+$12),x0
-    move x0,x:(r3+$14)
+    move b1,x:(r3+$17)
     move x:(r3+$13),x1
-    move x1,x:(r3+$15)
     tfr x0,a                ;       the LEDs: a gate is bit 21
     lsr #$15,a
     tfr x1,b
     lsr #$14,b
+    move x0,x:(r3+$14)
     move b1,x0
-    or x0,a
     move x:(r3+$16),b
     lsr #$13,b
-    move b1,x0
+    move x1,x:(r3+$15)
+    or x0,a b1,x0
     or x0,a
-    move a1,x:(r3+$1c)
     move x:(r3+$3),x0
-    move x0,x:(r3+$b)
+    move a1,x:(r3+$1c)
     clr a
+    move x0,x:(r3+$b)
     move a1,x:(r3+$a)
 ; every tick: the gates while they are out, Val always
 outs:
@@ -553,19 +518,17 @@ keep:
     clr a
     tst b
     tfr x0,a ifne
-    move a,x:$0             ; @out0 A
     move x:(r3+$15),x0
-    clr a
+    clr a a,x:$0            ; @out0  A
     tst b
     tfr x0,a ifne
-    move a,x:$0             ; @out1 B
     move x:(r3+$16),x0
-    clr a
+    clr a a,x:$0            ; @out1  B
     tst b
+    lua (r3+$3f),r3
     tfr x0,a ifne
     move a,x:$0             ; @out2 Logic
-    move x:(r3+$17),a
-    lua (r3+$3f),r3
+    move x:(r3-$28),a
     lua (r3+$e),r3    ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move a,x:$0             ; @out3 Val

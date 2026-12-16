@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [divider] zombieFredrik, Claude: **Divider: 287 -> 266 cycles on the chip's dearest way (263 -> 256 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 69 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 9.2 -> 8.5. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  divider.pch; `check_divider.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no
+  HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them
+  (the entry that closes these, above).
 - [chiparp] zombieFredrik, Claude: **ChipArp: 244 -> 234 cycles on the chip's dearest way (231 -> 229 as G1-Emu
   counts), the same words out.** `tools/dspspace.py`: 10 changes (a reading move a line or two later, lines changing
   place, a line of moves alone riding on a neighbour). NME's load 7.8 -> 7.5. Checked: `dspsame.py` against the source
