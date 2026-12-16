@@ -35,12 +35,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 180 -> 168 cycles on the chip's dearest way (153 ->
+; 148 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt tf
     beq tb
     cmp #<$2,a
@@ -59,21 +64,21 @@
     move b,y1
     mpy x0,y1,b             ;       r/8
     asl #$2,b,b
-    move b,y1               ;       y1 = r/2
     move x:(r3+$21),x0             ;       x0 = k/128
+    move b,y1               ;       y1 = r/2
     mpy x0,y1,a x:(r2)+,y0
-    move a,x:(r3+$22)             ;       k r / 256
-; --- g/32 = (g1/8) ((1 + r)/4), g1 = 1 + r (k/17 - 1)
     asr b x:(r2)+,x1
-    add x1,b                ;       (1 + r)/4
+; --- g/32 = (g1/8) ((1 + r)/4), g1 = 1 + r (k/17 - 1)
+    move a,x:(r3+$22)             ;       k r / 256
     mpy y0,x0,a
     asl a                   ;       (k/17)/4
     sub x1,a
+    add x1,b                ;       (1 + r)/4
     move a,x0               ;       (k/17 - 1)/4
     mpy x0,y1,a x:(r2)+,x1
     add x1,a                ;       g1/8
-    move a,x0
     move b,y1
+    move a,x0
     mpy x0,y1,a
     move a,x:(r3+$2e)              ;       g/32
     bra join
@@ -100,8 +105,8 @@ tf:
     tfr x0,a x:(r2)+,x1
     and x1,a
     lsl #$3,a               ;       f = frac(e) as a fraction
-    move a1,x0
     move x:(r2)+,y1
+    move a1,x0
     mpy x0,y1,b x:(r2)+,x1
     add x1,b
     move x:(r2)+,x1 b,y1
@@ -141,8 +146,8 @@ tk:
     lua (r3+$1b),r2
     move x:(r3+$15),a
     asl #$2,a,a
-    move a,x0               ;       u
     move x:(r2)+,y1
+    move a,x0               ;       u
     mpy x0,y1,b x:(r2)+,x1
     add x1,b
     move x:(r2)+,x1 b,y1
@@ -162,35 +167,34 @@ tk:
 ; --- the feedback: t = k r y4 / 256 through the 150 Hz highpass
 join:
     lua (r3+$22),r2
-    move x:(r2)+,x0
     move x:(r3+$2d),y0
+    move x:(r2)+,x0
     mpy y0,x0,a x:(r2),x1    ;       t ; x1 = the t before
-    move a,x:(r2)+
-    sub x1,a x:(r2)+,y1
+    sub x1,a a,x:(r2)+
+    move x:(r2)+,y1
     move a,x1
     mpy y1,x1,a x:(r2)+,y0   ;       (1 + x)/2 (t - t[-1])
     move x:(r2),x0
     mac y0,x0,a             ;       + x hp
-    move a,x:(r2)+
-    asl #$8,a,a             ;       256 hp = the feedback (56 bits: it may pass 1)
-; --- y0 = Drive In - feedback, through the soft clip y - y^3/3 (2/3 at the rails)
     move x:$0,x0            ; @in1  x0 = In
+    move a,x:(r2)+
+; --- y0 = Drive In - feedback, through the soft clip y - y^3/3 (2/3 at the rails)
+    asl #$8,a,a             ;       256 hp = the feedback (56 bits: it may pass 1)
     move x:(r2)+,y1
     mpy x0,y1,b x:(r2)+,y1 ;       In (1 + 7 Drive)/8
     asl #$3,b,b
     sub a,b
     move b,x0               ;       clipped to +-1 on the way into the register
     mpy x0,x0,a
+    tfr x0,b
     move a,y0
     mpy y0,x0,a             ;       y0^3
     move a,x1
-    tfr x0,b
     mac -y1,x1,b
-    move b,x0               ;       x0 = y0
-; --- the ladder (Open303 TB_303, each stage uses the one before it already updated)
     move x:(r2)+,y1
-    move x:(r2),a
-    tfr x0,b
+; --- the ladder (Open303 TB_303, each stage uses the one before it already updated)
+    move b,x0               ;       x0 = y0
+    tfr x0,b x:(r2),a
     sub a,b
     move x:(r2+$1),y0       ;       y2
     add y0,b                ;       y0 - y1 + y2
@@ -198,9 +202,8 @@ join:
     mpy y1,x1,b
     asl b                   ;       2 b0 (...)
     add a,b
-    move b,x:(r2)+            ;       y1'
     move b,x0
-    tfr y0,a
+    tfr y0,a b,x:(r2)+      ;       y1'
     move x:(r2+$1),y0       ;       y3
     tfr x0,b
     sub a,b
@@ -209,9 +212,8 @@ join:
     move b,x1
     mpy y1,x1,b
     add a,b
-    move b,x:(r2)+            ;       y2'
     move b,x0
-    tfr y0,a
+    tfr y0,a b,x:(r2)+      ;       y2'
     move x:(r2+$1),y0       ;       y4
     tfr x0,b
     sub a,b
@@ -220,9 +222,8 @@ join:
     move b,x1
     mpy y1,x1,b
     add a,b
-    move b,x:(r2)+            ;       y3'
     move b,x0
-    tfr y0,a
+    tfr y0,a b,x:(r2)+      ;       y3'
     tfr x0,b
     sub a,b
     sub a,b                 ;       y3 - 2 y4
@@ -235,8 +236,7 @@ join:
     move x:(r2)+,y1
     mpy x0,y1,a
     asl #$5,a,a
-    tfr a,b
-    move r3,a
+    tfr a,b r3,a
     move x:(r3+$1),x0
     add x0,a
     move a1,r3
