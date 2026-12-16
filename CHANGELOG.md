@@ -5,6 +5,10 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [Tests] Claude: **`check_micro.py` counts only modules with a type of their own.** A frame's variant (Fredrik's
+  modules since R6) has no `type` in its `module.json` and is left out of the Micro with its frame; the test
+  stopped at a `KeyError`. Only seen with the Micro's OS at hand (without it the test skips itself). Checked:
+  the whole suite on R6 with `G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1`, ALL OK, and `check_micro.py` OK.
 - [Docs] Javier, Claude: **how changes are merged and releases made**, in `CONTRIBUTING.md` ("Merging and
   releases"): `main` only by pull request (a maintainer may merge their own), a release only when both
   maintainers agree, numbered R1, R2… by the project (following Fredrik's Key images) and tagged `R<n>`, with

@@ -57,7 +57,8 @@ def main():
         print(f"image {size} bytes, types {sorted(made)}")
         ok &= size <= 0x60000 - 0x20
         mods = [json.load(open(f)) for f in glob.glob(os.path.join(ROOT, "modules", "*", "module.json"))]
-        left_out = [m["type"] for m in mods if not m.get("micro", True)]
+        # A frame's variant has no type of its own: it is left out with its frame, which has one.
+        left_out = [m["type"] for m in mods if "type" in m and not m.get("micro", True)]
         out_ok = not set(left_out) & set(made)
         ok &= out_ok
         print(f"left out {left_out}: {'not in the build: ok' if out_ok else 'IN THE BUILD: WRONG'}")
