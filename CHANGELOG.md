@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [strikefold] zombieFredrik, Claude: **StrikeFold: 88 -> 86 cycles on the chip's dearest way (71 -> 71 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 11.3 -> 11.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on strikefold.pch; `check_strikefold.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike: 200 -> 188 cycles on the chip's dearest way (160 -> 159 as G1-Emu
   counts), the same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing
   place, a line of moves alone riding on a neighbour). NME's load 25.6 -> 24.0. Checked: `dspsame.py` against the
