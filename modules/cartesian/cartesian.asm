@@ -38,10 +38,15 @@
 ; into the values, windows and paths. Word 0 runs in the previous module's nop slot (no a or b); no branch
 ; lands on the nop slot or after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 183 -> 170 cycles on the chip's dearest way (161 ->
+; 157 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = Clk X
+    move r3,r2
     move x:$0,x1            ; @in1  x1 = Clk Y
     move x:$0,y0            ; @in2  y0 = Rst
-    move r3,r2
 ; the edges: an input above 0 that was not before is waiting
     tfr x0,b  x:(r2),a      ;       b = Clk X; a = its last value
     tst a  x0,x:(r2)+
@@ -60,9 +65,8 @@
     clr b ifgt
     tst b  x:(r2),a
     tfr b,a ifgt
-    move a1,x:(r2)+         ;       PR; r2 at GA
 ; one event: Rst, then Clk Y, then Clk X
-    tst a
+    tst a a1,x:(r2)+        ;       PR; r2 at GA
     bne evr
     move x:(r3+$3),a
     tst a
@@ -74,8 +78,8 @@
     clr a  x:(r2),b         ;       b = GA
     move a1,x:(r3+$1)       ;       PX done
     add #<$1,a
-    move a1,y0              ;       the event: Clk X
     cmp #<$3,b
+    move a1,y0              ;       the event: Clk X
     beq start               ;       armed: the first cell
     cmp a,b
     clr b ifeq
@@ -89,8 +93,8 @@
 line:
     tfr b,a
     add #<$1,b
-    move b1,x1              ;       x1 = q + 1
     and #<$c,a
+    move b1,x1              ;       x1 = q + 1
     move a1,x0
     move x:(r3+$d),a        ;       $F000 >> (q & $C)
     lsr x0,a
@@ -116,8 +120,8 @@ evy:
     clr a  x:(r2),b         ;       b = GA
     move a1,x:(r3+$3)       ;       PY done
     add #<$2,a
-    move a1,y0              ;       the event: Clk Y
     cmp #<$3,b
+    move a1,y0              ;       the event: Clk Y
     beq start               ;       armed: the first cell
     cmp a,b
     clr b ifeq
@@ -134,8 +138,8 @@ evy:
     lua (r3+$2),r2          ;       on Cols
     tfr b,a                 ;       (as at line)
     add #<$1,b
-    move b1,x1
     and #<$c,a
+    move b1,x1
     move a1,x0
     move x:(r3+$d),a
     lsr x0,a
@@ -152,9 +156,8 @@ evr:
     move a1,y0              ;       the event: Rst
     move a1,x:(r2)          ;       armed, even if no cell is on
 start:
-    move #$0,x1             ;       from step 15: step 0 is the first one looked at (q + 1 = 16, as 0)
     move x:(r3+$7),a
-    tst a
+    tst a #$0,x1            ;       from step 15: step 0 is the first one looked at (q + 1 = 16, as 0)
     beq rows
     move x:(r3+$9),y1       ;       a path: YOFF
     move x:(r3+$8),a        ;       Path
@@ -171,9 +174,8 @@ snakey:
     move a1,x:(r2)+         ;       YOFF
     move x:(r2),x1          ;       the step itself is the first one looked at: q + 1 = S
 snake2:
-    add y1,a
+    add y1,a r3,y1
     and #<$f,a              ;       p = Path + YOFF
-    move r3,y1
     add y1,a
     move a1,r2              ;       r2 = the data + p
     move x:(r2+$20),a       ;       the path's window
@@ -188,35 +190,33 @@ rot:
     beq outs                ;       no step is on: it holds
     move b1,a
     clb a,b                 ;       b1 = -7 - n: n steps are off before the next that is on
-    move b1,x0
-    tfr x1,b
+    tfr x1,b b1,x0
     sub x0,b
     add #<$9,b
     and #<$f,b              ;       the step, q + 1 + n
-    move b1,x:(r3+$a)
     tfr b,a
+    move b1,x:(r3+$a)
     and #<$c,b
     lsl #$2,b               ;       16 (step / 4): the path's word for the step is r2 + that, + 48
     move r2,x0
     add x0,b
-    move b1,r2
     and #<$3,a
+    move b1,r2
     lsl #$2,a
+    move x:(r3+$e),b        ;       ON
     move a1,x0              ;       4 (step & 3)
     move x:(r2+$30),a       ;       four cells of the path
     lsr x0,a
     and #<$f,a
     move a1,x:(r3+$b)       ;       the cell
     move a1,x0
-    move x:(r3+$e),b        ;       ON
     lsr x0,b
     move x:(r3+$f),a        ;       VCELL
     and #<$1,b              ;       the cell is on (in Skip always)
     tfr x0,a ifne           ;       on: Out plays it
     tfr y0,b ifne           ;       on: the gate follows the event's clock; off: no gate (b = 0)
     move a1,x:(r3+$f)
-    move a1,x1              ;       x1 = VCELL
-    tfr y0,a
+    tfr y0,a a1,x1          ;       x1 = VCELL
     cmp #<$3,a
     tfr y0,b ifeq           ;       Rst: armed, on or off
     move x0,y0              ;       y0 = the cell
@@ -242,12 +242,11 @@ outs1:
     add #<$38,b
     add #<$38,b             ;       the data's end, 112 words on
     tfr y0,a
-    move b1,r3              ;       r3 -> past the data
-    tfr a,b
+    tfr a,b b1,r3           ;       r3 -> past the data
     and #<$3,a
     lsl #$13,a              ;       the column, a quarter of a logic high each
-    move a,x:$0             ; @out2 X
     and #<$c,b
+    move a,x:$0             ; @out2 X
     lsl #$11,b              ;       the row
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out3 Y

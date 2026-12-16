@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [cartesian] zombieFredrik, Claude: **Cartesian: 183 -> 170 cycles on the chip's dearest way (161 -> 157 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 15 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 5.9 -> 5.4. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words
+  with no note on cartesian.pch (it follows the note, which lands a sample apart on two builds); complex-v2: as the
+  TZFM's entry says; `check_cartesian.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
 - [lpg] zombieFredrik, Claude: **LPG: 109 -> 99 cycles on the chip's dearest way (83 -> 80 as G1-Emu counts), the same
   words out.** `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines
   changing place, a line of moves alone riding on a neighbour). NME's load 13.9 -> 12.7. Checked: `dspsame.py` against
