@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [lorenz] zombieFredrik, Claude: **Lorenz: 96 -> 80 cycles on the chip's dearest way (78 -> 74 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 11 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 12.3 -> 10.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on lorenz.pch;
+  `check_lorenz.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
 - [knobcv] zombieFredrik, Claude: **KnobCV: 38 -> 36 cycles on the chip's dearest way (32 -> 31 as G1-Emu counts), the
   same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line
   of moves alone riding on a neighbour). NME's load 1.2 -> 1.2. Checked: `dspsame.py` against the source before (the
