@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
+  light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off
+  for another gave the Cartesian's check a cell of 240; these three read the same way and had not failed). Two of
+  them are Animatek's modules' checks: a commit of its own, to take or leave. Checked: `check_step_seq_5.py`,
+  `check_flipflop.py`, `tests/check_leds.py` (15 modules): OK.
 - [tests] zombieFredrik, Claude: **`check_cartesian.py`'s "the meter carried cells [0 ... 15, 240]" was the check,
   not the Cartesian**: the OS breaks a meter message off to send another first (its answer to a patch packet) and
   sends it again whole, and the check read the byte after `3a 00`, the other message's $F0, as the cell (the PC

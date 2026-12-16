@@ -140,7 +140,9 @@ def main():
         pc = open(os.path.join(tmp, "n.pc"), "rb").read()
         led0, at = set(), 0
         while (at := pc.find(bytes.fromhex("f03350060139"), at)) >= 0:
-            led0.add(pc[at + 7] & 3)        # startIndex at +6, then l2 l1 l0 in 2 bits each
+            end = pc.find(b"\xf7", at)
+            if end > at + 7 and b"\xf0" not in pc[at + 1:end]:     # a whole message: the OS can break one off for another
+                led0.add(pc[at + 7] & 3)    # startIndex at +6, then l2 l1 l0 in 2 bits each
             at += 1
         report("Q's LED", led0 == {0, 1}, f"LED 0 seen as {sorted(led0)} in the Lights messages")
 

@@ -72,6 +72,8 @@ def leds(pc):
         at += 1
         if len(msg) < 8 or msg[3] != 0x06 or msg[4] != 0x01 or msg[5] != 0x39:
             continue
+        if b"\xf0" in msg[1:]:      # broken off by another message (the OS sends it again whole): not a Lights message
+            continue
         first = msg[6]
         for k, byte in enumerate(msg[7:-1]):        # the last byte is the checksum
             for j in range(3):
