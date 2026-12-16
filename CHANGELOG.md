@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [tests] zombieFredrik, Claude: **a type the build lacks is refused, and the next patch taken**
+  (`tests/check_unknown_type.py`). Reported: on the Micro (R25) a patch with Ctrl Send (122, not on the Micro) gave
+  NME "code 5: Stream execute error" and every later upload seemed refused until a restart. Measured: NME's own bytes
+  (G1-Emu's pcport-in.bin) replayed in g1patchtest get the same answer, `7E 05`, from Clavia's plain Micro OS and rack
+  ROM and from ours, and the next patch an ACK with a pid on all of them; in NME the next patch fetched back from the
+  synth is the one sent. "Every later upload" was NME's status line, which keeps the last error; "Clavia's OS takes
+  it" was NME not sending that patch to a synth that says 3.03. No OS change: the fault is NME offering a Micro
+  every 3.09 module. The check runs the Ctrl Send patch then a stock one on Clavia's Micro OS and rack ROM, our
+  Micro image, a rack build without Ctrl Send (refused, then taken) and one with it (taken): all ok on R25.
 - [micro, tests] zombieFredrik, Claude: **every module on the Micro but Note Out, Ctrl Send and KnobCV** ("micro":
   false gone from 43 module.json; KnobCV gets its micro_why: its poll chains on the OS main loop's first call, other
   code in the Micro's OS). `tests/check_micro.py` takes one prebuilt image (G1_MICRO_IMAGE, G1_RACK_IMAGE): the moved
