@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [csaw] zombieFredrik, Claude: **CSaw: 162 -> 151 cycles on the chip's dearest way (132 -> 130 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 20.7 -> 19.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  csaw.pch; `check_csaw.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
 - [circles] zombieFredrik, Claude: **Circles: 231 -> 213 cycles on the chip's dearest way (191 -> 184 as G1-Emu
   counts), the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move
   a1,r1`); `tools/dspspace.py` --distances-elsewhere: 34 changes (a reading move a line or two later, lines changing
