@@ -5,6 +5,22 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [micro, tests] zombieFredrik, Claude: **every module on the Micro but Note Out, Ctrl Send and KnobCV** ("micro":
+  false gone from 43 module.json; KnobCV gets its micro_why: its poll chains on the OS main loop's first call, other
+  code in the Micro's OS). `tests/check_micro.py` takes one prebuilt image (G1_MICRO_IMAGE, G1_RACK_IMAGE): the moved
+  table, the three left out, the RAM after boot and after each demo patch, and every demo patch as on the rack (a
+  patch whose 4 s differ is compared over 8 s by pitch at the best shift or, driven by noise, by loudness).
+  `tests/check_micro_modules.py`: each module's own check in the Micro model against that one image, in parallel
+  (G1_MICRO_JOBS), or on the rack (G1_MICRO_RACK); `tests/micro_bench.py` stands for the bench on the Micro (Out
+  3/4 in a second run of the same patch). Checks: their bench may be named (G1_BENCH_BIN, G1_EMU_BUILD); wave,
+  strikefold and reverb count one DSP on the Micro; flipflop's set case, circles' level, organ's click and reverb's
+  Mix 0 no longer hang on one instant of a free-running thing; reverb's "no key" and strike's pair case take what
+  the Micro gives, with the reasons (NOTES.md, "The modules' own checks on the Micro"). check_live_add.py and
+  check_morph.py take the Micro (G1_MICRO_IMAGE). patch_rom.py: G1MODS_PREBUILT copies a built image instead of
+  building; make_nme_data.py writes its files whole (parallel checks). Checked: all 51 module checks pass on the
+  Micro model and on the rack (same bench), check_micro 64 demo patches, live adds of 16 modules and morphs on 45
+  parameters on the Micro; rack builds byte for byte as before.
+
 - [micro, build] zombieFredrik, Claude: **the Micro's OS packed, and room for every module.** A Micro build packs its
   OS as the rack's does (tools/packos.py, the same head, tail and unpacker: Clavia's 354,016 bytes -> 133,624) and
   stores the whole package after it in the flash (`MICRO_PKG_FLASH` $322000), copied at boot to `MICRO_RUN` $180000,

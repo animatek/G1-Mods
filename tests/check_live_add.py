@@ -2,6 +2,7 @@
 """Every module of ours added to a running patch the way NME adds it, against the same patch uploaded whole.
 
     tests/check_live_add.py              the rack ROM, and the 3.03b (`os =`, skipped without Roms/clavia-original)
+    G1_MICRO_IMAGE=os-micro.bin ...       and the Micro Modular's (its `all` image, built once; G1_EMU_BUILD with the Micro model)
     G1MODS_LIVE_ONLY=rack ...            only the targets whose name has that word
     G1MODS_LIVE_PATCHES=1,4 ...          only those patches (counted from 1)
     G1MODS_LIVE_JOBS=2                   bench processes at once
@@ -342,6 +343,11 @@ def main():
             targets.append(("3.03b (os =)", RACK, {"G1_OS": ours}))
         elif wanted("3.03b (os =)"):
             print("3.03b: skipped, no Clavia 3.03b image in Roms/clavia-original")
+        # G1_MICRO_IMAGE=<the Micro's `all` image, built once>: the Micro Modular too, in G1-Emu's Micro model (the bench
+        # from G1_EMU_BUILD must have it), its note through the MIDI port (G1_MIDINOTE: its OS ignores the PC Port's)
+        if os.environ.get("G1_MICRO_IMAGE") and wanted("micro"):
+            targets.append(("micro", RACK, {"G1_MODEL": "micro", "G1_OS": os.environ["G1_MICRO_IMAGE"], "G1_MIDINOTE": "1",
+                                            "G1_BOOTMS": os.environ.get("G1_BOOTMS", "8000")}))
         patches = packed(all_modules())
         if os.environ.get("G1MODS_LIVE_PATCHES"):
             keep = {int(v) for v in os.environ["G1MODS_LIVE_PATCHES"].split(",")}

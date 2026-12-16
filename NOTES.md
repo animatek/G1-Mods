@@ -1021,18 +1021,94 @@ Seen in g1boot (the digits are what G1-Emu's Micro box draws, `microDigit`): swe
 (16 sweep steps, 12 windows). The rack's label replaces "V3.03"; the Micro keeps its "3.0" after ours (two digits:
 nothing else says the OS's version). Not on a real Micro.
 
-**More types for the Micro** (`tools/micro_check.py <rack ROM> <Micro image> --more`): every OS address only the rack
-builds use, read off the same alignment. The escape frames' seven places are found with the same code (16/16 or
-13-15/16, an operand naming another routine), and so are the master input's (`$124228`), the morph laws' and the
-host port's; Note Out's and Ctrl Send's main-loop hooks (`$100E6E` 4/16, `$1156BE` 5/16) and the panel's
-(`$10219E` 0/16) are not, and the store's erases differ (9/16 each: the Micro's flash code is not the rack's). So the
-frames (all of our modules but the twelve) could come to the Micro with these addresses, but not as they are: the
-rack's package is 50 KB, packed with the OS; the Micro has 39,200 bytes after its OS, unpacked (packos is rack-only),
-and its frames' RAM (the moved type table, the blocks) is not laid out for it. Not done.
+**Every module on the Micro** (2026-12-16, branch `micro-all`). All of our modules but three are on the Micro
+now, the frames' variants included: 53 types (15 with a number of their own, 38 internal), in one image of
+276 KB against Clavia's 354,016 bytes. Three things made it:
+- **The OS places**, read off the same alignment (`MICRO_ADDR_MORE` and `MICRO_RAM` in g1rom.py,
+  `tools/micro_check.py` proves them; table below). Each code address was read in both disassemblies: the same
+  code, the bytes that differ in it operands that name another place of the OS, each where the alignment puts it.
+  A RAM variable has no code to line up: every long in the rack's OS that names it, read at its place in the
+  Micro's OS where that place is certain, names the Micro's (none against).
+- **Room**: the Micro's OS packed (tools/packos.py as for the rack, 354,016 -> 133,624 bytes) and the whole
+  package after it in the flash (`MICRO_PKG_FLASH` $322000, 137,120 bytes for `all`), copied at boot to
+  `MICRO_RUN` $180000. Nothing of ours is read from the Micro's flash after the boot (put_flash is put there), so
+  its store's erases, which are not the rack's, need no change. The moved type table at $1E5000 as on the rack.
+- **One slot**: the Micro's slot is the rack's slot A ($6000 bytes, its type table right after), so the frames'
+  scan stops at slot 0 there (`LAST_SLOT`).
+
+| What (rack 3.03 ROM) | Micro 3.03b | Proof |
+|---|---|---|
+| section 91 reader `$11D86A`, its handler's jsr `$11B00E` | `$115EC8`, `$1136DC` | 16/16; 13/16, the jsr's operand $115EC8 |
+| sub-command $42's end `$11B000` | `$1136CE` | 15/16, bra.w's target lines up |
+| instance initialiser's end `$103E78`, module dump writer `$11DD08` | `$10262C`, `$116366` | 16/16 each |
+| parameter dump writer's jsr `$11F23E`, its type routine `$112B6E` | `$11789C`, `$10BFD2` | 13/16, operands $10BFD2 and the slots |
+| live compile `$10B6AE` | `$104C94` | 13/16, operand $109ACA (the rack's $110666) |
+| morph laws `$115602`, `$1156B0`, `$11554C`; the Mixer (3)'s +$10 `$131B70`, its table `$156A3C` | `$10EA58`, `$10EB06`, `$10E9A2`, `$12A174`, `$14F142` | 16/16 (`$1156B0` 13/16: moveq/rts, then other code) |
+| master input `$124228`, an audio type's LED `$116874` | `$11C842`, `$10FA3E` | 16/16 |
+| the allocator's P checks `$12349A`, `$1237B6` (DSP libraries) | `$11BAB4`, `$11BDCE` | 16/16 |
+| the DSPs' host ports `$15BD68` | `$154468` | 16/16 (data) |
+| a slot's base `$110666`, its table of modules `$11067E` (Lucy) | `$109ACA`, `$109AE2` | 16/16 |
+| the timer's tick read `$1008B8` | `$100884` | 10/16, operand the tick |
+| RAM: slots `$1AB988`, DSP count `$1AB91C`, packets' mask `$160CB0`, tick `$1C57E0` | `$175F40`, `$175ED4`, `$159398`, `$17DD70` | 79, 14, 5, 6 uses agree, none against |
+
+Not on the Micro (`"micro": false`, with `micro_why`): **Note Out, Ctrl Send and KnobCV**: their poll chains on the
+OS main loop's first call (`$100E6E` 4/16, `$1156BE` 5/16: other code in the Micro's OS). Nor the rack's panel
+functions (`$10219E` 0/16; the Micro has no LCD) nor the store's erases (9/16: the Micro's flash code is its own;
+not needed, above). Every module fits one DSP alone (the dearest, Source, declares 353 cycles; one DSP has about 780).
+
+**Checked** in G1-Emu's Micro model (hang-tools' bench; G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1, G1_BOOTMS=8000), one
+image built once (`G1_MICRO_IMAGE`): `tests/check_micro.py`: the moved table has exactly the 53 types, 3.09, the RAM
+after the boot and after every demo patch as laid out (the package byte for byte the flash's but in readx.s's cache;
+$17DD76-$180000, the package's end to the table, $1E8000-$1EFEE4 untouched); every demo patch of a module on the
+Micro (64) taken, no hang, and as on the rack. Four (circles, lpg, quant, snare8) differ in the 4 s measure only: a
+packed OS starts later, so what runs from the OS's start (an LFO's phase, the noise) is elsewhere at the patch's
+start; the check then compares 8 s, pitch per quarter second at the best shift (quant.pch: the same sequence 1.25 s
+on), or for a patch driven by noise its loudness over time. Shown on quant.pch: Micro builds unpacked (the twelve
+types, plain or with these hooks) play it at the rack's phase, packed at the other. `tests/check_live_add.py` and
+`check_morph.py` (G1MODS_MORPH_ALL) take the Micro as a target (G1_MICRO_IMAGE): live adds of 16 modules in 3 patches
+(frames among them) give the whole patch's words; morphs on 45 parameters of 10 modules as by hand. Both need a bench
+whose g1patchtest turns the host trace on (G1_HPTRACE gave an empty file on hang-tools': the core keeps no trace
+unless asked since upstream's 381d11a; fixed in G1-Emu branch `hptrace-on`, local). The modules' own checks on the
+Micro: `tests/check_micro_modules.py` (below).
+
+**The modules' own checks on the Micro** (`tests/check_micro_modules.py IMAGE [names]`, 2026-12-16): every module on
+the Micro runs its own check in the Micro model against the one image (G1_OS; the checks take a prebuilt ROM,
+`G1MODS_PREBUILT`, and `G1_BENCH_BIN` names the bench), `G1_MICRO_JOBS` at once; `G1_MICRO_RACK=<rack image>` runs
+the same on the rack. What the checks did not know about the Micro, and what changed for it:
+- **Out 3/4.** The Micro adds a patch's Out 3/4 into 1/2 (its own OS does: a 2Output on 3/4 plays at -54.1 dB on
+  1/2), and the bench's channels 3/4 on the Micro are garbage. `tests/micro_bench.py` stands for g1patchtest on the
+  Micro: a patch that uses Out 3/4 runs twice, the same modules and cables both times (a 4Output becomes a 2Output
+  and one more 2Output takes its inputs 3/4; only mute and destination values differ, so the patch takes as long to
+  load and nothing moves in time), once with 1/2 sounding, once with 3/4 sent to 1/2; the wav and the "output n"
+  lines are put together as four channels. A first version that cut cables put counter8 96 samples off (a shorter
+  patch loads sooner). A 2Output to the area (destination 2) is left as it is.
+- **The note.** The Micro plays no note sent as the editor's keyboard message, so its checks run with G1_MIDINOTE;
+  the bench (G1-Emu branch `hptrace-on`, local) now sends a timed note (--note-at, --note-off-at, --events) through
+  MIDI as well (it went to the PC Port: lpg's, op4's, organ's percussion and slope's cases had no note), at
+  velocity 127 as the PC Port's note reaches the OS (with 100 a Keyboard's Velocity was 2.1 dB under its Gate).
+- **One DSP.** wave's sixteen voices: two on the Micro (eight on the rack, two a DSP). strikefold's library case
+  reads one DSP's dump. reverb's Organ voices: the Micro grants 3 with the Reverb, 4 without it (the same patch,
+  the Rotary to the outputs): the Reverb costs one voice on the one DSP; checked as that.
+- **A start that is not the rack's.** The Micro's note comes 0.9 ms after its time (MIDI), the rack's 4.4 ms, and a
+  packed OS starts later, so a check that reads one instant of a free-running thing reads another one: flipflop's
+  set case (Q already set by In before the recording; the case now takes that, with In's low half longer than the
+  time before its first rise); circles' level (a burst of noise strikes it: -18.7 to -27.4 dB over six strike times
+  on either model, so the loudest of six); organ's click (noise too, 0.0018-0.0027 rms in 4 ms over six key times
+  on either: the mean of three keys, the release's window from its first sound); reverb's Mix 0 (the second run's
+  burst may start a few samples off, so on the Micro each side and its input are recorded in one run on Out 1/2).
+- **reverb's "no key"**: on the Micro the PolyAreaIn gives the network something at the patch's start (with In cut
+  it stays 0) and the tail ends in a level of -63 of the bench's words (-102 dB) that never goes. The rack's Reverb
+  does the same after any sound (30 s after a key: -63 on every sample): the network's rounding, on both, not
+  fixed here. On the Micro the case takes that level and no more.
+- **strike's Strike -> Fold against StrikeFold**: on the Micro the two differ after 20 ms by up to 2 of the DSP's
+  least steps (127 of the bench's words, -78 dB) for 3 of 8 strike times, never on the rack (23 times, the note
+  through MIDI and the Micro shim's patch too). The three modules' code, their order in P and every X word but the
+  OscA's are the same before the strike (dumps). Cause not found; the case allows 128 words on the Micro. Strike's
+  own cases (sample for sample against the model within 64 words) hold there.
 
 **Not done.**
-- **Note Out (type 60) is not on the Micro** (`"micro": false`): its two hooks in the OS main loop (`$100E6E`, `$1156BE`)
-  are in code that is not the same in the Micro (the lined-up runs do not cover them).
+- **Note Out, Ctrl Send and KnobCV are not on the Micro** (above). NME offers every module to a synth that says 3.09,
+  a Micro too (no list by model): these three as well, which a Micro does not have.
 - **Nothing here has touched a real Micro**, and nobody has one to try: an update to a Micro's flash is the rack's
   procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does; Clavia's own
   354,016-byte image reaches into sector 5 too, so the same sectors if they are 64 KB). The Micro's flash routines

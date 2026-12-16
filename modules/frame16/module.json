@@ -10,7 +10,6 @@
   "version": "0.1.0",
   "nme_after": 109,
   "frame_params": 16,
-  "micro": false,
   "tests": [],
   "about": [
     "Frame8's larger sister: the frame for modules with nine to sixteen parameters. Frames come in sizes because a frame's parameter count is for ever and every variant's dump has that many, so a small module in a large frame would carry the padding in every patch."

@@ -10,7 +10,6 @@
   "version": "0.1.0",
   "nme_after": 108,
   "frame_params": 8,
-  "micro": false,
   "tests": [
     "check_frame8.py"
   ],

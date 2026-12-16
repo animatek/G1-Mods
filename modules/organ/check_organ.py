@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 FS = 96000
 BASE = "1 116 16 8 8 8 0 0 0 0 0 0 1 40 64 64 100 0 0 "     # Organ's line in organ.pch's ParameterDump
 RATIO = [0.5, 1.5, 1, 2, 3, 4, 5, 6, 8]
@@ -105,9 +105,9 @@ def main():
         ok &= good
 
     with tempfile.TemporaryDirectory() as tmp:
-        def play(bars="888000000", perc=0, click=0, pitch_knob=64, fine=64, level=100, note=60, seconds=0.75, off=None):
+        def play(bars="888000000", perc=0, click=0, pitch_knob=64, fine=64, level=100, note=60, seconds=0.75, off=None, at=0.1):
             line = "1 116 16 " + " ".join(bars) + f" {perc} {click} {pitch_knob} {fine} {level} 0 0 "
-            extra = ["--note", str(note), "--note-at", "0.1", "--seconds", str(seconds)]
+            extra = ["--note", str(note), "--note-at", str(at), "--seconds", str(seconds)]
             return record(rom, xml, shipped.replace(BASE, line), tmp, *extra, *(["--note-off-at", str(off)] if off else []))
 
         def partials(x, note, start=0.3, length=0.2, scale=1.0, mult=1.0):
@@ -174,13 +174,22 @@ def main():
                    f"on the {FEET[k]}: it starts at {start:.3f} of a drawbar and dies in {seconds / fall:.3f} s; the other "
                    f"partial has {other:.4f} of it")
         # the click
-        x = play(bars="000000000", click=127, seconds=0.8, off=0.5)
-        rms = lambda a, b: math.sqrt(sum(v * v for v in x[int(a * FS):int(b * FS)]) / ((b - a) * FS))
-        first = next(i for i, v in enumerate(x) if v) / FS
-        on, after, off, end = rms(first, first + 0.004), rms(first + 0.03, first + 0.1), rms(0.5, 0.506), rms(0.55, 0.8)
+        # The click is noise, so its loudness in 4 ms is the noise's there: 0.0018-0.0027 rms over six key times on
+        # either model (2026-12-16). Three keys at other times, their clicks' mean; the release's window from the
+        # release's first sound (the note's road, the PC Port's or MIDI's, takes 4.4 ms or 0.9 ms to it).
+        took = []
+        for at in (0.1, 0.107, 0.117):
+            x = play(bars="000000000", click=127, seconds=0.8, off=at + 0.4, at=at)
+            rms = lambda a, b: math.sqrt(sum(v * v for v in x[int(a * FS):int(b * FS)]) / ((b - a) * FS))
+            first = next(i for i, v in enumerate(x) if v) / FS
+            rel = next(i for i in range(int((first + 0.1) * FS), len(x)) if x[i]) / FS
+            took.append((first, rms(first, first + 0.004), rms(first + 0.03, first + 0.1), rms(rel, rel + 0.006),
+                         rms(rel + 0.05, 0.8)))
+        first = took[0][0]
+        on, after, off, end = (sum(t[k] for t in took) / len(took) for k in (1, 2, 3, 4))
         report("Click 127, no drawbar", 0.002 < on < 0.012 and after < on / 50 and on / 8 < off < on / 1.5 and end < on / 50,
-               f"the key at {first:.4f} s: {on:.4f} rms in its first 4 ms, {after:.5f} from 30 ms on; at the release "
-               f"{off:.4f}, then {end:.5f}")
+               f"the key at {first:.4f} s (and two later): {on:.4f} rms in its first 4 ms, {after:.5f} from 30 ms on; at "
+               f"the release {off:.4f}, then {end:.5f} (the mean of three keys)")
         x = play(bars="000000000", click=0, seconds=0.4)
         report("Click 0, no drawbar", max(abs(v) for v in x) < 1e-4, f"peak {max(abs(v) for v in x):.6f}")
         # the gate

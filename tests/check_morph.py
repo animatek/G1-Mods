@@ -2,6 +2,7 @@
 """Morphs on our types, in G1-Emu: a parameter in a morph group follows the morph as Clavia's own do.
 
     tests/check_morph.py                 the rack ROM, and the 3.03b (`os =`, skipped without Roms/clavia-original)
+    G1_MICRO_IMAGE=os-micro.bin ...       and the Micro Modular's (its `all` image, built once; G1_EMU_BUILD with the Micro model)
     G1MODS_FLASH_IN=flash.bin G1MODS_BOOT_ROM=NMK-1.10-boot-rom.bin tests/check_morph.py
                                          also a flash that an update through a Key's boot ROM left (the
                                          image built from this tree: patch_rom.py all+panel on the 3.03b)
@@ -40,7 +41,7 @@ import wave
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 RACK = os.path.join(EMU, "Roms", "NORD-MODULAR-RACK-VER-3.03.BIN")
 CLAVIA = os.path.join(ROOT, "Roms", "clavia-original", "clavia-3.03b-os.bin")
 XML = os.path.join(ROOT, "out", "nme-data", "modules.xml")
@@ -475,6 +476,11 @@ def main():
             targets.append(("3.03b (os =)", RACK, {"G1_OS": ours}))
         else:
             print("3.03b: skipped, no Clavia 3.03b image in Roms/clavia-original")
+        # G1_MICRO_IMAGE=<the Micro's `all` image, built once>: the Micro Modular too, in G1-Emu's Micro model (the bench
+        # from G1_EMU_BUILD must have it), its note through the MIDI port (G1_MIDINOTE: its OS ignores the PC Port's)
+        if os.environ.get("G1_MICRO_IMAGE") and wanted("micro"):
+            targets.append(("micro", RACK, {"G1_MODEL": "micro", "G1_OS": os.environ["G1_MICRO_IMAGE"], "G1_MIDINOTE": "1",
+                                            "G1_BOOTMS": os.environ.get("G1_BOOTMS", "8000")}))
         if os.environ.get("G1MODS_FLASH_IN") and os.environ.get("G1MODS_BOOT_ROM"):
             targets.append(("3.03b flashed through the Key's boot ROM", os.environ["G1MODS_BOOT_ROM"],
                             {"G1_FLASH_IN": os.environ["G1MODS_FLASH_IN"], "G1_BOOTMS": "8000", "G1_BOOTREADY": "500"}))

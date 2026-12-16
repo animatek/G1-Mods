@@ -10,7 +10,6 @@
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_hat8.py"
   ],
