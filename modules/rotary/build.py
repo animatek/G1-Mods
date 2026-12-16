@@ -25,28 +25,29 @@ ACC = lambda v: round(ACC64 * 2 ** ((v - 64) / 32))  # twice as quick each 32 st
 # The X words by name, in the order rotary.asm meets them (its header): the head's three, the readers' nine, then
 # each slow job's own words behind the two that lead to it (its distance from the jump, the next job's place).
 HEAD = "KX LO JP".split()
-READERS = "C128 C256 TG3 TG1 TG2 S3 S1 G1 G2".split()
+READERS = "C128 CEND TG3 TG1 TG2 S3 S1 G1 G2".split()
 JOBS = (("speedh", "TGH FF FASTH RATE SPH ACC"), ("sinh", "PHH SH"), ("cosh", "GT1 CH"), ("gainsh", "TB TA LH"),
         ("delaysh", "AH GT2"), ("speedd", "TGD FASTD SPD"), ("sind", "PHD AD"), ("cosd", "TAD TBD LD G3"))
 NAMES = HEAD + READERS + [n for k, (job, own) in enumerate(JOBS) for n in [f"DIST{k}", f"NEXT{k}"] + own.split()]
 AT = {n: i for i, n in enumerate(NAMES)}
 P0 = len(HEAD)                     # where r3 stands while a slow job runs: the readers' first word
-Y_NAMES = ["WI"] + [f"LINE{i}" for i in range(4 * LINE)] + ["D3", "D1", "D2"]   # Y: where the lines are written, the
-                                   # horn's line and the drum's (each twice, 64 apart), the three delays
+LINES = len(NAMES)                 # the two lines follow the words with names: the horn's 128 words, the drum's
+X_WORDS = LINES + 4 * LINE
+Y_NAMES = ["WI", "D3", "D1", "D2"]  # Y: where the lines are written, and the three delays
 
 
 def check_source():
     """Every word the source reads by its distance is the one its comment names: "[=NAME]" from where r3
     stands while a job runs (the readers' first word), "[=NAME@1]" from one on, "[=NAME~BASE]" from the word
-    BASE; and the `lua` that takes r3 past the X words goes that far."""
+    BASE; and the lines begin as far from the readers' second word as the line marked "[+LINES]" adds."""
     for raw in open(ASM):
         code, _, note = raw.partition(";")
         if not code.strip():
             continue
         m = re.search(r"x:\(r[23]([+-])\$([0-9a-f]+)\)", code)
         named = re.search(r"\[=(\w+)(?:@(\d)|~(\w+))?\]", note)
-        end = re.search(r"lua \(r3\+\$([0-9a-f]+)\),r3", code)
-        assert not end or int(end[1], 16) == len(NAMES) - AT["TG3"], raw
+        lines = re.search(r"add #<\$([0-9a-f]+),b", code) if "[+LINES]" in note else None
+        assert ("[+LINES]" in note) == bool(lines) and (not lines or int(lines[1], 16) == LINES - (P0 + 1)), raw
         assert bool(m) == bool(named) or "[JP]" in note, raw
         if m and named:
             base = AT[named[3]] if named[3] else P0 + int(named[2] or 0)
@@ -56,9 +57,9 @@ def check_source():
 def layout():
     """(x_init, y_init): the X and Y words at a patch's start (the jobs' distances are put in by build(): they
     are the source's). The lines start empty, the delays at half a line, the levels where Horn and Drum are."""
-    x_init = [0] * len(NAMES)
+    x_init = [0] * X_WORDS
     trem, trem_d, swing = TREM(DEFAULTS[4]), TREM(DEFAULTS[4], DRUM_TREM), SWING(DEFAULTS[3])
-    values = dict(KX=W(1 - math.exp(-2 * math.pi * 800 / 96000)), JP=AT["DIST0"], C128=2 * LINE, C256=4 * LINE,
+    values = dict(KX=W(1 - math.exp(-2 * math.pi * 800 / 96000)), JP=AT["DIST0"], C128=2 * LINE, CEND=X_WORDS - (P0 + 1),
                   TGH=W(SPEED(HORN[DEFAULTS[0]])), TGD=W(SPEED(DRUM[DEFAULTS[0]])),
                   FASTH=W(SPEED(HORN[2])), FASTD=W(SPEED(DRUM[2])), RATE=DEFAULTS[1] * 33026 + 0x200000,
                   ACC=ACC(DEFAULTS[2]), SPH=W(SPEED(HORN[DEFAULTS[0]])), SPD=W(SPEED(DRUM[DEFAULTS[0]])),

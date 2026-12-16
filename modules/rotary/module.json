@@ -41,7 +41,7 @@
     "left": "The horn heard from one side, with the drum.",
     "right": "The horn heard from the opposite side, with the drum. The drum is the same in both outputs."
   },
-  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Two lines of 64 samples, each written twice (64 apart) so a reader never meets the end; three readers between two samples. The rotors' work is eight slow jobs, one a sample, each reached by its distance from one jump (bra r1) and reading its own words in a row. The three levels glide (1/32 of the way a round). Cycles (2026-12-16): 107 on its dearest way with the DSP's pipeline stalls counted, none of them a stall (it was 209, 161 without them), the same words out: 205 words of code (275), 52 of X (297) and 260 of Y (none before): the lines, where they are written and the three delays are in Y.",
+  "notes": "New in G1-Mods, not from NM 3.03 Dirty. Two lines of 64 samples, each written twice (64 apart) so a reader never meets the end; three readers between two samples. The rotors' work is eight slow jobs, one a sample, each reached by its distance from one jump (bra r1) and reading its own words in a row. The three levels glide (1/32 of the way a round). Cycles (2026-12-16): 106 on its dearest way with the DSP's pipeline stalls counted, none of them a stall (it was 209, 161 without them), the same words out: 206 words of code (275), 308 of X (297: 52 with names and the lines' 256) and 4 of Y (none before): where the lines are written and the three delays. The lines stay in X: in Y they left a Reverb in the same patch no room.",
   "patch_notes": {
     "rotary.pch": "A MasterOsc into a TZFM (a sine), the TZFM into In; Left and Right to the two outputs."
   }

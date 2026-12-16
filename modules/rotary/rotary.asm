@@ -20,7 +20,7 @@
 ; (2.7 ms), the horn's two in the jobs of its cosine and its delays, the drum's in its own; so a
 ; step of Horn, Drum or Tremolo is no step in the sound (a click a step, heard on the Key).
 ;
-; How it is laid out to be cheap (107 cycles on its dearest way, and none of them a wait of the
+; How it is laid out to be cheap (106 cycles on its dearest way, and none of them a wait of the
 ; DSP56300's pipeline; it was 209 with them: NOTES.md, "The Rotary at half its cycles"):
 ; - The order is: the split and the jump to the slow job (the head), the job, the readers. The
 ;   head's two chains take turns: one in a (the split), one in b (which job; where the lines are
@@ -38,31 +38,33 @@
 ; - A job keeps y0 (the drum's part) and y1 (the horn's): it works in a, b, x0 and x1.
 ; - The last job (the drum's cosine and level, the longest) runs into the readers; the others
 ;   jump there. Each job's last line before its store is the readers' first instruction.
-; - The lines and the three delays are in Y: [0] where the lines are written (0..63, one back a
-;   sample), [1..128] the horn's line, [129..256] the drum's, [257] the drum's delay, [258] the
-;   left horn's, [259] the right's (of 64 samples: $400000 is 32). The readers take r4 past the
-;   lines (an addition), and from there on a delay and where it is to go come in one move
-;   (x:(r2)+ and y:(r4)); r4 ends past its Y words by itself.
-; - A line's sample is written at its cell and 64 on. r1 is the horn's cell, r5 the drum's;
-;   the second writes are y:(r1+$3f) and y:(r5+$3f), which leaves r1 one past the horn's cell:
-;   the horn's readers start from there and read their later sample first (y:(r5)-).
+; - The three delays are in Y: [0] where the lines are written (0..63, one back a sample), [1]
+;   the drum's delay, [2] the left horn's, [3] the right's (of 64 samples: $400000 is 32). A
+;   delay and where it is to go come in one move (x:(r2)+ and y:(r4)), and r4 ends past its Y
+;   words by itself.
+; - The two lines are in X, behind the words with names: the horn's 128 words, then the drum's.
+;   (They were in Y for a day: a Reverb in the same patch has 1,295 of a DSP's 1,472 Y words in
+;   its own lines, and the common area has to fit one DSP.) A line's sample is written at its
+;   cell and 64 on. r1 is the horn's cell, r5 the drum's; the second writes are x:(r1+$3f) and
+;   x:(r5+$3f), which leaves r1 one past the horn's cell: the horn's readers start from there
+;   and read their later sample first (x:(r5)-).
 ; - A reader: its delay d glides (d += (goal - d) / 8); `mac d,#$11,acc` on an accumulator that
 ;   holds the line's cell leaves the reader's cell in its upper half and the part of a sample
 ;   in its lower (17 bits, at the top); the step between the two samples (limited) by that part
 ;   is an unsigned multiplication (mpysu: twice the product), halved, and the earlier sample
 ;   added. The three readers run in two chains, a and b, a reader's interpolation beside the
 ;   next one's glide.
-; - The readers' X words are read through r2 from their third on: r3 goes past this module's X
-;   words early (an `lua`, in the three cycles the readers' address registers need before their
-;   first use; the jobs' words lie after the readers'). The drum and the left horn between
-;   their samples wait in two X words (S3, S1) and are read back at the end.
+; - The readers' X words are read through r2 from their third on: the lines' place is worked
+;   out from r3 (an addition), and with it where this module's X words end, so r3 is there long
+;   before the slot. The drum and the left horn between their samples wait in two X words (S3,
+;   S1) and are read back at the end.
 ; Address registers: r1, r2 and r5, as Clavia's own audio modules use them (loaded and used
 ; inside one module, nothing kept from sample to sample); r3 and r4 are the chain's and end past
 ; this module's X and Y words; no n or m register, no r0, r6 or r7. Each is written three
 ; instructions or more before an address is made from it.
 ;
-; X data (52 words): [0] KX the split at 800 Hz, [1] LO what is under it, [2] JP the slow job's
-; words' place; the readers': [3] 128, [4] 256, [5] TG3 the drum's delay to go to, [6] TG1 the
+; X data (308 words: 52 with names, then the two lines): [0] KX the split at 800 Hz, [1] LO what is under it, [2] JP the slow job's
+; words' place; the readers': [3] 128, [4] CEND how far it is from there past the X words, [5] TG3 the drum's delay to go to, [6] TG1 the
 ; left horn's, [7] TG2 the right's, [8] S3 the drum, [9] S1 the left horn, [10] G1 the left
 ; horn's level now, [11] G2 the right's; then for each job its distance from the
 ; jump, the next job's place and its own words:
@@ -108,7 +110,7 @@ speedh:
     move a,x0
     mpy x1,x0,a
     add b,a
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r2)            ;                                                  [SPH]
     bra readers
 ; --- its place, and its sine
@@ -124,7 +126,7 @@ sinh:
     move b,x1                ;       x1 = |p| (limited)
     mac -x1,x0,a             ;       p - p |p|
     asl #$2,a,a              ;       4 p (1 - |p|): a sine, near enough for a rotor
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r2)            ;                                                  [SH]
     bra readers
 ; --- its cosine; the left level glides
@@ -142,7 +144,7 @@ cosh:
     move b,x:(r3+$7)         ;                                                  [=G1]
     mac -x1,x0,a
     asl #$2,a,a
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r2)            ;                                                  [CH]
     bra readers
 ; --- its levels: left 1 - t/2 + t/2 cos, right 1 - t/2 - t/2 cos, by Horn
@@ -159,7 +161,7 @@ gainsh:
     mpy x1,x0,b              ;       b = right by Horn
     move a,x:(r3+$17)        ;       where the left level is to go              [=GT1]
     move b,x:(r3+$21)        ;       and the right                              [=GT2]
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     bra readers
 ; --- its delays: half the line, more or less the sine by Doppler; the right level glides
 delaysh:
@@ -175,7 +177,7 @@ delaysh:
     move b,x:(r3+$4)         ;                                                  [=TG2]
     asr #$5,a,a
     add x1,a
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r3+$7)         ;                                                  [=G2@1]
     bra readers
 ; --- the drum's speed
@@ -193,7 +195,7 @@ speedd:
     mpy x1,x0,a
     asr #$2,a,a              ;       the drum is four times as heavy
     add b,a
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r2)            ;                                                  [SPD]
     bra readers
 ; --- its place, its sine and its delay
@@ -212,7 +214,7 @@ sind:
     move #$40,a              ;       a = half the line
     move b,x0                ;       x0 = the sine (limited)
     mac x1,x0,a              ;       a = half the line and the swing
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r3+$1)         ;                                                  [=TG3@1]
     bra readers
 ; --- its cosine and its level, which glides
@@ -237,24 +239,25 @@ cosd:
     sub b,a
     asr #$5,a,a
     add b,a
-    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the lines   [C128] [WI]
+    move x:(r3)+,x1  y:(r4)+,b    ;       the readers begin: x1 = 128; b = where the lines are written; r4 = the delays   [C128] [WI]
     move a,x:(r2)            ;                                                  [G3]
 ; === every sample: the lines, the three readers, the outputs
 readers:
-    move r4,x0
-    add x0,b  x:(r3)+,a      ; b = the horn's cell; a = 256                                   [C256]
-    add x0,a  r3,r2          ; a = past the lines: the three delays' place; r2 = the readers' X words from here on
+    move r3,x0               ; x0 = here (the readers' second X word)
+    add x0,b  x:(r3)+,a      ; b = here and the lines' place; a = how far it is from here past the X words   [CEND]
+    add #<$30,b              ; b = the horn's cell: the lines begin 48 words from here             [+LINES]
+    add x0,a  r3,r2          ; a = past this module's X words; r2 = the readers' X words from here on
     add x1,b  b1,r1          ; b = the drum's cell; r1 = the horn's
-    move a1,r4
+    move a1,r3               ; r3 = past this module's X words
     move b1,r5               ; r5 = the drum's cell
-    lua (r3+$2f),r3          ; r3 = past this module's X words (and the three registers are ready)
-    move y1,y:(r1)+          ; the horn's part into its line; r1 = its readers' place, one on
-    move y1,y:(r1+$3f)       ; and 64 on
-    move x:(r2)+,a  y:(r4),y1     ; a = the drum's delay to go to; y1 = its delay                  [TG3] [D3]
-    sub y1,a  y0,y:(r5)+     ; the drum's part into its line
+    move x:(r2)+,a           ; a = the drum's delay to go to                                  [TG3]
+    move y1,x:(r1)+          ; the horn's part into its line; r1 = its readers' place, one on
+    move y1,x:(r1+$3f)       ; and 64 on
+    move y:(r4),y1           ; y1 = the drum's delay                                          [D3]
+    sub y1,a  y0,x:(r5)+     ; the drum's part into its line
     asr #$3,a,a
     add y1,a                 ; the delay follows where it is to go
-    move y0,y:(r5+$3f)       ; and 64 on
+    move y0,x:(r5+$3f)       ; and 64 on
     move a,x1  a,y:(r4)+     ; x1 = the delay; kept                                           [D3]
     mac x1,#$11,b            ; b1 = the drum reader's cell; b0 = the part of a sample
     move x:(r2)+,a  y:(r4),y1     ; a = the left horn's delay to go to; y1 = its delay             [TG1] [D1]
@@ -264,8 +267,8 @@ readers:
     move r1,b                ; b = the horn readers' place
     move a,x1  a,y:(r4)+     ; x1 = the delay; kept                                           [D1]
     mac x1,#$11,b            ; b1 = the left reader's cell, one on; b0 = its part
-    move y:(r5)+,x0          ; x0 = the drum's sample
-    move y:(r5),a            ; a = the one after
+    move x:(r5)+,x0          ; x0 = the drum's sample
+    move x:(r5),a            ; a = the one after
     sub x0,a  b1,r5          ; r5 = the left reader
     move b0,y1               ; y1 = the left's part of a sample
     move a,x1                ; x1 = the step between the two (limited)
@@ -275,17 +278,17 @@ readers:
     sub y0,b
     asr #$3,b,b
     add y0,b  a,x:(r2)+      ; the drum kept (limited)                                        [S3]
-    move y:(r5)-,a           ; a = the left's later sample
+    move x:(r5)-,a           ; a = the left's later sample
     move b,x1  b,y:(r4)+     ; x1 = the delay; kept                                           [D2]
     move r1,b                ; b = the horn readers' place
     mac x1,#$11,b            ; b1 = the right reader's cell, one on; b0 = its part
-    move y:(r5),x0           ; x0 = the left's sample
+    move x:(r5),x0           ; x0 = the left's sample
     sub x0,a  b1,r5          ; r5 = the right reader
     move b0,y0               ; y0 = the right's part of a sample
     move a,x1                ; x1 = the step (limited)
     mpysu x1,y1,a
-    asr a  y:(r5)-,b         ; b = the right's later sample
-    add x0,a  y:(r5),x0      ; a = the left horn between its two samples; x0 = the right's sample
+    asr a  x:(r5)-,b         ; b = the right's later sample
+    add x0,a  x:(r5),x0      ; a = the left horn between its two samples; x0 = the right's sample
     sub x0,b
     move a,x:(r2)-           ; the left kept (limited)                                        [S1]
     move b,x1                ; x1 = the step (limited)
