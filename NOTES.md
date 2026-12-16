@@ -2396,3 +2396,131 @@ from the second after).
 | tzfm | audio | 44 | 56 | 43 | 52 | 6.5 | 6.6 |
 | wave | audio | 154 | 182 | 145 | 155 | 22.8 | 19.8 |
 | all 53 | | 5940 | 6924 | 5781 | 6491 | | |
+## The Rotary at half its cycles (2026-12-16, zombieFredrik)
+
+The Rotary was 161 cycles on its dearest way as G1-Emu counts and 209 on the chip, with the pipeline's stalls
+("Pipeline stalls", above: 31 of them a move reading an accumulator the line before had computed or loaded, 14
+an address made from a register just written, 3 at its end). It is **107, and none of them a stall**, and puts out the same
+words. Nothing it computes changed: the same sums in the same order of rounding and limiting, each knob's word
+read by the same slow job on the same sample of the round. NME's load figure goes from 26.7 to 13.7 % of a DSP;
+a DSP alone takes seven (it took three).
+
+| | Before | Now |
+| --- | --- | --- |
+| Cycles, the dearest way, as G1-Emu counts | 161 | 107 |
+| With the pipeline's stalls (what the OS is told) | 209 | 107 |
+| Words of code | 275 | 205 |
+| X words | 297 | 52 |
+| Y words | 0 | 260 |
+
+**Where the cycles were, and are** (the dearest way, with stalls):
+
+| Part | Before | Now | What changed |
+| --- | --- | --- | --- |
+| Which slow job, and the jump to it | 12 | 4 | the job's distance comes from memory straight into r1, three lines before `bra r1` (it was a word shifted in an accumulator, moved to r1 and used by the next line: 4 of the 12 were waits); finding it is three of the head's lines |
+| The dearest job | 34 | 23 | its own words in a row through r2; the last job runs into the readers |
+| The split | 20 | 16 | the head, which does three things at once: the split in `a`, and beside it in `b` the job's place (it was in the row above) and the lines' place (it was in the row below) |
+| The lines' cells and their four writes | 39 | 14 | two address registers and two writes 63 on (`y:(r1+$3f)`), where it was four registers each used by the line after it was loaded (two waits of three cycles and seven of one); r4 and r3 are taken to their ends here too |
+| Three readers | 93 | 41 | below (the 93 with their levels' multiplications) |
+| The outputs and the end | 11 | 9 | the three levels' multiplications are here now; r3 and r4 are at their ends long before the slot (4 of the 11 were waits) |
+
+What paid, in the order of what it gave:
+
+- **Two chains that take turns.** A value computed in an accumulator cannot be moved by the next line without
+  a cycle's wait, and the old source was one chain: compute, move, compute. Now the split runs in `a` while
+  `b` finds the job and steps the lines' place, and a reader's interpolation runs in one accumulator while the
+  next reader's delay glides in the other. Every move of a computed value has another chain's line before it.
+- **The slow job's words in a row.** `X[JP]` is where the job's own words are; the head turns it into r2 and
+  takes two words there: the job's distance from the jump (to r1) and the next job's place (kept in `JP`). The
+  job reads its words as `x:(r2)+`, most of them beside a computation. A word two jobs share, or a job and the
+  readers, is read by its distance from r3 (`x:(r3+$n)`, 2 cycles), which stands still while a job runs. The
+  distances are no numbers in the source: `build.py` works them out from the marks `@jump` and `@job0`..`@job7`
+  and puts them into the X data, and it checks every `x:(r3+$n)` against the name in its comment (`[=NAME]`).
+- **The longest job last.** A job ends with a branch to the readers (4 cycles) but for the last, which runs into
+  them: the drum's cosine and level, 23 cycles, as the horn's delays are with their branch (19 and 4).
+- **The readers' first line in each job's last free line.** A job ends "compute, a line, store": the line
+  between is the readers' first instruction (a move of two words), so the readers are a line shorter on every
+  way.
+- **The lines and the three delays in Y.** A delay and where it is to go come in one move
+  (`x:(r2)+,a y:(r4),y1`), and the lines' 256 words are out of X, where a DSP's room is short (a patch has
+  1,472 words of each). r4 is taken past the lines by an addition and ends past its Y words by itself.
+- **A reader in eight computations** (it was eleven): the delay glides (three); `mac d,#$11,acc` on an
+  accumulator that holds the line's cell gives the reader's cell in its upper half and the part of a sample in
+  its lower (it was a shift, an add, a copy, two shifts); the step between the two samples, limited as before,
+  times that part is `mpysu` (signed by unsigned: the part is the lower half as it lies, where the signed
+  multiplication needed it shifted right first), the product halved and the earlier sample added.
+- **r3 past the X words early.** The readers' X words are read through r2; r3 goes to its end by an `lua` in
+  the three cycles the readers' address registers have to wait before their first use anyway.
+- Small ones: `subl` for "twice this less that"; `mac x0,#$9,a` for a rotor's step; the lines' place stepped
+  with `add #$3f` / `and #$3f` (as -1 it left the accumulator's upper byte set, which a whole-accumulator
+  store would have limited); the drum between its samples waits in an X word, the left horn too.
+
+**The registers.** r1, r2 and r5 are used as Clavia's own audio modules use them (loaded and used inside the
+module; in the 3.03's audio code r1 is in 15 instructions, r2 in 130, r5 in 129), each written three
+instructions or more before an address is made from it. No n or m register, no r0, r6 or r7. A job keeps y0
+and y1 (the two halves of the split) and works in a, b, x0, x1.
+
+**How "the same words" was measured.**
+- *The DSP code alone, on G1-Emu's DSP core* (a scratch harness: the old source and the new, each as the chain
+  runs it, word 0 in the slot before; every register but r3 and r4 set to noise before each sample, r3 and r4
+  checked after it, every other X and Y word checked untouched): random sound (sines, squares up to the rails,
+  noise, silence), a random Fast, and a knob's words changed on the same sample in both, about one step in 670
+  samples. 6 million samples with 8,900 knob steps on the source as it is here (and as many on the way to it),
+  interpreter and JIT: every output word the same.
+- *In G1-Emu's bench*, the build before against this one (`tests/same_words.py`): the demo, and every case of
+  `check_rotary.py` (its 19 that sound: stopped, each half alone, Tremolo, Doppler, Rate 0 and 127, a Constant at
+  Fast, Speed from slow to fast at 1 s with Accel 0, 64 and 127; 1 to 10 s each) with no note sent: **the same
+  words from the first sample**, 14.3 million words in all, the four with a Speed step too. With the check's
+  own note (60 at 0.05 s) the low-tone cases differ from the note on, and so does the old build against itself
+  with 37 X words more (the same DSP code): the 68k hands the note to the MasterOsc a sample apart from build to
+  build, and the rotors do not follow it.
+- *Knobs moved while it plays* (the demo on the rack's ROM and on the 3.03b as `os =`, where the patch starts
+  12 samples later in the new build and the words are the same at that lag): after a step of Doppler, Horn or
+  Drum the same words within 5 ms; after Tremolo within 31 ms (its four words reach the DSP over several
+  rounds, and the levels glide); after Rate, Accel or Speed only if the word reaches the DSP at the same moment
+  in both builds, and the 68k takes the editor's message at another point of its loop in each (G1_HPTRACE: 2 to
+  70 microseconds apart): of fourteen Rate steps six were the same words to the end (the word at the DSP within 15
+  microseconds in both), the eight others (28 to 282 microseconds apart: three to thirty samples) differ from the
+  step on at the same levels, as two rotors that took their new speed some rounds apart do; of seven Speed steps
+  six the same and one (95 microseconds apart) not; Accel alone, the rotors at their speed, moves nothing. The
+  old build against itself with 37 X words more, the same DSP code: five Rate steps of five differ.
+- *The lines in Y.* The words are the same from the first sample of every one of those runs: the lines'
+  first contents (zeros, from the Y data) are there when the module's first sample runs, as they were in X.
+
+**Six voices of the Organ and the Rotary** (the patch that was out of time on a real Key, "A margin on the
+cycles"; `organ-rotary-session.pch` on the 3.03b with every module and the panel as `os =`, one note, 2 s, in
+the bench that counts the stalls and a DSP's missed sample clocks, `ext/build-stalls`):
+
+| Build | Voices | Where the OS puts it | DSP 0, cycles of 864 | of them waited | DSP 1 | Clocks missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| before, told the plain count (161: as the image that was noisy on the Key) | 5 | all on DSP 0 | 856.2 | 135.5 | 62.5 (empty) | 0 |
+| | 6 | all on DSP 0 | 863.8 | 142.8 | 62.5 | 16,492 on DSP 0 in 2 s |
+| before, told with stalls (209) | 5 | voices DSP 0, Rotary DSP 1 | 628.7 | 94.0 | 293.1 | 0 |
+| | 6 | voices DSP 0, Rotary DSP 1 | 737.7 | 112.7 | 293.1 | 0 |
+| now (107) | 5 | all on DSP 0 | 761.0 | 94.0 | 62.5 | 0 |
+| | 6 | voices DSP 0, Rotary DSP 1 | 737.7 | 112.7 | 197.8 (0 waited) | 0 |
+
+Five voices and the Rotary are on one DSP again, with 103 cycles to spare where the old Rotary left 8. Six
+voices still send the Rotary to DSP 1, and rightly: six voices take 738 cycles with the kernel, the Rotary with
+the PolyAreaIn and the 2Output 135 more, 873 of 864. What is in the way now is the Organ (19 cycles waited a
+voice: the stalls agent's reordering takes them out), not the Rotary: on DSP 1 it is 135 cycles a sample with
+its neighbours where it was 231. With knobs moving (every Rotary knob stepped in 4 s), registers poisoned
+`a5a5a5a5` and 0, G1_HANGCHECK: no stop, no clock missed, five and six voices and the demo. This patch is no
+measure of the words: it needs a played note, and the old build against itself with 37 X words more has no
+stretch of the same words in it either (the Organ's wheels and the rotors run free of the note); old and new
+play it at the same level to four digits (rms 0.0203 and 0.0202 of full scale, left and right).
+
+**Not on a real G1.** Forms Clavia's modules do not have, or have elsewhere: `mpysu` with y1 as the unsigned
+operand (Clavia has `mpysu x0,y0,b` and `mpysu x1,y0,b`, in control-rate code); `mac S,#n` with n = 17 and 9
+(Clavia: `mac x1,#$2,a`, audio rate); a displaced write in Y through r1 and r5 (`y:(r1+$3f)`; Clavia's
+displacements are on r3 and r4); `move a,x1 a,y:(r4)+` (one accumulator to a register and to Y in one move:
+the manual's R:Y move, not seen in the 3.03); `bra r1` stays (Clavia has none; the Rotary has had it on the Key
+since it was made), with r1 now loaded from memory (`move x:(r2)+,r1`) three lines before. The emulator runs
+them all as the manual says, interpreter and JIT alike.
+
+**Left on the table.** The interpolation as two products of the samples themselves (no step between them,
+so no limit on it) would be two or three cycles less a reader, and another sum when two neighbouring samples
+are more than full scale apart: not the same words, not done. A slow job's work spread more evenly over the
+round would take a cycle or two off the dearest, and move the sample on which a knob's word is read: not done.
+The readers are 41 cycles for 24 computations: what is left is moves that have no computation to ride on (an
+address register's load, the two halves of a product).
