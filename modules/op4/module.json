@@ -16,7 +16,7 @@
   "about": [
     "Four operators, each a sine with a ratio to the note (Ratio 0 is a half, 1 to 31 as they say, Fine up to almost twice that, Detune 63 cents either way), a Level of half a decibel a step and an envelope: Attack, Decay to Sustain, Release. An operator at full level moves the phase of the one it goes into two cycles each way. Operator 4 can go into itself (Feedback): a sine towards a sawtooth, then noise.",
     "Algorithm wires them. 1: 4 into 3 into 2 into 1. 2: 4 and 3 into 2 into 1. 3: 4, and 3 into 2, into 1. 4: 4 into 3, and 2, into 1. 5: 4 into 3 and 2 into 1, two pairs. 6: 4 into 3, 2 and 1. 7: 4 into 3, with 2 and 1 alone. 8: all four heard. What is heard goes to Out; operator 3 has an output of its own as well, so algorithm 5's two pairs can go two ways.",
-    "What a keyboard has not: an input an operator, straight into its phase, as strong as an operator at an oscillator's level. Another Op4's Out there makes eight operators; an oscillator, a filter's output, noise or speech there is modulation no algorithm has. Bright turns all the modulation inside up and down at once, and its input moves it: a pedal, an envelope, an LFO on the brightness.",
+    "What a keyboard has not: an input an operator, straight into its phase, as strong as an operator at an oscillator's level. Another Op4's Out there makes eight operators; an oscillator, a filter's output, noise or speech there is modulation no algorithm has. Bright turns the modulation between the operators (the algorithm's ways) up and down at once, and its input moves it: a pedal, an envelope, an LFO on the brightness.",
     "Vel takes the key's velocity. An operator's Velocity knob says how much of its level a soft key loses: on the operators that are heard it is loudness, on the others brightness. With nothing in Vel a key counts as the softest, so the knobs come at 0.",
     "A new key starts the four phases from 0, so every note begins alike."
   ],
@@ -66,7 +66,7 @@
     "velocity 4": "How much of operator 4's level a soft key takes away: nothing at 0, almost all of it at 127 for the softest key. On an operator that is heard this is loudness, on the others brightness.",
     "algorithm": "How the operators are wired, shown as 1 to 8. 1: 4 into 3 into 2 into 1. 2: 4 and 3 into 2 into 1. 3: 4, and 3 into 2, into 1. 4: 4 into 3, and 2, into 1. 5: 4 into 3 and 2 into 1, two pairs. 6: 4 into 3, 2 and 1. 7: 4 into 3, with 2 and 1 alone. 8: all four heard.",
     "feedback": "Sends operator 4 back into itself: a plain sine at 0, then towards a sawtooth as it is turned up, and noise at the top.",
-    "bright": "Turns the modulation between the operators up and down, all at once: as the levels set it at 127, none at 0, where no operator moves another. The Bright input adds to it.",
+    "bright": "Turns the algorithm's modulation between the operators up and down, all at once: as the levels set it at 127, none at 0, where no operator moves another through the algorithm. Operator 4's Feedback and the In 1-4 inputs are not turned by it. The Bright input adds to it.",
     "level": "Volume of Out: silence at 0, loudest at 127. Out 3 does not go through it."
   },
   "inputs": {

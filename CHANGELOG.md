@@ -3,6 +3,15 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-17
+
+- [docs] zombieFredrik, Claude: **Monk's Head and Op4's Bright say what they do** (#25, #26). Monk: Head 0 puts the
+  formants at three quarters (monk.asm multiplies each formant's angle by it), which sounds like a bigger head, so
+  the tip is now "Head up for a child or a mouse, down for a giant", and the about and the knob's text say which way
+  is bigger. Op4: Bright scales the algorithm's six ways between the operators (op4.asm, [11] and on), not operator
+  4's Feedback nor In 1-4; the about and the knob's text say so. Text only; the DSP question in #26 is apart.
+  Checked: both module.json parse.
+
 ## 2026-12-16
 
 - [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the
