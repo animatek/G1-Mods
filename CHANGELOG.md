@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the
+  reason: r0; control-rate code only r2-r5; r3/r4 left exactly past a module's data, r2 the scratch register;
+  a `lua` moves r3 at most 15 words; a module charged its dearest way (787 of 864 cycles a DSP); stalls
+  declared, no margin; moves free in an instruction that computes; host commands waited on; the size the
+  OS defines; knob laws on the 68k; a frame's subtype; the scales; measuring with the same bytes and the
+  synth's own answer; the suite's flags; the Micro; R numbers and `real_g1` for real G1s. Checked: every
+  rule against the NOTES section or CHANGELOG entry it names.
 - [docs] zombieFredrik, Claude: **the real-G1 marks brought up to date.** Cartesian, Slope, PLL, Follow, DirtySpike,
   DirtySpkB and TZFM's Sync have played on Fredrik's Key with R21 (every module of R21, his word), so their
   `real_g1` notes go; Strike, new in R25 and played in G1-Emu only, gets one. Checked: check_web_bundle ALL OK.
