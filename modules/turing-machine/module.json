@@ -5,6 +5,7 @@
   "summary": "A looping random shift register: CV, eight gates, Prob, Length 1–16, Lock, Scale, LEDs.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Music Thing Modular Turing Machine",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 123,

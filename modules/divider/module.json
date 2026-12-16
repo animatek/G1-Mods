@@ -6,6 +6,7 @@
   "summary": "A clock divider with two rows of sixteen buttons: a button marks a division, a row's gate is any of its marked divisions firing, and the divisions can be turned under the buttons. Clk, Rst, two rotation CVs; A, B, Logic, Val; 2 x 16 buttons, Rot A, Rot B, Logic, Span; three LEDs.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

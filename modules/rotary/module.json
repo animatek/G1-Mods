@@ -6,6 +6,7 @@
   "summary": "A rotary speaker: the sound split into a horn and a drum that turn at their own speeds, each with the pitch's rise and fall and the tremolo of its turning, the horn in stereo. Fast and In; Speed, Rate, Accel, Doppler, Tremolo, Horn, Drum.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Rotary speaker",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

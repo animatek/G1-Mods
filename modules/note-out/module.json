@@ -5,6 +5,7 @@
   "summary": "A gate and a note out of the G1's MIDI OUT, as the G2's NoteSend: Chan, Vel, Mute, Gate thru.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Nord Modular G2's NoteSend",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 56,

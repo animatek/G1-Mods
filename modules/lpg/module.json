@@ -6,6 +6,7 @@
   "summary": "A vactrol low pass gate after the Buchla 292: a lowpass and a VCA that open and close together, slowly, with a Ping input that strikes it.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Buchla 292 low pass gate",
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 117,

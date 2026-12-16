@@ -17,6 +17,7 @@ which NME loads on top of Clavia's and offers only to a synth whose OS has them 
 import os
 import re
 import sys
+from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patch_rom  # noqa: E402
@@ -97,6 +98,16 @@ def with_presets(m, mods):
     return mods[:at] + "\n    <!-- preset(s), from the module's patches (module.json, \"presets\") -->" + lines + mods[at:]
 
 
+def with_credits(m, mods):
+    """The entry with who made the module and what it is based on (module.json's "author" and "based_on"),
+    as two string attributes at its end: NME's Inspector shows them as By and Based on. An empty based_on
+    is left out."""
+    lines = "".join(f'\n    <attribute name="{k}" type="string" value="{escape(m.meta[k], {chr(34): "&quot;"})}" />'
+                    for k in ("author", "based_on") if m.meta.get(k))
+    at = mods.rindex("\n  </module>")
+    return mods[:at] + lines + mods[at:]
+
+
 def entries(m):
     """A module's two entries for NME, (modules.xml's, the theme's), each starting with a newline.
     A frame's variant keeps its own entries as they would be for a module of its own, and gets here what
@@ -105,7 +116,7 @@ def entries(m):
     it stands) and the custom parameter that holds the subtype."""
     read = lambda f: "\n" + open(os.path.join(m.dir, f), encoding="utf-8").read().rstrip("\n")
     mods, theme = read("nme-modules.xml"), read("nme-theme.xml")
-    mods = with_presets(m, with_load(m, mods))
+    mods = with_credits(m, with_presets(m, with_load(m, mods)))
     if not m.variant:
         return mods, theme
     frame, sub = m.variant

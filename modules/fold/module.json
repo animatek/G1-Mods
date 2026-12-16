@@ -6,6 +6,7 @@
   "summary": "A Serge-style wavefolder, or a wrapper: Fold, Symm, a CV input for each, Out, and Mode.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Serge wavefolder",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

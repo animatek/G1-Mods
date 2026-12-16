@@ -6,6 +6,7 @@
   "summary": "The \"ugly saw\": a sawtooth held at a level for a moment after each wrap, then overdriven. A slave oscillator: Pitch, Fine, Width, Notch, Level, and Clean to round its steps.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Mutable Instruments Braids CSAW (the Yamaha CS-80's saw)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

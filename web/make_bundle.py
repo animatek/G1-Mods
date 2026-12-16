@@ -36,7 +36,7 @@ TOOLS = ("*.py", "*.m68k")                  # tools/: the builder's Python and t
 LEFT_OUT = ("check_*.py", "make_*.py", "*.pch", "*.s", "nme-*.xml", "module.es.json", "*.pyc", ".*")
 IMAGES = ("*.png", "*.webp", "*.jpg", "*.jpeg", "*.gif")   # a module's pictures: modules/<name>/images/
 # Optional module.json fields the page reads: the text, a video URL, per-image captions, per-patch notes.
-OPTIONAL = ("about", "usage", "notes", "credits", "status", "video", "image_captions", "patch_notes", "micro", "micro_why", "real_g1")
+OPTIONAL = ("about", "usage", "notes", "credits", "based_on", "status", "video", "image_captions", "patch_notes", "micro", "micro_why", "real_g1")
 
 # The guide pages on the web are the same text as these files: docs/<name>.md -> bundle["guides"][<name>].
 GUIDES = ("install", "recovery", "turing-scale", "nme-g1emu", "clock-reset", "modular")

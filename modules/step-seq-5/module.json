@@ -5,6 +5,7 @@
   "summary": "Eight bipolar knobs, one a step, with Steps, Start, Reverse, Level, Rnd/Clr and step LEDs.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Bogaudio ADDR-SEQ",
   "licence": "GPL-3.0-only",
   "version": "0.2.0",
   "nme_after": 91,

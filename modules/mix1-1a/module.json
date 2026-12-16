@@ -5,6 +5,7 @@
   "summary": "One-input chain mixer, as the G2's (its Lin/dB/Exp curves still missing).",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Nord Modular G2's Mixer 1-1 A",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 19,
