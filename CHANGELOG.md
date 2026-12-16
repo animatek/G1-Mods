@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [lpg] zombieFredrik, Claude: **LPG: 109 -> 99 cycles on the chip's dearest way (83 -> 80 as G1-Emu counts), the same
+  words out.** `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 13.9 -> 12.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: lpg.pch
+  sounds only with its note: the levels +1.0014 dB, +1.0014 dB; lpg.pch with its Level opened by a knob and no note:
+  the same words from 0.27 s on (262,126 words), and with four knobs set from 0.46 s (with a note its ping meets a
+  free oscillator where the note finds it: the build before alone gives an rms of 7.2 to 10.8 by when the note comes);
+  `check_lpg.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
 - [pll] zombieFredrik, Claude: **PLL: 62 -> 60 cycles on the chip's dearest way (50 -> 50 as G1-Emu counts), the same
   words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line of
   moves alone riding on a neighbour). NME's load 7.9 -> 7.7. Checked: `dspsame.py` against the source before (the same
