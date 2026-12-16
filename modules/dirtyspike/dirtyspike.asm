@@ -60,6 +60,11 @@
 ; (audio rate: Clavia's sample interrupt does not run inside the audio code).
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 200 -> 188 cycles on the chip's dearest way (160 ->
+; 159 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = In
     move x:(r3)+,a y:(r4),y0 ;      a = Drive's knob / 512; y0 = g
     add y0,a x:(r3)+,x1     ;       x1 = 1/512
@@ -91,13 +96,13 @@
     abs b
     abs a
     add x1,b                ;       |u + L| - 1
-    add x1,a y0,x1          ;       |u - L| - 1; x1 = -L
     neg b
     clr b iflt              ;       v-
+    add x1,a y0,x1          ;       |u - L| - 1; x1 = -L
     neg a b,y:(r4)+         ;       Y v-
     clr a iflt              ;       v+
-    move x:(r3),b a,y:(r4)  ;       b = u1; Y v+
-    sub x0,b x0,x:(r3)+     ;       u1 - u; u1 = u
+    move x:(r3),b           ;       b = u1; Y v+
+    sub x0,b x0,x:(r3)+ a,y:(r4) ;       u1 - u; u1 = u
     abs b x:(r3),a          ;       a = L1
     sub x1,a x1,x:(r3)+     ;       L1 - -L; L1 = -L
     abs a
@@ -106,16 +111,16 @@
     move b,x0               ;       x0 = step, at most 1
     mpy x0,y1,a x:(r3)+,b   ;       alpha step; b = DM64
     max a,b x:(r3)+,y1      ;       b = m; y1 = c3
-    move b,x0               ;       x0 = m
     clb b,a
+    move b,x0               ;       x0 = m
     normf a1,b              ;       b = x
+    add #<$8,a
     move x:(r3)+,b b,y0     ;       b = c2; y0 = x
     mac y1,y0,b
     move x:(r3)+,b b,y1     ;       b = c1
     mac y1,y0,b
     move x:(r3)+,b b,y1     ;       b = c0
     mac y1,y0,b x:(r3)+,y0  ;       C1 y; y0 = CE
-    add #<$8,a
     normf a1,b              ;       b = rho
     mpy y0,x0,a #$80,y0     ;       m CE; y0 = -1
     asl #$2,a,a
@@ -126,15 +131,15 @@
     max a,b                 ;       b = rhoM
     sub b,a b,x0            ;       rho - rhoM; x0 = rhoM
     asl #$6,a,a             ;       -G
-    tfr x1,b a,x1           ;       b = -L; x1 = -G
+    tfr x1,b                ;       b = -L
     abs b #$80,y1           ;       |L|; y1 = -1
-    add y1,b
+    add y1,b a,x1           ;       x1 = -G
     asl #$4,b,b
     move b,y1               ;       -p
     mpy x0,y1,a x:(r3)+,x0  ;       -p rhoM; x0 = -K
     mpy y1,x1,b a,y1        ;       b = PG; y1 = -p rhoM
-    mpy x0,y1,a b,x1        ;       a = PIE; x1 = PG
-    add y0,b y:(r4)+,y0     ;       b = E2; y0 = v+
+    mpy x0,y1,a             ;       a = PIE
+    add y0,b b,x1 y:(r4)+,y0 ;       b = E2; y0 = v+; x1 = PG
     tfr y0,a a,x0           ;       a = v+; x0 = PIE
     mac -x1,y0,a b,y:(r4)+  ;       v - X; Y E2
     add a,b                 ;       e - z
@@ -153,15 +158,15 @@
     add x1,b a,y0
     mpy y0,x0,a
     asl #$b,a,a
+    move y:(r4),x0          ;       x0 = vk+
     move a,y1
     mac -y1,y0,b            ;       vk-
     clr b iflt
-    move y:(r4),x0          ;       x0 = vk+
     move y:(r4-$4),y1       ;       y1 = alpha
     mpy x0,x0,a b,y0        ;       a = vk+^2; y0 = vk-
     mpy y0,y0,b a,x1        ;       b = vk-^2; x1 = vk+^2
-    move x:(r3)+,a b,y0     ;       a = 1; y0 = vk-^2
-    sub y1,a                ;       1 - alpha
+    move x:(r3)+,a          ;       a = 1
+    sub y1,a b,y0           ;       1 - alpha; y0 = vk-^2
     tfr a,b
     mac y1,x1,a             ;       a = q+
     mac y1,y0,b a,y0        ;       b = q-; y0 = q+
@@ -184,11 +189,11 @@
     move y:(r4-$3),y0       ;       y0 = v-
     mpy x1,y0,b             ;       b = F(v-)
     sub b,a                 ;       a = S
-    tfr a,b a,y:(r4)        ;       b = S; Y[5] = S
+    tfr a,b                 ;       b = S; Y[5] = S
     asr b r1,x0             ;       S / 2; x0 = u
-    add b,a
-    neg a                   ;       a = -1.5 S
-    mpy x0,x0,b x:(r3)+,x1  ;       b = u^2; x1 = c1
+    add b,a a,y:(r4)
+    mpy x0,x0,b             ;       b = u^2
+    neg a x:(r3)+,x1        ;       a = -1.5 S; x1 = c1
     mac x1,x0,a b,y0        ;       + c1 u; y0 = u^2
     mpy y0,x0,b x:(r3)+,x1  ;       u^3; x1 = c3
     mpy y0,y0,b b,y1        ;       u^4; y1 = u^3
@@ -201,15 +206,14 @@
     mac y1,x1,a             ;       + c15 u^15: a = T - 1.5 S
     move y:(r4-$6),y1       ;       y1 = cc
     tfr y0,b a,x0           ;       b = S; x0 = T - 1.5 S, held
-    mac x0,y1,b             ;       b = y, the first DirtySpike's
     sub x0,a                ;       what the limiter cut
     asr a
-    move a,x0
+    mac x0,y1,b a,x0        ;       b = y, the first DirtySpike's
     mac x0,y1,b x:(r3)+,a y:(r4),y0 ; a = Level's knob; y0 = Level
     mac x0,y1,b             ;       b = y, nothing held
-    sub y0,a b,x0           ;       x0 = y, held to -1..1
+    sub y0,a                ;       x0 = y, held to -1..1
     asr #$9,a,a
-    add y0,a                ;       Level, a sample on
+    add y0,a b,x0           ;       Level, a sample on
     sub x0,b a,y1           ;       b = the part of y over 1; y1 = Level
     mpy x0,y1,a b,x1        ;       x1 = the part over 1
     mac y1,x1,a y1,y:(r4)+  ;       Level kept

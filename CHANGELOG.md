@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike: 200 -> 188 cycles on the chip's dearest way (160 -> 159 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 25.6 -> 24.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on dirtyspike-strikefold.pch; the same words with no note on dirtyspike-angle.pch, dirtyspike.pch (it follows
+  the note, which lands a sample apart on two builds); `check_dirtyspike.py`: ok; its knobs moved on the 3.03b (`os
+  =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every parameter) and
+  check_live_add on the build with all of them (the entry that closes these, above).
 - [tools] zombieFredrik, Claude: **a distance between two labels as an immediate, `#(there-here)`** (and
   `#(there-here)/2`), in `tools/dspasm.py`: the one thing the assembler writes itself. Organ, OP4, Monk, the Reverb
   (and the Rotary) keep "the next turn's code is n words past the jump" as numbers typed in their sources, and a
