@@ -2524,3 +2524,23 @@ are more than full scale apart: not the same words, not done. A slow job's work 
 round would take a cycle or two off the dearest, and move the sample on which a knob's word is read: not done.
 The readers are 41 cycles for 24 computations: what is left is moves that have no computation to ride on (an
 address register's load, the two halves of a product).
+
+**A word the 68k reads, and a check that read another message's first byte (2026-12-16).** After the merge
+`check_cartesian.py` said "Step LEDs: the meter carried cells [0 ... 15, 240]". No cell was 240, and none can be:
+the value routine (`value_routine`) answers the word as it is up to its maximum and 16 above it. The PC Port's
+log has it: `f0 33 50 06 01 3a 00` `f0 33 58 06 01 7f 01 f7` `f0 33 50 06 01 3a 00 01 00 ...`: the OS broke a
+meter message off after two bytes to send another first (its answer to a patch packet), then sent the meter
+message again from its start, and the check took the byte after `3a 00`, the other message's $F0 = 240, for the
+cell. When the two fall together is a matter of when the patch is compiled, which every change of a module's
+length moves. Nine checks read meter and light messages this way; six asked for a whole message already
+(`pc[at + 18] == $F7`), Cartesian's, the 5-Step Seq's and the FlipFlop's did not, nor `tests/check_leds.py`
+for a Lights message: they do now.
+What was asked on the way, and looked at: could reordering make the 68k read a word half done (a light's, a
+meter's, a poll's: it reads through the host port at a moment of its own)? `dspsame.py` now compares, for every
+memory word, each value it held on the way and their order, not only the last: the 35 reordered sources against
+the sources before give every word the same values in the same order on every way through (Organ, OP4, Monk and
+the Reverb with their distances put back as the numbers they were). So no word is a scratch word now that was
+not, none is written more often, and none holds a value it did not hold before; the instruction that writes it
+may stand some lines from where it stood, in the same pass, which a reader at a moment of its own cannot tell
+from the pass having started those cycles later. The 24 types with a word the 68k shows (`led`, `steps`, `bits`)
+write it at most once a pass, the Divider's bits and the FlipFlop's LED twice on some ways, as before.

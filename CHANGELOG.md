@@ -5,6 +5,23 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
+  light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off
+  for another gave the Cartesian's check a cell of 240; these three read the same way and had not failed). Two of
+  them are Animatek's modules' checks: a commit of its own, to take or leave. Checked: `check_step_seq_5.py`,
+  `check_flipflop.py`, `tests/check_leds.py` (15 modules): OK.
+- [tests] zombieFredrik, Claude: **`check_cartesian.py`'s "the meter carried cells [0 ... 15, 240]" was the check,
+  not the Cartesian**: the OS breaks a meter message off to send another first (its answer to a patch packet) and
+  sends it again whole, and the check read the byte after `3a 00`, the other message's $F0, as the cell (the PC
+  Port's log: `f0 33 50 06 01 3a 00 | f0 33 58 06 01 7f 01 f7 | f0 33 50 06 01 3a 00 01 ...`; the value routine
+  cannot answer more than 16). It reads whole messages now, as six of the nine such checks did; so do the 5-Step
+  Seq's and the FlipFlop's checks and `tests/check_leds.py` (the same reading, not failed yet). No module's code
+  changes: the ROM is the one of before. Asked with it, and audited: `tools/dspsame.py` now compares every value a
+  memory word held on the way and their order, not only the last, so a word the 68k reads at a moment of its own (a
+  light, a meter, a poll) can hold nothing in a reordered source that it did not hold before: the 35 reordered
+  sources against their sources before are the same on every way through by that too; the 24 types with an `led`,
+  `steps` or `bits` word write it as often a pass as before. Checked: `check_cartesian.py`, `tests/check_leds.py`,
+  `check_step_seq_5.py`, `check_flipflop.py` (below). NOTES.md, "A word the 68k reads".
 - [modules] zombieFredrik, Claude: **the stalls won back where another order computes the same: 35 modules, the
   entries below, a commit each.** Over all 53 modules the cycles on the chip go from 6,924 to 6,491 (5,940 to 5,781 as
   G1-Emu counts: a line of moves alone that rode on a neighbour is a cycle less there too); what the OS is told and
