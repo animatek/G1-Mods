@@ -94,6 +94,21 @@ PACKOS_DATA = _PACKOS == "data"
 # (2026-12-13; it was $330000, the package's 65,536 the limit). packos.compose refuses an overlap.
 PKG_FLASH, DATA_FLASH, DATA_FLASH_END = 0x326000, 0x33B000, 0x360000
 FREE = RUN = 0x1C6000      # where the package runs: every address in it is a RUN address
+# The Micro (2026-12-16; NOTES.md, "Every module on the Micro"): its OS packed too (tools/packos.py, the same head and
+# tail: 354,016 bytes -> 133,624), and the whole package after it in the flash, copied to MICRO_RUN at boot, data and
+# all: nothing of ours is read from the Micro's flash after the boot (its store's erases are not the rack's, so
+# put_flash is put there). Its OS leaves $17DD76-$1EFEE5 alone (RAM dumps after boot, and after patches loaded:
+# tests/check_micro.py), its tick the long just under it: the package runs from $180000, below the moved type table at
+# TABLE_AT_TOP, 413 KB where `all` takes about 140. Its flash from MICRO_PKG_FLASH, above the packed OS (it ends near
+# $320A00; packos.compose refuses an overlap), to the end of what an update erases.
+MICRO_RUN, MICRO_PKG_FLASH = 0x180000, 0x322000
+
+
+def _run(target):
+    return MICRO_RUN if target == "micro" and PACKOS else 0x1C6000
+
+
+FREE = RUN = _run(TARGET)
 FREE_END = 0x1E8000        # (the OS leaves $1C57F0-$1EFECF alone; 32 KB kept below its stacks)
 # G1MODS_HELLO=1 (off unless asked for): the start dressed up. A screen of G1-Mods' own in the OS's start
 # message (system/hello/hello.s: the jump to it replaces the two instructions at HELLO_SITE, clr.w (sp) /
@@ -309,9 +324,10 @@ def set_target(name):
     """Builds for the rack's ROM or the Micro's OS from here on. The web builder calls it before each build
     (one running program builds for either); the command line sets it once, from G1MODS_TARGET. Everything
     that depends on the target is recomputed: where the package is stored, its room, the version's address."""
-    global TARGET, STAGE, BOOT, ROOM, VERSION_MARK
+    global TARGET, STAGE, BOOT, ROOM, VERSION_MARK, FREE, RUN
     assert name in TARGETS, "the target is rack, rack303b or micro"
     TARGET = name
+    FREE = RUN = _run(TARGET)
     STAGE = _stage(TARGET)
     BOOT = STAGE_END - BOOT_LEN
     ROOM = BOOT - STAGE
@@ -750,19 +766,22 @@ class Build:
         done = m68k("4eb9", f"{reg:08x}",                # jsr registration
                     "4e75")                              # rts
         sector6 = os.environ.get("G1MODS_SECTOR6") == "1" and TARGET != "micro"
-        if PACKOS and TARGET != "micro":
-            assert len(package) <= DATA_FLASH - PKG_FLASH
-            if PACKOS_DATA and os.environ.get("G1MODS_ERASE_WAITS") != "0":
+        if PACKOS:
+            # the Micro: the whole package after its packed OS, nothing left in the flash (MICRO_RUN)
+            pkg_flash = MICRO_PKG_FLASH if TARGET == "micro" else PKG_FLASH
+            assert len(package) <= (STAGE_END - 0x100000 + FLASH_OS if TARGET == "micro" else DATA_FLASH) - pkg_flash
+            assert TARGET != "micro" or not self.flash_blocks
+            if PACKOS_DATA and TARGET != "micro" and os.environ.get("G1MODS_ERASE_WAITS") != "0":
                 for site in ERASE_SITES:
                     self.edits.append((osa(site), bytes.fromhex("4eb9") + osa(ERASE_LEFT).to_bytes(4, "big"),
                                        bytes.fromhex("4eb9") + osa(ERASE_WAITS).to_bytes(4, "big")))
-            boot = call + m68k("41f9", f"{PKG_FLASH:08x}",           # lea the package (flash),a0
+            boot = call + m68k("41f9", f"{pkg_flash:08x}",           # lea the package (flash),a0
                                "43f9", f"{RUN:08x}",                 # lea RUN,a1
                                "203c", f"{len(package):08x}",        # move.l #length,d0
                                "12d8 5380 66fa") + done              # move.b (a0)+,(a1)+ / subq.l #1,d0 / bne
             boot += bytes.fromhex("4e71") * ((BOOT_LEN - len(boot)) // 2)   # nop
             assert len(boot) == BOOT_LEN
-            self.stored = [(PKG_FLASH, package)] + self.flash_blocks
+            self.stored = [(pkg_flash, package)] + self.flash_blocks
             return [(BOOT, boot)], self._hook(BOOT), True
         if len(package) <= ROOM and not sector6:
             boot = call + copy_routine(FLASH_OS + STAGE - 0x100000, package) + done
@@ -917,10 +936,11 @@ class Build:
         return osa(LIST_LAST_JSR) + 2, osa(LIST_LAST_TARGET).to_bytes(4, "big"), at.to_bytes(4, "big")
 
 
-def copy_routine(src, data, dst=RUN):
-    """68k: copies len(data) bytes from src to dst (a1 runs on when dst is left out)."""
+def copy_routine(src, data, dst=None):
+    """68k: copies len(data) bytes from src to RUN, or to dst (a1 runs on when dst is given: where the copy before
+    it ended)."""
     return m68k("41f9", f"{src:08x}",                              # lea src,a0
-                *(("43f9", f"{dst:08x}") if dst == RUN else ()),    # lea RUN,a1
+                *(("43f9", f"{RUN:08x}") if dst is None else ()),   # lea RUN,a1
                 "303c", f"{len(data) - 1:04x}",                    # move.w #n-1,d0
                 "12d8",                                            # move.b (a0)+,(a1)+
                 "51c8 fffc")                                       # dbra d0,*-2

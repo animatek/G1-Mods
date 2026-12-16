@@ -234,11 +234,13 @@ def patch(src, types, in_place=()):
         if b.stored:    # the OS packed (tools/packos.py), the package and the modules' data after it in the flash
             start, o = ram_to_rom(0x100000), ram_to_rom(G.STAGE)
             (boot_at, boot), = blocks
-            flash = packos.compose(bytes(rom[start:o]), b.stored, after=(boot_at, boot), leds=G.HELLO)
+            # (the knobs' LEDs as a bar while it unpacks: the rack's; the Micro has none)
+            flash = packos.compose(bytes(rom[start:o]), b.stored, after=(boot_at, boot), leds=G.HELLO and target != "micro")
             rom[start:] = flash + b"\xff" * (len(rom) - start - len(flash))
             data = sum(len(d) for _, d in b.flash_blocks)
-            print(f"new types {b.types}: the OS packed (room for it to ${G.PKG_FLASH:06X}); "
-                  f"the package {b.at - G.RUN} bytes at ${G.PKG_FLASH:06X}, copied to ${G.RUN:06X}; "
+            pkg = b.stored[0][0]
+            print(f"new types {b.types}: the OS packed (room for it to ${pkg:06X}); "
+                  f"the package {b.at - G.RUN} bytes at ${pkg:06X}, copied to ${G.RUN:06X}; "
                   f"{data} bytes of data left in the flash from ${G.DATA_FLASH:06X}")
             return bytes(rom)
         packed = installable and blocks[0][0] in (G.STAGE, G.SECTOR6) and len(blocks[0][1]) < b.at - G.RUN

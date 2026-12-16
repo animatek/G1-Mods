@@ -5,6 +5,19 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [micro, build] zombieFredrik, Claude: **the Micro's OS packed, and room for every module.** A Micro build packs its
+  OS as the rack's does (tools/packos.py, the same head, tail and unpacker: Clavia's 354,016 bytes -> 133,624) and
+  stores the whole package after it in the flash (`MICRO_PKG_FLASH` $322000), copied at boot to `MICRO_RUN` $180000,
+  data and all: nothing of ours is read from the Micro's flash after the boot (put_flash is put there), so its store's
+  erases (not the rack's) need no change. The moved type table at $1E5000 as on the rack; $180000-$1E5000 is 413 KB.
+  copy_routine's default destination is read when it is called (RUN depends on the target now). The knobs' LED bar
+  while unpacking is the rack's only. Checked in the Micro model (hang-tools' bench, G1_REGPOISON=a5a5a5a5,
+  G1_HANGCHECK=1): the packed plain Micro OS boots with its RAM image $100000-$1566E0 byte for byte the unpacked
+  one's, 3.03 at its version address; the `all` build (frames included, next commit) boots with 3.09, 15 types and
+  38 internal ones in the moved table; after boot and after a stock patch, frame8's both.pch, lucy.pch, speak.pch
+  and cartesian.pch the RAM $17DD76-$180000, from the package's end to the table, and $1E8000-$1EFEE4 are untouched,
+  the table unchanged since the boot, and the package byte for byte the flash's but in readx.s's cache (its answers
+  kept). Plain Clavia Micro OS with a stock patch: $17DD76-$1EFEE4 untouched. Rack builds byte for byte as before.
 - [micro, build] zombieFredrik, Claude: **the OS places the frames and the rest of the rack builds use, found in the
   Micro's OS.** `MICRO_ADDR_MORE` (g1rom.py): the escape frames' seven places, the morph laws ($115602, $1156B0,
   $11554C, the Mixer (3)'s +$10 and table), the master input ($124228), an audio type's LED ($116874), the allocator's
