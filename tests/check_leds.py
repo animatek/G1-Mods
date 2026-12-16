@@ -33,7 +33,7 @@ UNPLUGGED = {"pll": "0 2 0 0 1 0 1 \n"}
 # the patch each module plays (its own test's), and how long
 PATCH = {"lucy": "lucy.pch", "organ": "organ.pch",
          "hat8": "hat8.pch", "hat9": "hat9.pch", "kick8": "kick8.pch", "kick9": "kick9.pch", "snare8": "snare8.pch",
-         "snare9": "snare9.pch", "speak": "speak.pch", "strikefold": "strikefold.pch",
+         "snare9": "snare9.pch", "speak": "speak.pch", "strikefold": "strikefold.pch", "strike": "strike.pch",
          "lpg": "lpg.pch", "flipflop": "flipflop-lfo.pch", "lorenz": "lorenz.pch", "slope": "slope.pch",
          "pll": "pll.pch"}
 

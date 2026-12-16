@@ -73,7 +73,8 @@
     "cartesian",
     "follow",
     "dirtyspike",
-    "dirtyspike-b"
+    "dirtyspike-b",
+    "strike"
   ],
   "nme": [
     "flipflop",
@@ -130,7 +131,8 @@
     "cartesian",
     "follow",
     "dirtyspike",
-    "dirtyspike-b"
+    "dirtyspike-b",
+    "strike"
   ],
   "_frames": "Escape frames: a frame is a type number that holds many modules (tools/g1rom.py, 'Escape frames'). 'frames' gives each frame its type; 'variants' gives each of a frame's modules its subtype. Both for ever, as a type is: a patch keeps the frame's type and the subtype.",
   "frames": {
@@ -172,7 +174,8 @@
       "41": "pll",
       "42": "dirtyspike",
       "43": "follow",
-      "44": "dirtyspike-b"
+      "44": "dirtyspike-b",
+      "45": "strike"
     },
     "frame16": {
       "2": "organ",
