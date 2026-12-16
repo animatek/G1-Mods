@@ -3,6 +3,24 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-17
+
+- [panel] zombieFredrik, Claude: **the panel's random moves the frames' variants too** (issue #24). Assign +
+  Up/Down ("Random N") skipped every module of ours that is a frame's variant: `rand1` left a type of 128 or more
+  alone because `curves.bin` had a bit for types 0-127 only. `curves.bin` is now 32 bytes of bits (types 0-255),
+  `rand1` drops its skip and reads the entries at `curves+32`; `make_curves.py` takes our modules from their own
+  folders (`nme-modules.xml`, under the type the OS knows them by, a variant's own parameters only, so the frame's
+  padding never moves) and only Clavia's `modules.xml` from NME's data. Setup stays put: the stock rules (switches,
+  modes, Out...) plus, for ours, bank, phrase, path, knob and algorithm with the pattern set-up as before (Wave's
+  bank, Speak's phrase, Cartesian's path and buttons, KnobCV's knob, Op4's algorithm). Types 0-127: the same bits
+  and entries. Package +214 bytes (52,548 in `all+panel`); rack only, as the panel is (the Micro's `all` builds as
+  before). Checked in G1-Emu (`G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1`): `check_panel_frames.py` (now: randoms 1-3
+  move Fold's and TZFM's free parameters, never Fold's Out and Mode nor the padding, all within NME's maxima),
+  check_panel PANEL OK, check_web_bundle ALL OK, check_live_add OK, check_morph OK (on G1-Emu's main build:
+  the hptrace bench has no G1_PREPRESS 'e' step and does not say so, so its "morph taken off" cases fail there);
+  random 3 of `both.pch` and a patch file with its values play the same (RMS 0.0699 both); randoms 1, 2, 3 and 5
+  of SimpleOSC and the Random's patch are the same bytes as before. NOTES, "The random and the frames' variants".
+
 ## 2026-12-16
 
 - [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the
