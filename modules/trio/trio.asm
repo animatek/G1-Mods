@@ -30,6 +30,11 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 186 -> 167 cycles on the chip's dearest way (155 ->
+; 144 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's step
     move r3,r2
     move x:(r2)+,y0
@@ -44,8 +49,7 @@
     move x:$0,a             ; @in1  PW
     asl #$2,a,a
     move x:(r2)+,y0
-    add y0,a
-    move #$79,y0
+    add y0,a #$79,y0
     cmp y0,a
     tgt y0,a
     move #$87,y0
@@ -60,12 +64,10 @@
     mpy y0,x0,a x:(r2),x1   ;       x1 = where it was
     asl a
     add x1,a
-    move a1,x:(r2)+
     move a1,y0
-    tfr y0,a                ;       a = where it is
-    move x:(r2)+,b            ;       oscillator 1's level: another in oscillator 3's second half
+    tfr y0,a a1,x:(r2)+     ;       a = where it is
+    tst a x:(r2)+,b         ;       oscillator 1's level: another in oscillator 3's second half
     move x:(r2)+,y1
-    tst a
     tge y1,b
     move b,x:(r3+$18)
     move x:(r2)+,b
@@ -80,54 +82,45 @@ w3saw:
     bra done3
 w3pls:
     move x:(r3+$4),y0
-    cmp y0,a
-    move #$40,y1
+    cmp y0,a #$40,y1
     tfr y1,a
     neg a ifge
     bra done3
 w3tri:
-    abs a
-    move #$40,y0
+    abs a #$40,y0
     sub y0,a
     bra done3
 w3noi:
-    eor x1,a
-    move #$10,y1
+    eor x1,a #$10,y1
     and y1,a                ;       sixteen times a cycle
     beq held
     move x:(r3+$19),a            ;       a 24-bit shift register steps
-    lsr a
-    move #$e1,y1
+    lsr a #$e1,y1
     eor y1,a ifcs
     move a1,x:(r3+$19)
 held:
     move x:(r3+$19),a
     asr a
 done3:
-    move a,x0
     move x:(r2)+,y0
-    mpy y0,x0,b             ;       b = the three's sum
+    move a,x0
+    mpy y0,x0,b x:(r2)+,y0  ;       b = the three's sum
 ; --- oscillator 2's step and where it would be; oscillator 1's phase; Sync
     move x:(r3+$2),x0
-    move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$3,a,a
     move a,x1
     mpy x1,y0,a x:(r2)+,x1
     asl a
     add x1,a
-    move a1,y1              ;       y1 = oscillator 2's phase, if it is not restarted
     move x:(r2),x1
-    tfr x1,a
+    tfr x1,a a1,y1          ;       y1 = oscillator 2's phase, if it is not restarted
     add x0,a
-    move a1,x:(r2)+
     move a1,x0
-    tfr x0,a
-    cmp x1,a                ;       less than it was: oscillator 1 began a cycle
-    move x:(r2)+,a
+    tfr x0,a a1,x:(r2)+
+    cmp x1,a x:(r2)+,a      ;       less than it was: oscillator 1 began a cycle
     clr a ifge
-    move #$80,x1
-    tst a
+    tst a #$80,x1
     tfr y1,a
     tne x1,a                ;       and with Sync oscillator 2 begins one: -1
     move a1,x:(r3+$e)
@@ -141,19 +134,18 @@ w1saw:
     bra done1
 w1pls:
     move x:(r3+$4),y0
-    cmp y0,a
-    move #$40,y1
+    cmp y0,a #$40,y1
     tfr y1,a
     neg a ifge
     bra done1
 w1tri:
-    abs a
-    move #$40,y0
+    abs a #$40,y0
     sub y0,a
     bra done1
 w1st:
     move #$80,y1
     eor y1,a                ;       the phase as 24 bits from 0: the saw
+    move #$10,y1
     move a1,x0
     not a ifmi
     asl a                   ;       the triangle
@@ -161,26 +153,21 @@ w1st:
     lsr a
     move a1,y0
     tfr y0,a
-    move #$10,y1
     sub y1,a
     bra done1
 w1ps:
-    move a,x0
-    asr a
-    asr a
-    move #$20,y1
+    asr a a,x0
+    asr a #$20,y1
     add y1,a                ;       the saw, 0 to 1/2
-    move a,y1
-    tfr x0,a
     move x:(r3+$4),y0
+    tfr x0,a a,y1
     cmp y0,a
     tfr y1,a
     clr a iflt              ;       nothing while the pulse is high
 done1:
-    move a,x0
     move x:(r3+$18),y0
-    mac y0,x0,b
-    move x:(r2)+,a
+    move a,x0
+    mac y0,x0,b x:(r2)+,a
     move a1,r1
     move x:(r3+$e),x0
     tfr x0,a
@@ -194,19 +181,18 @@ w2saw:
     bra done2
 w2pls:
     move x:(r3+$4),y0
-    cmp y0,a
-    move #$40,y1
+    cmp y0,a #$40,y1
     tfr y1,a
     neg a ifge
     bra done2
 w2tri:
-    abs a
-    move #$40,y0
+    abs a #$40,y0
     sub y0,a
     bra done2
 w2st:
     move #$80,y1
     eor y1,a                ;       the phase as 24 bits from 0: the saw
+    move #$10,y1
     move a1,x0
     not a ifmi
     asl a                   ;       the triangle
@@ -214,24 +200,20 @@ w2st:
     lsr a
     move a1,y0
     tfr y0,a
-    move #$10,y1
     sub y1,a
     bra done2
 w2ps:
-    move a,x0
-    asr a
-    asr a
-    move #$20,y1
+    asr a a,x0
+    asr a #$20,y1
     add y1,a                ;       the saw, 0 to 1/2
-    move a,y1
-    tfr x0,a
     move x:(r3+$4),y0
+    tfr x0,a a,y1
     cmp y0,a
     tfr y1,a
     clr a iflt              ;       nothing while the pulse is high
 done2:
-    move a,x0
     move x:(r2)+,y0
+    move a,x0
     mac y0,x0,b
 ; --- a high-pass at 5 Hz, Level
     move x:(r2),x0
@@ -239,10 +221,10 @@ done2:
     sub x0,b x:(r2)+,y0
     move x:(r2),x0
     mac y0,x0,b
+    lua (r3+$1a),r3
     move b,x:(r2)+
     move b,x0
     move x:(r2)+,y0
     mpy y0,x0,b
-    lua (r3+$1a),r3
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out
