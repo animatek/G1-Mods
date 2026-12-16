@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [wave] zombieFredrik, Claude: **Wave: 182 -> 155 cycles on the chip's dearest way (154 -> 145 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 23 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 23.3 -> 19.8. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on wave.pch;
+  `check_wave.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
 - [trio] zombieFredrik, Claude: **Trio: 186 -> 167 cycles on the chip's dearest way (155 -> 144 as G1-Emu counts), the
   same words out.** `tools/dspspace.py` --distances-elsewhere: 31 changes (a reading move a line or two later, lines
   changing place, a line of moves alone riding on a neighbour). NME's load 23.8 -> 21.4. Checked: `dspsame.py` against
