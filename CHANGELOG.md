@@ -5,6 +5,7 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [Lucy] zombieFredrik, Claude: **Rate counts against sixteenths**: x1 is a step a sixteenth, as a step sequencer counts, and the default (was a step a beat, so /2 was a step every two beats); the same twenty rates, named four times lower (/64 .. x12), so saved patches play as before and only the knob's names move. Checked: check_lucy, panel lights.
 - [strike] zombieFredrik, Claude: **Strike (frame8's variant 45), a VCA struck by a trigger with an Env output for a
   shaper's CV** (Fredrik's design: on the DPO Strike is not part of the folder; StrikeFold's law as a module of its own,
   so a strike can drive Fold, DirtySpike, TZFM's Index or anything else). In, Trig, CV, Decay CV; Out, Env; Decay,
