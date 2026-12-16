@@ -111,6 +111,12 @@ HELLO_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sys
 # ("V3.03 EXPANDED"), and the OS's version stays what its IAm and its menus say.
 LABEL = os.environ.get("G1MODS_LABEL")
 LABEL_SITE = 0x102C7E       # pea "V%d.%02d" ($102C9E in the 3.03b)
+# On the Micro (no LCD: two 7-segment digits) both are one thing, system/hello/micro.s: its OS's start routine
+# shows "3.0" by a call (jsr $102942, the Micro's own address: the rack's start message is other code) that is
+# pointed at micro.s first, which sweeps one lit segment around the digits (HELLO: two rounds) and scrolls
+# "G1-Mods" and the label through them, then shows the OS's "3.0" as before. NOTES.md "The Micro Modular".
+MICRO_START_SITE = 0x10142E
+MICRO_START_CODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "hello", "micro.m68k")
 # The main loop's first call ($100E6E: jsr $1156BE) is where Note Out's, CtrlSend's and KnobCV's polls chain
 # (chain_call). The OS's loop is short when it has nothing to do (about 270 instructions a turn in G1-Emu)
 # and each poll about 300, every turn: with the three, 2,943 turns a second where it made 12,806, with none
@@ -674,10 +680,13 @@ class Build:
             self._frames()
         if self.libs:
             self._libraries()
-        if HELLO:
-            self._hello()
-        if LABEL:
-            self._label()
+        if TARGET == "micro" and (HELLO or LABEL):
+            self._micro_start()
+        else:
+            if HELLO:
+                self._hello()
+            if LABEL:
+                self._label()
         if not POLL_EVERY_TURN and TARGET != "micro" and osa(MAIN_LOOP_CALL) in self.calls:
             self._poll_gate()
         if not READ_WAITS and TARGET != "micro":
@@ -790,6 +799,35 @@ class Build:
                 n += data.count(call)
                 self.blocks[i] = (at, data.replace(call, target))
         self.bounded_reads = n
+
+    def _micro_start(self):
+        """G1MODS_HELLO=1 and/or G1MODS_LABEL on the Micro: system/hello/micro.s before its "3.0". The OS's
+        addresses it needs are read off the image: the delay (the start routine keeps it in a2), the call it goes
+        on into, and that routine's font and display buffer."""
+        assert TARGET == "micro"
+        site = MICRO_START_SITE
+        o = ram_to_rom(site)
+        start = ram_to_rom(0x1013F6)
+        assert bytes(self.rom[start:start + 8]) == bytes.fromhex("4e56ffec48e72030"), "not the Micro's start routine"
+        assert bytes(self.rom[start + 8:start + 10]) == bytes.fromhex("247c")      # movea.l #delay,a2
+        delay = bytes(self.rom[start + 10:start + 14])
+        old = bytes(self.rom[o:o + 6])
+        assert bytes(self.rom[o - 4:o]) == bytes.fromhex("486effee") and old[:2] == bytes.fromhex("4eb9"), old.hex()
+        show = int.from_bytes(old[2:], "big")       # jsr show(string, blink): "30" in the OS
+        s = self.rom_bytes(show, 0x2A)
+        # movea.l #font,a4 at +8; move.b (a4,d0.l),buffer at +$22 (the left digit's byte, the right one's after it)
+        assert s[0x08:0x0A] == bytes.fromhex("287c") and s[0x22:0x26] == bytes.fromhex("13f40800"), s.hex()
+        font, buf = s[0x0A:0x0E], s[0x26:0x2A]
+        text = "G1-Mods" + (f" {LABEL}" if LABEL else "")
+        assert all(32 <= ord(c) < 127 for c in text) and len(LABEL or "") <= 8, \
+            f"G1MODS_LABEL {LABEL!r}: at most 8 printable characters (as on the rack)"
+        code = open(MICRO_START_CODE, "rb").read()
+        for mark, value in ((0x5A5A0002, delay), (0x5A5A0006, old[2:]), (0x5A5A0008, font), (0x5A5A000A, buf)):
+            m = mark.to_bytes(4, "big")
+            assert code.count(m) == (2 if mark == 0x5A5A0002 else 1), hex(mark)
+            code = code.replace(m, value)
+        at = self.put(code + bytes([2 if HELLO else 0]) + f" {text} ".encode() + b"\0")
+        self.edits.append((site, old, bytes.fromhex("4eb9") + at.to_bytes(4, "big")))
 
     def _label(self):
         """G1MODS_LABEL: the start message's version line as "G1-Mods <label>"."""

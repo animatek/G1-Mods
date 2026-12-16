@@ -1004,6 +1004,23 @@ each). G1-Emu gives the Micro no Out 3/4 (G1-Emu's #83).
 through the MIDI port on channel 1 (`G1_MIDINOTE=1`) it plays C4. Whether a real Micro ignores NME's keyboard message
 is not known (hypothesis: its one slot is addressed otherwise); the check sends the note through the MIDI port, on both.
 
+**The Micro's start, and ours** (2026-12-16). The Micro has no LCD and, in G1-Emu, no LEDs: two 7-segment digits
+(segments to `$201800`, then `$202000` = 1 or 2 says which digit; the OS multiplexes two bytes at `$1572F4`, left
+then right, a segment lit when its bit is low, and a copy at `$1572F6` for blinking; its font is plain ASCII at
+`$1572FA`, letters included). Clavia's start routine (`$1013F6`, called from the OS's init after the type
+registration, so after our package is in RAM) shows **"3.0"** (sprintf "%d0" of 3, the left dot lit), blinks the
+right dot three times (200/200 ms), waits 900, blanks for 100; then the program number (" 1"). G1-Emu's empty flash
+adds **"IF"** before it (the OS initialising its patch memory: `$11E1D6`, "IF" at `$13C15C`), which a Micro with
+patches does not show. Sampled in g1boot's Micro model, one boot a million instructions.
+`G1MODS_HELLO=1` and `G1MODS_LABEL` are one thing on the Micro (`system/hello/micro.s`, `_micro_start` in
+`g1rom.py`): the call that shows "30" (`jsr $102942` at `$10142E`) goes first to micro.s, which sweeps one lit segment
+around both digits (HELLO: two rounds of eight, 50 ms a step), scrolls **" G1-Mods R23 "** through them (the label
+if there is one, 250 ms a step) and goes on into the OS's call, so Clavia's "3.0" and the rest follow as before.
+Seen in g1boot (the digits are what G1-Emu's Micro box draws, `microDigit`): sweep, `G1`, `1-`, `-M`, `Mo`, `od`,
+`ds`, `s `, ` R`, `R2`, `23`, then "3.0" with its blinking dot; the routine's 28 draws counted at its `show`
+(16 sweep steps, 12 windows). The rack's label replaces "V3.03"; the Micro keeps its "3.0" after ours (two digits:
+nothing else says the OS's version). Not on a real Micro.
+
 **More types for the Micro** (`tools/micro_check.py <rack ROM> <Micro image> --more`): every OS address only the rack
 builds use, read off the same alignment. The escape frames' seven places are found with the same code (16/16 or
 13-15/16, an operand naming another routine), and so are the master input's (`$124228`), the morph laws' and the

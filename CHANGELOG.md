@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [micro, build] zombieFredrik, Claude: **G1MODS_HELLO=1 and G1MODS_LABEL on the Micro**, in its own way (its two
+  7-segment digits, no LCD): `system/hello/micro.s` runs before the OS's "3.0" at start (the jsr at `$10142E`, the
+  Micro's start routine `$1013F6`): HELLO sweeps one lit segment around both digits (two rounds, 50 ms a step), then
+  " G1-Mods <label> " scrolls through them (250 ms a step), then Clavia's "3.0" with its blinking dot as before. The
+  delay, the OS's call, its font (`$1572FA`, ASCII) and the display bytes (`$1572F4`) are read off the image and
+  checked. The label at most 8 characters, as the rack's. Checked in g1boot's Micro model (hang-tools' bench,
+  G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1): the digits sampled each million instructions read the sweep, G1, 1-, -M,
+  Mo, od, ds, s , R, R2, 23, then 3.0; the routine draws 28 times (16 + 12); no hang; check_micro.py OK on the
+  HELLO+R23 build (14 of 14 patches). The rack builds and the plain Micro build are byte for byte as before.
+  NOTES.md "The Micro Modular". Not on a real Micro.
 - [micro, tests] zombieFredrik, Claude: **check_micro.py said ok for nothing; now it checks.** Its bench
   (`../G1-Emu/build`) was older than G1-Emu's Micro model and booted the rack's own OS for both images (type table
   changed [], version WRONG, every patch "taken, plays"); on a bench with the model (hang-tools' build) the same
