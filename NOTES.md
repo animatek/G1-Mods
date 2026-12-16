@@ -980,16 +980,63 @@ is a *relocation*: the same things, somewhere else.
 
 **Checked** (`tests/check_micro.py`, in G1-Emu's Micro model): the image builds (393,184 bytes, as the rack's, since the
 bootstrap sits at the end of what an update erases); the loaded OS says 3.09; **the twelve types** have an entry in
-the type table and nothing else changed; every module's example patch is taken by the OS and plays. FlipFlop's LED
-(a value the OS reads from the DSP) moves, so its code runs. The module checks of the rack (`check_*.py`) read
-four outputs and do not apply as they are: **the Micro OS puts a patch's Out 3/4 on slots that G1-Emu now silences
-(G1-Emu's #83)**, so those tests would need patches on 1/2 only.
+the type table and nothing else changed; every example patch of a module on the Micro is taken and **sounds as on the
+rack** (the same patch in the rack build of the same tree: the Micro's Out 1 carries the rack's Out 1 and 3, its Out 2
+the rack's 2 and 4, summed: `seq5-ctrlseq.pch`'s Out 2 at 48 Hz and Out 4 at 9 Hz are the Micro's Out 2 at 6 dB over
+each). G1-Emu gives the Micro no Out 3/4 (G1-Emu's #83).
+
+**The check said ok for nothing, until 2026-12-16** (it said "type table: changed []" and "version WRONG" and still
+"taken, plays" for every patch). Three causes, none of them in the build:
+- **The bench had no Micro model.** `../G1-Emu/build` was built from a G1-Emu older than the Micro model (upstream
+  main of 2026-10-19): its g1boot reads neither `G1_MODEL=micro` nor `G1_OS`, so both boots ran the rack ROM's own
+  OS (4 DSPs, the rack's RAM at the Micro's version address). On a bench with the model (upstream main since
+  2026-10-29, e.g. the `bench-tools`/`hang-tools` branches) the same build gives the twelve types and 3.09. The check
+  now boots Clavia's plain Micro OS first and stops if 3.03 is not at the Micro's version address; `G1_EMU_BUILD`
+  picks the bench.
+- **The patches were written without our modules' descriptions.** g1patchtest writes a patch as NME does, from
+  module descriptions; without `G1_MODULES_XML` (ours, `make_nme_data.py`) our modules went with the wrong parameters
+  (`mux8.pch` was silent on the rack too, `string.pch` had no 2.5 kHz). The check now writes them and passes them.
+- **"Taken" was only "uploaded"**, never "sounds". A patch the OS does not confirm (`pid=-1`, Clavia's plain Micro OS
+  given one of ours) now counts as not taken, and one that is silent on the Micro, or not as on the rack, fails.
+
+**The note on the Micro:** g1patchtest's note is NME's keyboard message on the PC Port; the Micro's OS, Clavia's own
+3.03 too, plays nothing with it (an OscA on the Keyboard stays at the patch's E4, 329.5 Hz, for --note 60 and 72). Sent
+through the MIDI port on channel 1 (`G1_MIDINOTE=1`) it plays C4. Whether a real Micro ignores NME's keyboard message
+is not known (hypothesis: its one slot is addressed otherwise); the check sends the note through the MIDI port, on both.
+
+**The Micro's start, and ours** (2026-12-16). The Micro has no LCD and, in G1-Emu, no LEDs: two 7-segment digits
+(segments to `$201800`, then `$202000` = 1 or 2 says which digit; the OS multiplexes two bytes at `$1572F4`, left
+then right, a segment lit when its bit is low, and a copy at `$1572F6` for blinking; its font is plain ASCII at
+`$1572FA`, letters included). Clavia's start routine (`$1013F6`, called from the OS's init after the type
+registration, so after our package is in RAM) shows **"3.0"** (sprintf "%d0" of 3, the left dot lit), blinks the
+right dot three times (200/200 ms), waits 900, blanks for 100; then the program number (" 1"). G1-Emu's empty flash
+adds **"IF"** before it (the OS initialising its patch memory: `$11E1D6`, "IF" at `$13C15C`), which a Micro with
+patches does not show. Sampled in g1boot's Micro model, one boot a million instructions.
+`G1MODS_HELLO=1` and `G1MODS_LABEL` are one thing on the Micro (`system/hello/micro.s`, `_micro_start` in
+`g1rom.py`): the call that shows "30" (`jsr $102942` at `$10142E`) goes first to micro.s, which sweeps one lit segment
+around both digits (HELLO: two rounds of eight, 50 ms a step), scrolls **" G1-Mods R23 "** through them (the label
+if there is one, 250 ms a step) and goes on into the OS's call, so Clavia's "3.0" and the rest follow as before.
+Seen in g1boot (the digits are what G1-Emu's Micro box draws, `microDigit`): sweep, `G1`, `1-`, `-M`, `Mo`, `od`,
+`ds`, `s `, ` R`, `R2`, `23`, then "3.0" with its blinking dot; the routine's 28 draws counted at its `show`
+(16 sweep steps, 12 windows). The rack's label replaces "V3.03"; the Micro keeps its "3.0" after ours (two digits:
+nothing else says the OS's version). Not on a real Micro.
+
+**More types for the Micro** (`tools/micro_check.py <rack ROM> <Micro image> --more`): every OS address only the rack
+builds use, read off the same alignment. The escape frames' seven places are found with the same code (16/16 or
+13-15/16, an operand naming another routine), and so are the master input's (`$124228`), the morph laws' and the
+host port's; Note Out's and Ctrl Send's main-loop hooks (`$100E6E` 4/16, `$1156BE` 5/16) and the panel's
+(`$10219E` 0/16) are not, and the store's erases differ (9/16 each: the Micro's flash code is not the rack's). So the
+frames (all of our modules but the twelve) could come to the Micro with these addresses, but not as they are: the
+rack's package is 50 KB, packed with the OS; the Micro has 39,200 bytes after its OS, unpacked (packos is rack-only),
+and its frames' RAM (the moved type table, the blocks) is not laid out for it. Not done.
 
 **Not done.**
 - **Note Out (type 60) is not on the Micro** (`"micro": false`): its two hooks in the OS main loop (`$100E6E`, `$1156BE`)
   are in code that is not the same in the Micro (the lined-up runs do not cover them).
 - **Nothing here has touched a real Micro**, and nobody has one to try: an update to a Micro's flash is the rack's
-  procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does). Treat it as
+  procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does; Clavia's own
+  354,016-byte image reaches into sector 5 too, so the same sectors if they are 64 KB). The Micro's flash routines
+  are not the rack's (the store's erases line up at 9/16): its flash chip and sector layout are not known. Treat it as
   emulator-only until someone with a Micro and a way back (its updater) has done it.
 - **The web builder takes the Micro too** (2026-10-29): the file is the rack's ROM or the Micro's OS (Clavia's updater `.exe`,
   a zip with it, or the extracted image), `patch_rom.identify()` says which, `g1rom.set_target()` switches the target
