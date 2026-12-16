@@ -36,7 +36,7 @@ import model
 
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 BASE = "1 109 8 0 64 64 0 100 0 0 0 "
 HALF = 0.5          # g1patchtest's samples are half the DSP's word
 OUT = 127 / 128     # the patch's 2Output, its level at 127

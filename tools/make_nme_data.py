@@ -187,8 +187,10 @@ def main():
         mods = place(mods, MODULES_ENTRY, after, editor_index(m), e_mods)
         theme = place(theme, THEME_ENTRY, after, editor_index(m), e_theme)
         added.append(editor_index(m))
-    open(os.path.join(dst, "modules.xml"), "w", encoding="utf-8").write(mods)
-    open(os.path.join(dst, "classic-theme.xml"), "w", encoding="utf-8").write(theme)
+    for name, text in (("modules.xml", mods), ("classic-theme.xml", theme)):   # whole or not at all: checks run side by side
+        tmp = os.path.join(dst, f".{name}.{os.getpid()}")
+        open(tmp, "w", encoding="utf-8").write(text)
+        os.replace(tmp, os.path.join(dst, name))
     print(f"written {dst}: types {added}")
 
 

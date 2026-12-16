@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 BASE = "2 109 8 0 0 0 127 96 0 0 0 "
 # Out's scale against a plain fraction (build.py's OUT_SCALE / 2^16): since 2026-12-14 the module puts out its full
 # swing at a quarter at Out 110, as Clavia's oscillators do; the levels below were measured before at value / 128
@@ -155,16 +155,17 @@ def main():
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import dspasm
         lib = dspasm.assemble(os.path.join(ROOT, "lib", "foldcore.asm"))[0]
-        mem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_p.hex")).read())] for k in range(4)]
+        dsps = 1 if os.environ.get("G1_MODEL") == "micro" else 4     # the Micro Modular has one DSP
+        mem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_p.hex")).read())] for k in range(dsps)]
         # (and nothing else up there: the library is in a DSP once, not once a module that names it)
         there = [m[0x1000 - len(lib):] == list(lib) and all(w == 0x00000C for w in m[0xF00:0x1000 - len(lib)]) for m in mem]
         # the call is `jsr (r1)`, r1 from Mode's X word: the entry's address (build.py), fold_core's at Mode 0,
         # which is the library's first word
         call, entry = 0x0BE180, 0x1000 - len(lib)
-        xmem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_x.hex")).read())] for k in range(4)]
+        xmem = [[int(x, 16) for x in re.findall(r"\b[0-9a-f]{6}\b", open(os.path.join(dump, f"dsp{k}_x.hex")).read())] for k in range(dsps)]
         called = [call in m[:0x1000 - len(lib)] and entry in x for m, x in zip(mem, xmem)]
         report("the library", all(there) and any(called),
-               f"{len(lib)} words at P:${0x1000 - len(lib):03X} on DSP 0-3: {there}; the call ${call:06X} in a chain "
+               f"{len(lib)} words at P:${0x1000 - len(lib):03X} on DSP 0-{dsps - 1}: {there}; the call ${call:06X} in a chain "
                f"and the entry ${entry:06X} in its X memory: {called}")
 
     print("OK" if ok else "FAILED")

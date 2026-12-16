@@ -11,6 +11,7 @@
   "version": "0.1.0",
   "nme_after": 118,
   "micro": false,
+  "micro_why": "its poll chains on the OS main loop's first call, which is other code in the Micro's OS: not found",
   "tests": [
     "check_knobcv.py"
   ],

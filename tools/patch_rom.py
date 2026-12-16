@@ -234,12 +234,15 @@ def patch(src, types, in_place=()):
         if b.stored:    # the OS packed (tools/packos.py), the package and the modules' data after it in the flash
             start, o = ram_to_rom(0x100000), ram_to_rom(G.STAGE)
             (boot_at, boot), = blocks
-            flash = packos.compose(bytes(rom[start:o]), b.stored, after=(boot_at, boot), leds=G.HELLO)
+            # (the knobs' LEDs as a bar while it unpacks: the rack's; the Micro has none)
+            flash = packos.compose(bytes(rom[start:o]), b.stored, after=(boot_at, boot), leds=G.HELLO and target != "micro")
             rom[start:] = flash + b"\xff" * (len(rom) - start - len(flash))
             data = sum(len(d) for _, d in b.flash_blocks)
-            print(f"new types {b.types}: the OS packed (room for it to ${G.PKG_FLASH:06X}); "
-                  f"the package {b.at - G.RUN} bytes at ${G.PKG_FLASH:06X}, copied to ${G.RUN:06X}; "
-                  f"{data} bytes of data left in the flash from ${G.DATA_FLASH:06X}")
+            pkg = b.stored[0][0]
+            print(f"new types {b.types}: the OS packed (room for it to ${pkg:06X}); "
+                  f"the package {b.at - G.RUN} bytes at ${pkg:06X}, copied to ${G.RUN:06X}; "
+                  + (f"{data} bytes of data left in the flash from ${G.DATA_FLASH:06X}" if target != "micro" else
+                     "nothing left in the flash"))
             return bytes(rom)
         packed = installable and blocks[0][0] in (G.STAGE, G.SECTOR6) and len(blocks[0][1]) < b.at - G.RUN
         six = installable and blocks[0][0] == G.SECTOR6
@@ -252,6 +255,15 @@ def patch(src, types, in_place=()):
 
 
 def main():
+    # G1MODS_PREBUILT=<image>: that file is the output, nothing is built (a module's check run against one image built
+    # once: the Micro's checks give the rack ROM here, as the boot ROM for G1_OS)
+    if os.environ.get("G1MODS_PREBUILT") and len(sys.argv) == 4:
+        import shutil
+        tmp = f"{sys.argv[3]}.{os.getpid()}.tmp"      # (checks run side by side copy to the same place)
+        shutil.copyfile(os.environ["G1MODS_PREBUILT"], tmp)
+        os.replace(tmp, sys.argv[3])
+        print(f"G1MODS_PREBUILT: {os.environ['G1MODS_PREBUILT']} as {sys.argv[3]}, nothing built")
+        return
     if sys.argv[1:] == ["--list"]:
         for name, (what, _, _) in EXPERIMENTS.items():
             print(f"{name}: {what}")

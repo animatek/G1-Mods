@@ -10,7 +10,6 @@
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 118,
-  "micro": false,
   "real_g1": "Not played on a real G1 yet: tested in G1-Emu only.",
   "tests": [
     "check_pll.py"

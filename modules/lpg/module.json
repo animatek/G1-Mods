@@ -10,7 +10,6 @@
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 117,
-  "micro": false,
   "tests": [
     "check_lpg.py"
   ],

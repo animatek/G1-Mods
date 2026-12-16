@@ -10,7 +10,6 @@
   "licence": "MIT",
   "version": "0.2.1",
   "nme_after": 115,
-  "micro": false,
   "real_g1": "Played on the Key before the Sync input was added; with it, tested in G1-Emu only.",
   "tests": [
     "check_tzfm.py"

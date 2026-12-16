@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 FS = 96000
 BASE = "1 109 8 32 90 90 80 64 100 0 0 "     # Reverb's line in reverb.pch's ParameterDump
 ON, OFF = 0.1, 0.4                                            # the key, seconds
@@ -193,6 +193,15 @@ def main():
 
         # Mix 0: what went in
         left, right, in_l, in_r = play(mix=0, seconds=1.0)
+        if os.environ.get("G1_MODEL") == "micro":
+            # The Micro adds Out 3/4 into 1/2, so its bench (tests/micro_bench.py) records them in a run of their
+            # own, and the burst's start can move a few samples from one run to the next: sample for sample, each
+            # side of the module and what went into it are taken in one run, on Out 1 and 2 (the 3/4 cables off)
+            plain = shipped.replace("0 9 0 0 7 0 1 \n0 9 1 0 7 1 1 \n", "")
+            assert plain != shipped
+            left, in_l, _, _ = play(mix=0, seconds=1.0, patch=plain.replace("0 8 1 0 1 1 1 ", "0 8 1 0 7 0 1 "))
+            in_r, right, _, _ = play(mix=0, seconds=1.0, patch=plain.replace("0 8 0 0 1 0 1 ", "0 8 0 0 7 1 1 "))
+            in_l, in_r = [0.0] + in_l[:-1], [0.0] + in_r[:-1]
         worst = max(max(abs(a - b) for a, b in zip(left, in_l)), max(abs(a - b) for a, b in zip(right, in_r)))
         report("Mix 0", worst < 2 ** -20 and rms(in_l) > 0.005,
                f"what comes out is what went in a sample before, within {worst:.7f} (it is {rms(in_l[int(ON * FS):int(OFF * FS)]):.4f} while the key is held)")
@@ -268,7 +277,16 @@ def main():
         # no key: nothing
         left, right, in_l, in_r = play(mix=64, mod=100, seconds=1.0, key=False)
         most = max(max(abs(v) for v in side) for side in (left, right))
-        report("no key", most == 0.0 and max(abs(v) for v in in_l) == 0.0, f"the most that comes out in 1 s is {most}")
+        if os.environ.get("G1_MODEL") == "micro" and most:
+            # On the Micro the PolyAreaIn gives the network something at the patch's start (In cut, it stays 0), and the
+            # network's tail ends in a level of 63 of the bench's words (-102 dB) that never goes: the rack's Reverb
+            # does the same after any sound (30 s after a key: -63 on every sample). So here: that level and no more
+            steady = len(set(left[int(0.1 * FS):])) == 1 and len(set(right[int(0.1 * FS):])) == 1
+            report("no key (the Micro)", most <= 64 / 2 ** 23 and steady and max(abs(v) for v in in_l) == 0.0,
+                   f"the most that comes out in 1 s is {most * 2 ** 23:.0f} of the bench's words, "
+                   f"{'the same on every sample' if steady else 'not steady'}")
+        else:
+            report("no key", most == 0.0 and max(abs(v) for v in in_l) == 0.0, f"the most that comes out in 1 s is {most}")
 
         # every knob at the top
         for size in (0, 127):
@@ -301,8 +319,28 @@ def main():
                                            "--note-off-at", str(OFF), "--seconds", "1.5", said=True)
         counts = re.findall(r"f0 33 50 06 [0-9a-f]{2} 05 ([0-9a-f]{2})", said)
         voices = int(counts[-1], 16) if counts else -1
-        report("eight voices of an Organ, a Rotary and the Reverb", voices == 8 and rms(left) > 0.002 and rms(right) > 0.002,
-               f"the OS grants {voices} voices; left {rms(left):.4f}, right {rms(right):.4f}")
+        if os.environ.get("G1_MODEL") == "micro":
+            # The Micro has one DSP for the common area and every voice: eight Organ voices do not fit it. What the
+            # OS grants is held against the same patch without the Reverb (the Rotary straight to the outputs): the
+            # Reverb may cost one voice there (161 cycles, 895 X and 1,295 Y words on that one DSP), no more
+            bare = poly
+            for old, new in (("0 1 0 0 11 0 1 \n0 1 1 0 11 1 1 \n", ""),
+                             ("0 8 0 0 1 0 1 \n0 8 1 0 1 1 1 \n", "0 8 0 0 11 0 1 \n0 8 1 0 11 1 1 \n")):
+                assert bare.count(old) == 1, old
+                bare = bare.replace(old, new)
+            for pat in (r"\n1 109 0 4 ", r"\n1 109 8 [^\n]*", r"\n1 1 35 ", r"\n1 Reverb"):
+                assert len(re.findall(pat, bare)) == 1, pat
+                bare = re.sub(pat, "", bare, count=1)
+            _, said = record(rom, xml, bare, tmp, "--note", "60", "--note-at", str(ON), "--note-off-at", str(OFF),
+                             "--seconds", "1.5", said=True)
+            counts = re.findall(r"f0 33 50 06 [0-9a-f]{2} 05 ([0-9a-f]{2})", said)
+            alone = int(counts[-1], 16) if counts else -1
+            report("Organ voices, a Rotary and the Reverb on the Micro's one DSP",
+                   1 <= voices and alone - 1 <= voices <= alone and rms(left) > 0.002 and rms(right) > 0.002,
+                   f"the OS grants {voices} voices ({alone} without the Reverb); left {rms(left):.4f}, right {rms(right):.4f}")
+        else:
+            report("eight voices of an Organ, a Rotary and the Reverb", voices == 8 and rms(left) > 0.002 and rms(right) > 0.002,
+                   f"the OS grants {voices} voices; left {rms(left):.4f}, right {rms(right):.4f}")
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

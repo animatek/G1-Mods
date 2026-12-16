@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
 BIN = os.environ.get("G1_PATCHTEST") or os.path.join(
-    EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+    os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 LFO_TO_IN = "0 2 0 0 1 1 1 \n"
 LFO_TO_SEND = "0 2 1 0 1 1 1 \n"
 PARAMS = "2 122 4 7 32 0 100 \n"

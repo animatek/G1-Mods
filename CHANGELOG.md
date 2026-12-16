@@ -5,6 +5,48 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [micro, tests] zombieFredrik, Claude: **every module on the Micro but Note Out, Ctrl Send and KnobCV** ("micro":
+  false gone from 43 module.json; KnobCV gets its micro_why: its poll chains on the OS main loop's first call, other
+  code in the Micro's OS). `tests/check_micro.py` takes one prebuilt image (G1_MICRO_IMAGE, G1_RACK_IMAGE): the moved
+  table, the three left out, the RAM after boot and after each demo patch, and every demo patch as on the rack (a
+  patch whose 4 s differ is compared over 8 s by pitch at the best shift or, driven by noise, by loudness).
+  `tests/check_micro_modules.py`: each module's own check in the Micro model against that one image, in parallel
+  (G1_MICRO_JOBS), or on the rack (G1_MICRO_RACK); `tests/micro_bench.py` stands for the bench on the Micro (Out
+  3/4 in a second run of the same patch). Checks: their bench may be named (G1_BENCH_BIN, G1_EMU_BUILD); wave,
+  strikefold and reverb count one DSP on the Micro; flipflop's set case, circles' level, organ's click and reverb's
+  Mix 0 no longer hang on one instant of a free-running thing; reverb's "no key" and strike's pair case take what
+  the Micro gives, with the reasons (NOTES.md, "The modules' own checks on the Micro"). check_live_add.py and
+  check_morph.py take the Micro (G1_MICRO_IMAGE). patch_rom.py: G1MODS_PREBUILT copies a built image instead of
+  building; make_nme_data.py writes its files whole (parallel checks). Checked: all 51 module checks pass on the
+  Micro model and on the rack (same bench), check_micro 64 demo patches, live adds of 16 modules and morphs on 45
+  parameters on the Micro; rack builds byte for byte as before.
+
+- [micro, build] zombieFredrik, Claude: **the Micro's OS packed, and room for every module.** A Micro build packs its
+  OS as the rack's does (tools/packos.py, the same head, tail and unpacker: Clavia's 354,016 bytes -> 133,624) and
+  stores the whole package after it in the flash (`MICRO_PKG_FLASH` $322000), copied at boot to `MICRO_RUN` $180000,
+  data and all: nothing of ours is read from the Micro's flash after the boot (put_flash is put there), so its store's
+  erases (not the rack's) need no change. The moved type table at $1E5000 as on the rack; $180000-$1E5000 is 413 KB.
+  copy_routine's default destination is read when it is called (RUN depends on the target now). The knobs' LED bar
+  while unpacking is the rack's only. Checked in the Micro model (hang-tools' bench, G1_REGPOISON=a5a5a5a5,
+  G1_HANGCHECK=1): the packed plain Micro OS boots with its RAM image $100000-$1566E0 byte for byte the unpacked
+  one's, 3.03 at its version address; the `all` build (frames included, next commit) boots with 3.09, 15 types and
+  38 internal ones in the moved table; after boot and after a stock patch, frame8's both.pch, lucy.pch, speak.pch
+  and cartesian.pch the RAM $17DD76-$180000, from the package's end to the table, and $1E8000-$1EFEE4 are untouched,
+  the table unchanged since the boot, and the package byte for byte the flash's but in readx.s's cache (its answers
+  kept). Plain Clavia Micro OS with a stock patch: $17DD76-$1EFEE4 untouched. Rack builds byte for byte as before.
+- [micro, build] zombieFredrik, Claude: **the OS places the frames and the rest of the rack builds use, found in the
+  Micro's OS.** `MICRO_ADDR_MORE` (g1rom.py): the escape frames' seven places, the morph laws ($115602, $1156B0,
+  $11554C, the Mixer (3)'s +$10 and table), the master input ($124228), an audio type's LED ($116874), the allocator's
+  two P checks (DSP libraries), the DSPs' host ports, a slot's base and section table (Lucy), the timer's tick read;
+  `MICRO_RAM`: the slots ($175F40; the Micro has one, so the frames' scan stops at slot 0), the DSPs' count, the
+  packets' change mask, the tick ($17DD70). osa() knows both; escape frames, DSP libraries, morph laws and the bounded
+  X read (readx.s, its two constants relocated) are no longer refused on the Micro. `tools/micro_check.py` proves each:
+  the same code at both places, every byte that differs an operand naming another place that lines up (16 bytes);
+  each RAM variable by every use in the rack's OS whose place in the Micro is certain (79 of 79 for the slots, 31 of
+  31 for the type table's base, none against). Note Out's, Ctrl Send's and KnobCV's main-loop hook, the rack's panel
+  and the store's erases are not there (unchanged). Checked: micro_check exits 0; the twelve old types build and boot
+  in the Micro model with 3.09 (hang-tools' bench, G1_REGPOISON, G1_HANGCHECK); the rack builds (all+panel on the ROM
+  and on the 3.03b, all, HELLO+label) byte for byte as before. No real Micro.
 - [micro, build] zombieFredrik, Claude: **G1MODS_HELLO=1 and G1MODS_LABEL on the Micro**, in its own way (its two
   7-segment digits, no LCD): `system/hello/micro.s` runs before the OS's "3.0" at start (the jsr at `$10142E`, the
   Micro's start routine `$1013F6`): HELLO sweeps one lit segment around both digits (two rounds, 50 ms a step), then

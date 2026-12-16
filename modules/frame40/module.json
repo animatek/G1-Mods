@@ -10,7 +10,6 @@
   "version": "0.1.0",
   "nme_after": 116,
   "frame_params": 40,
-  "micro": false,
   "tests": [],
   "about": [
     "The frame for modules with seventeen to forty parameters: rows of buttons, steps of a sequencer. It takes the last type number that was free, which is the reason it is a frame and not one module: thirty-two modules fit in it."
