@@ -6,6 +6,7 @@
   "summary": "A closed and an open hi-hat as two short recordings of three bits a sample, kept in the module's own memory and played back as pulses: the way of the TR-909's hi-hat, with less. Trig, an Accent and an Open input; Tune, Decay, Open, Bright, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Roland TR-909 hi-hat (sampled, its way)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

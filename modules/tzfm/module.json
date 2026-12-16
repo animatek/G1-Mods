@@ -6,6 +6,7 @@
   "summary": "A sine with linear FM that goes through zero, a slave oscillator: Pitch, Fine, Index, a CV for the index, Feedback, and a Sync input (hard).",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "",
   "licence": "MIT",
   "version": "0.2.1",
   "nme_after": 115,

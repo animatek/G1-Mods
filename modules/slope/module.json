@@ -6,6 +6,7 @@
   "summary": "A slope that rises and falls at speeds of its own: once on a trigger, held while a gate is high, or round and round. A slew, an envelope and an LFO in one. In, Trig, Both in; Out, EOR, EOC; Rise, Fall, Shape, Mode, Level.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "Serge slope generator and Buchla 281",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

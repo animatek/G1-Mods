@@ -5,6 +5,7 @@
   "summary": "A type number that holds many modules: the subtype in its custom value 0 says which one an instance is.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 116,

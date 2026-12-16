@@ -6,6 +6,7 @@
   "summary": "A glide on a master line: Mst and a CV for Follow in, Mst out to slave oscillators; Follow, CV amt.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "Make Noise DPO (Follow)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

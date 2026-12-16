@@ -6,6 +6,7 @@
   "summary": "A hi-hat after the TR-808's circuit: six square oscillators through a resonant band-pass, an uneven VCA and a high-pass. Trig, an Accent and an Open input; Tune, Decay, Tone, Noise, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Roland TR-808 hi-hat, after Mutable Instruments Plaits",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

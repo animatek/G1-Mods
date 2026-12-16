@@ -6,6 +6,7 @@
   "summary": "A bass drum after the TR-808's circuit: a struck resonator whose pitch the strike and the drum itself pull. Trig, an Accent and a Pitch input; Tune, Decay, Tone, Punch, Bend, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Roland TR-808 bass drum, after Mutable Instruments Plaits",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

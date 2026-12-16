@@ -6,6 +6,7 @@
   "summary": "DirtySpike's lighter alternative, to compare the two: the same waveshaper (a sine through a spike to a dirty triangle, Angle, Drive) at 135 cycles against 200; only the way a moved spike is kept from aliasing differs.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "DirtySpike (Make Noise DPO Shape, Angle), lighter",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

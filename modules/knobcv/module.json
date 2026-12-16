@@ -6,6 +6,7 @@
   "summary": "A CV on the parameter a panel knob is assigned to: the parameter follows In around the value it has, by Amount of its range. In, In thru; Knob and Amount. A prototype.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "an original idea (Fredrik's)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

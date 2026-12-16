@@ -6,6 +6,7 @@
   "summary": "A VCA that a trigger strikes open and that falls back by Decay, with a second output, Env, that carries what is left of the strike above full level to a shaper: into Fold it is StrikeFold, into DirtySpike, TZFM or a filter it strikes them too.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Make Noise DPO (Strike)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

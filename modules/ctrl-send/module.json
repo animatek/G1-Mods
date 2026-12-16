@@ -5,6 +5,7 @@
   "summary": "A control change out of the G1's MIDI OUT, as the G2's CtrlSend: Ctrl, Value, Chan, Level, In and Send.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Nord Modular G2's CtrlSend",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 60,

@@ -6,6 +6,7 @@
   "summary": "A lane off a clock: a rate of its own against the clock (a sixteenth of a beat to forty-eight a beat), a shape, swing, a Euclidean pattern, dice and chaos, which Loop makes the same every round. Clk and Rst in, one output with its LED, ten controls. As many lanes as you want go on one clock. A prototype.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "ALM Pamela's Workout and clock modules like it",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

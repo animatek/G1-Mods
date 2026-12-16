@@ -6,6 +6,7 @@
   "summary": "A wavefolder that is a VCA at the bottom of its range, folds above it and saturates at the top, with a Strike input that opens it all the way for a moment.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Make Noise DPO (Fold, Strike)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

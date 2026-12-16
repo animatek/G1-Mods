@@ -6,6 +6,7 @@
   "summary": "A tonewheel organ's voice: nine sine partials at the drawbars' footages, a percussion and a key click. Master and Gate in; nine drawbars, Perc, Click, Pitch, Fine, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Tonewheel organ, after Felucca-Engines' WHEEL",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

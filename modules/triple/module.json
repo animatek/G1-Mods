@@ -6,6 +6,7 @@
   "summary": "Three oscillators of one shape (saw, square, triangle or sine), the second and third at an interval each: chords and detuned stacks from one module. A slave oscillator.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Mutable Instruments Braids TRIPLE models",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

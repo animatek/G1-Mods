@@ -533,7 +533,7 @@ function renderModulePage(folder) {
   const dl = el("dl", "fact");
   const row = (k, v) => { dl.append(el("dt", null, k), el("dd", null, v)); };
   row("Type", m.sub != null ? tx("%0, as variant %1 of %2", m.type, m.sub, m.frame) : String(m.type)); row("Kind", m.kind + (m.kind === "audio" ? " rate" : " rate")); row("Version", m.version);
-  row("Author", m.author); row("Licence", m.licence);
+  row("Author", m.author); if (m.based_on) row("Based on", m.based_on); row("Licence", m.licence);
   row(tx("Real G1"), m.real_g1 ? tx(pick(m, "real_g1")) : tx("Played on a real G1."));
   if (m.status) row("Status", pick(m, "status"));
   sheet.append(dl);

@@ -6,6 +6,7 @@
   "summary": "A looping shift register that chance rewrites, with a choice of where its values fall and a data input: a Turing Machine, a Source of Uncertainty and a Rungler in one. Clk, Rst, Data and two CVs in; X1, X2, Smooth, Gate out; Prob, Length, Spread, Bias, Slew, Mode, Bits; eight LEDs.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "Turing Machine, Source of Uncertainty and Rungler",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

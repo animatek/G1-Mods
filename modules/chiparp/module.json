@@ -6,6 +6,7 @@
   "summary": "The home computers' arpeggio: a chord's notes played in turn, faster than a note, so one voice sounds like a chord. Clk, Rst and two note CVs in; Pitch and Trig out; Rate, Steps, four notes, Oct; four LEDs.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "Home computers' sound-chip arpeggios",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

@@ -5,6 +5,7 @@
   "summary": "A pitch to the nearest note of one of 16 scales, with Root and Octave.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "JW-Modules' Quantizer",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 124,

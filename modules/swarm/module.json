@@ -6,6 +6,7 @@
   "summary": "Seven sawtooths spread around one pitch, an overdrive and a highpass that follows the note. A slave oscillator: Pitch, Fine, Detune, HP, Drive, Level, and Clean for band-limited saws.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Mutable Instruments Braids SAW SWARM",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,

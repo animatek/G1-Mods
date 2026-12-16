@@ -5,6 +5,7 @@
   "summary": "D-type and RS-type flip-flop: Clk, In, Rst, Q and NotQ.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 89,

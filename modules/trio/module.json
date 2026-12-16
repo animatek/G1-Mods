@@ -6,6 +6,7 @@
   "summary": "Three oscillators that work on each other, in the manner of the early home computers' sound chips: ring, sync and ANDed waves in 16 sets. A slave oscillator. Wave, Int2, Int3, Detune, PW, Pitch, Fine, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Early home computers' sound chips, after Felucca-Engines' TRIO",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
