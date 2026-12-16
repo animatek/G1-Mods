@@ -5,6 +5,27 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [strike] zombieFredrik, Claude: **Strike (frame8's variant 45), a VCA struck by a trigger with an Env output for a
+  shaper's CV** (Fredrik's design: on the DPO Strike is not part of the folder; StrikeFold's law as a module of its own,
+  so a strike can drive Fold, DirtySpike, TZFM's Index or anything else). In, Trig, CV, Decay CV; Out, Env; Decay,
+  Level, CV amt, Decay amt; the Trig LED. t = Level + CV amt * CV * 4 + the envelope (StrikeFold's t, Level in Fold's
+  place); Out = In * min(t / 0.3, 1), StrikeFold's VCA; Env = (t - 0.3) * 32 / (127 * 0.7), so Fold's CV at CV amt
+  127 (127/128) and Fold 0 drives In by StrikeFold's 1 + 15 f. Decay CV (new): the loss scaled by 1 - 4 Decay amt *
+  CV, from Decay's second word 4L (a full unipolar CV holds a strike). **33 cycles on the chip, no stall** (the
+  glide by `mac -s,#$9`, two chains side by side). **Strike -> Fold against StrikeFold** (check_strike.py, one OscA
+  and one gate into both): below StrikeFold's hold (In at 0.177) the same words before the strike and in the VCA
+  range, -40 dB for the first 2 ms of a strike (Fold's f stops at 127/128 while t is within 0.55 % of 1), -57 dB to
+  20 ms (the DC blocker), -84 dB after (f's last bits); **with an oscillator at full level they part** where
+  StrikeFold holds the driven wave at 3 and Fold folds on: up to the whole peak for ~0.1 s at Decay 96 (0-20 ms 12 dB
+  quieter and 0.39x as bright, 20-60 ms 1.6x as bright). That is audible, so StrikeFold and the folders' library stay
+  and Strike stands beside them (NOTES.md, "Strike"). Overlap with the LPG: both strike a VCA; the LPG is a vactrol
+  with a filter and Ping, Strike a plain exponential VCA whose point is Env. Checked: check_strike.py all ok (the
+  laws against strike.asm's arithmetic in integers within 64 of the bench's words, the strike sample for sample for
+  105,000 samples, Decay CV times within 5 samples of the model's, the glide, knobs moving); check_leds (strike,
+  strikefold, lpg), check_panel_lights, check_panel_frames, check_web_bundle, check_nme_data against the NME layer,
+  check_morph (G1MODS_MORPH_ALL, the patch with Strike, rack and 3.03b) and check_live_add (patch 10, 0 words
+  differ) ok; check_strikefold and check_fold unchanged; strike.pch and strike-fold.pch with 60 and 120 knob moves
+  on the 3.03b as `os =`, poison a5a5a5a5 and 0: no HANG. Not played on a real G1.
 - [Tests] zombieFredrik, Claude: **check_dirtyspike's first-DirtySpike case looks 600 samples each way for the lag** (was 64): with the other modules' code reordered the two ROMs start the demo further apart, and its LFO needs the one lag that fits both oscillators (the demo read 74,584 samples different on the merged tree, 0 with the wider search; the six Shape runs were 0 both times).
 - [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
   light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off

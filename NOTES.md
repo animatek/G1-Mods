@@ -2594,3 +2594,49 @@ same words to the end too.
 
 The rule for the next module with a line: X and Y are a DSP's two halves, and a patch's common area is one
 DSP's. A Reverb leaves 577 words of X and 177 of Y there before any voice, so what goes beside it lives in X.
+
+## Strike: StrikeFold's law without its folder (2026-12-16, zombieFredrik)
+
+On the DPO, Strike is not part of the folder: a trigger strikes a gate, and the gate's level goes onto the
+modulation bus, which can open the VCA, drive the folder or move anything else. StrikeFold welded the two. Strike
+(frame8 45) is its strike and amount alone: t = Level + CV amt * CV * 4 + the envelope, held to 0..1, StrikeFold's t
+with Level in Fold's place, its strike's five lines and its envelope as they were. Out = In * min(t / 0.3, 1),
+StrikeFold's VCA; Env = (t - 0.3) K, 0 below, for a shaper's CV. The drive (1 + 15 f, f = (t - 0.3) / 0.7) cannot
+pass a cable (a stock oscillator at 1/4 driven by 16 is 4, a cable holds 1): it happens in the shaper, Env only
+says how much.
+
+**Env's level, and why it cannot be exact.** Fold's CV law is f = Fold + CV amt * min(4 CV, 1), CV amt a fraction
+whose 127 is 127/128. K = 32 / (127 * 0.7) makes CV amt 127 give back (t - 0.3) / 0.7, to within 4 of f's last bits:
+not to the bit, as f passes through Env's word (/4, two bits gone) and a product cut to 24 bits. And not at the very
+top: 4 Env is held to 1 before CV amt takes it, so Fold's f stops at 127/128, and while t is within 0.55 % of 1 (the
+first ~180 samples of a strike at Decay 96) the drive is 15.875 where StrikeFold's reaches 16. Fold's CV amt with
+127 = 1 would take that away, and it is a change to Fold's law for every patch; left as it is.
+
+**Measured** (check_strike.py, pair_patch: one OscA, one gate, Strike -> Fold beside StrikeFold, Fold 0, CV amt 127,
+both Out 110, Decay 96, G1-Emu's bench): with In at 0.177 (an Amplifier at 48, below StrikeFold's hold) the
+two are the same words before the strike and in the VCA range (a held Level 30: 0 samples differ); after a strike
+191 samples differ in the first 2 ms by up to -40 dB under the peak (the 127/128 top), 1,716 in 2-20 ms up to
+-57 dB (the DC blocker remembering it, 30 Hz), and after 20 ms one sample in a few hundred, by 64 of the bench's
+words (-84 dB): f's last bits. With the OscA at full level they part where StrikeFold holds the driven wave at 3
+and Fold folds on: up to the whole peak (0 dB) for as long as t stays above 0.81, about 0.1 s at Decay 96: in the first 20 ms Strike -> Fold is 12 dB quieter (rms) and its sample-to-sample steps 0.39 of StrikeFold's against its level (the wave folded on past 3 passes 0 where StrikeFold's sat flat at its peak), 20-60 ms 1.7 dB quieter and 1.6x brighter, the same from 60 ms on. That is not a
+difference of bits: StrikeFold's hold is part of its law, not of the strike's, and Fold has none. So StrikeFold and
+the folders' library stay; Strike is a module beside them. Ways out, each a decision: a hold in Fold (changes Fold
+above about Fold 94 with a full oscillator), a Hold switch in Fold, or Strike -> Fold accepted as another sound.
+
+**Decay CV**, which StrikeFold had not: the envelope is multiplied by m = d + u * 4L each sample, held to 1, u = Decay
+amt * Decay CV, L = 1 - d. The CV scales the loss by 1 - 4u: a full unipolar CV at Decay amt 127 holds the strike,
+half of it doubles the time, a full negative one halves it, and at most m >= d - 4L >= 0.375. Decay's knob writes
+two words, d and 4L (build.py, a routine of several words as Hat8's): the DSP has no shift to do and no limit to
+keep on u, and with no CV m is d to the bit, so the envelope is StrikeFold's. Measured: the time from a strike
+until Env is 0 within 5 samples of the model's in 15,000-44,000 (x1.97 at +1/8, x0.67 at -1/8).
+
+**33 cycles, no stall** (tools/dspstall.py): StrikeFold's strike, then two chains side by side in a and b (the
+envelope's next value; CV * 4 then Level), every word but three constants read in a parallel move of an
+instruction that computes; the three fill the places where a move would wait. What it took: the glide's 1/512 is
+`mac -s,#$9` (no word, no register; the product by 2^-9 is the same bits as by the word $004000), the envelope in
+Y0 written before Level's Y1 is read (Y is a stream too), 4L from the 68k. Without Decay CV it would be about 28.
+
+**Strike or the LPG**: they overlap as a struck VCA. The LPG is a vactrol: a lowpass and a VCA that close together,
+slowly, darker at the end, with a filter Ping rings by itself (99 cycles). Strike is a plain VCA with an exact
+exponential fall and no filter, and what it adds is Env, the strike as a control signal for whatever shapes the
+sound.
