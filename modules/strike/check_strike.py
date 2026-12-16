@@ -7,11 +7,15 @@ Every run is a patch made here (strike_patch, pair_patch; the two in the folder 
 Constant, or an Amplifier after the OscA) into In, a Keyboard's gate into Trig, a 4Output that takes 1 Out, 2 Env,
 3 In's source, 4 the gate. The laws are checked against strike.asm's arithmetic done in integers here (model(),
 level_word(), gain(), env_word()); Out against In's own channel (one scale for every channel), Env through the
-bench's words a module's word (from Level 127). Within 64 of the bench's words (2^-14 of full scale):
+bench's words a module's word (from Level 127). Within 64 of the bench's words (2^-14 of full scale; 72 for the strike's
+Env, below):
 - Level 0..127, no strike: Out = g In, g = t / 0.3 held to 1; Env = (t - 0.3) K, 0 below; t is Level's word as its
   glide leaves it (up to 511 under the knob's, as StrikeFold's Fold).
 - A strike (a note at 0.1 s, Decay 96, Level 0): silent before it, then Env and Out sample for sample as the model's
-  envelope (E = 1, then E = d E cut to 24 bits) gives them; Env back to 0 within 8 samples of the model's.
+  envelope gives them (the attack: from 0 by r a sample to 1, r = 1 / (96 * 2 ms) as build.py's; then E = d E cut to
+  24 bits); Env back to 0 within 8 samples of the model's.
+- The attack: Env from its first word to its top in 0.7 of the attack's time (t from 0.3 to 1) within 3 samples, so
+  t's 10-90 % is 0.8 of it; the top is the model's 1 within 0.1 %; the VCA's opening (Out = In) is reported.
 - Decay 70 gone 0.2 s after the strike, Decay 115 still at full level 1 s after it (StrikeFold's figures).
 - Decay CV (a Constant, Decay amt 127 or 0): the time from the strike until Env is 0 within 0.5 % of the model's,
   m = d + u 4L: +1/8 about twice as long, -1/8 two thirds, Decay amt 0 as without a CV.
@@ -170,15 +174,26 @@ def run(rom, xml, text, tmp, *extra, light=False):
 C56, CK, CM = round(5 / 6 * 2 ** 23), round(K * 2 ** 23), -round(0.3 * K * 2 ** 23)
 
 
+R_ATTACK = round(2 ** 23 / (96 * float(os.environ.get("G1MODS_STRIKE_ATTACK_MS", "2"))))   # build.py's R
+
+
 def model(decay, n, u=0):
-    """The envelope's words from a strike, n samples, as strike.asm computes them: E = 1, then E = m E cut to 24 bits
-    each sample, m = d + u 4L (u a word, Decay amt times Decay CV) held to 1."""
+    """t's words from a strike, n samples, Level and CV 0, as strike.asm computes them. The state S starts at 0; the
+    strike makes it r, and above 0 it rises by r a sample (the attack: t is S + r, 2r at the strike) until it passes
+    1 (t held to 1 that sample, S = -1); below 0 S = S m (t the product, cut to 24 bits; S floored, so its size is
+    rounded up), m = d + u 4L (u a word, Decay amt times Decay CV) held to 1."""
     L = loss(decay)
     m = min((0x7FFFFF - L) + ((u * 4 * L) >> 23), 0x7FFFFF)
-    e, out = 0x7FFFFF, []
-    for _ in range(n):
-        out.append(e)
-        e = (m * e) >> 23
+    out, v = [], 2 * R_ATTACK
+    while v < 0x800000 and len(out) < n:
+        out.append(v)
+        v += R_ATTACK
+    if len(out) < n:
+        out.append(0x7FFFFF)
+    s = 0x800000                                    # |S|, S below 0
+    while len(out) < n:
+        out.append(s * m >> 23)
+        s = -(-(s * m) >> 23)
     return out
 
 
@@ -244,18 +259,33 @@ def main():
                f"Out against g In at most {worst_out:.2f} of the bench's words apart, Env against the model's at most "
                f"{worst_env:.2f} (the bench's words a module's word: {R:.4f}); " + "; ".join(rows))
 
-        # --- a strike: the envelope sample for sample against the model
+        # --- a strike: the envelope sample for sample against the model, from the strike (Env's first word above 0
+        # is where the model's is: the attack takes t from 0 to 0.3 before Env moves)
         out, env, src, gate = run(rom, xml, strike_patch(decay=96), tmp, "--note", "60", "--note-at", "0.1", "--seconds", "1.2")
-        first = next(i for i, v in enumerate(env) if v)
-        mod = model(96, len(env) - first)
+        mod = model(96, 100000)
+        first = next(i for i, v in enumerate(env) if v) - next(i for i, e in enumerate(mod) if env_word(e))
+        mod = mod[:len(env) - first]
         de = max(abs(env[first + i] - R * env_word(e)) for i, e in enumerate(mod))
         do = max(abs(out[first + i] - gain(e) * src[first + i] / 2 ** 23) for i, e in enumerate(mod))
-        zero = next(i for i in range(len(mod)) if not env[first + i])
-        zm = next(i for i, e in enumerate(mod) if not env_word(e))
-        report("Strike, Decay 96", max(map(abs, out[:first])) == 0 and de <= 64 and do <= 64 and abs(zero - zm) <= 8,
+        zero = next(i for i in range(len(mod)) if i > 300 and not env[first + i])
+        zm = next(i for i, e in enumerate(mod) if i > 300 and not env_word(e))
+        # (Env's 64 words: the bench's own drift over the 0.4 s decay, from +59 to -64 words of the model's on next
+        # before the attack too, a high-pass's droop; the attack's alignment moved it 0.4 words over: 72)
+        report("Strike, Decay 96", max(map(abs, out[:first])) == 0 and de <= 72 and do <= 64 and abs(zero - zm) <= 8,
                f"silent before; from the strike (sample {first}, {first / FS:.4f} s) Env within {de:.2f} and Out within "
                f"{do:.2f} of the bench's words of the model's, sample for sample for {len(mod)} samples; Env back to 0 after "
                f"{zero} samples (the model: {zm})")
+        # --- the attack: t rises by r a sample from the strike (2r there) and passes 1 after ceil(1 / r) - 2 samples,
+        # where Env is at its top (the instant strike's, the model's 1); t's 10-90 % is 0.8 of the whole; the VCA (g =
+        # t / 0.3) is fully open after 0.3 of it
+        top = max(env[first:first + 2000])
+        up = next(i for i in range(first, first + 2000) if env[i] == top) - first
+        g_on = next(i for i in range(first, first + 2000) if abs(src[i]) > 4096 and abs(out[i]) >= abs(src[i]) - 64) - first
+        want = -(-0x800000 // R_ATTACK) - 2
+        report("Attack", abs(up - want) <= 1 and abs(top / R / env_word(0x7FFFFF) - 1) < 0.001,
+               f"Env at its top {up} samples after the strike ({up / 96:.3f} ms; the model: {want}), so t's 10-90 % in "
+               f"{0.8 * (up + 2) / 96:.3f} ms; the VCA fully open {g_on} samples after the strike ({g_on / 96:.3f} ms); "
+               f"Env's top {top / R / env_word(0x7FFFFF):.5f} of the model's 1")
         for decay, at, want in ((70, 0.30, "gone"), (115, 1.10, "full")):
             out, env, src, _ = run(rom, xml, strike_patch(decay=decay), tmp, "--note", "60", "--note-at", "0.1", "--seconds", "1.2")
             pk = max(abs(v) for v in out[int(at * FS):int((at + 0.02) * FS)]) / max(abs(v) for v in src[-20000:])
@@ -271,7 +301,8 @@ def main():
         for (v, amt), got in times.items():
             u = ((v - 64) << 15) * (amt << 16) >> 23
             mod = model(90, 200000, u)
-            want = next(i for i, e in enumerate(mod) if not env_word(e))
+            mfirst = next(i for i, e in enumerate(mod) if env_word(e))
+            want = next(i for i in range(mfirst, len(mod)) if not env_word(mod[i])) - mfirst
             good &= abs(got / want - 1) < 0.005
             rows.append(f"CV {(v - 64) / 256:+.3f} amt {amt}: {got} samples (model {want})")
         report("Decay CV", good, "; ".join(rows) + f"; against no CV x{times[(96, 127)] / times[(64, 127)]:.3f} and x{times[(32, 127)] / times[(64, 127)]:.3f}")

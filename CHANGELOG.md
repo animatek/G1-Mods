@@ -5,6 +5,27 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [strike, strikefold] zombieFredrik, Claude: **a strike rises in 2 ms instead of one sample**, a vactrol's attack:
+  Fredrik's patch with Lucy's gates into two Strikes (Env into Fold's CV and Symm CV) clicked on every strike, the
+  VCA and Env stepping from 0 to the top in one sample (15 one-sample jumps above 25 % of the peak in 5 s). The
+  envelope now rises linearly by r a sample from where it is (so a strike on a strike does not jump) to 1, 0 to 1 in
+  2 ms, and falls from there as before (Decay's law, Decay CV, the top unchanged). One state does both, its sign the
+  phase (above 0 the attack, -1 at the top, below 0 the fall, 0 at rest), chosen by `ifgt.u` / `ifes` / `iflt`, no
+  branch. Linear and not exponential: for a given rise it has the gentlest start, and the VCA, in t's first 0.3, opens
+  over 0.6 ms of it. **Strike 33 -> 39 cycles on the chip, no stall; StrikeFold 71 -> 76 plain, 86 -> 90 with stalls.**
+  The time is `ATTACK_MS` in each build.py (G1MODS_STRIKE_ATTACK_MS builds another to measure): 1 ms left onset
+  corners of 5 % of the peak in the second difference, 2 ms 2-4 %, 3 ms 2 %; the strike's first 20 ms within 0.6 dB
+  of the instant strike's at 2 ms (0.3 at 1 ms, 0.8 at 3 ms), the peak the same. Checked on the stall-counting bench,
+  all+panel on the 3.03b: the click patch 15 jumps -> 0; StrikeFold's demo a 100 % step at the strike -> none, its
+  first 0.5 ms 0.998 -> 0.012 of the peak a sample; check_strike (the model now has the attack: t sample for sample;
+  new: the attack's length 190 samples as the model's, t's 10-90 % 1.6 ms, the VCA open after 0.58 ms, Env's top the
+  model's 1; the strike's Env tolerance 64 -> 72 bench words: on next it was already 63.98, the bench's own droop over
+  the 0.4 s fall); check_strikefold (new: Attack; G1_BENCH_BIN and G1MODS_NOBUILD as check_strike's), check_leds
+  (strike, strikefold, lpg), check_panel_lights, check_web_bundle, check_nme_data against the NME layer written from
+  this tree, check_morph (G1MODS_MORPH_ALL, the patches with Strike and StrikeFold, rack and 3.03b: 0 words differ),
+  check_live_add (patches 3 and 10: 0 words differ), check_panel_frames ok; strike.pch, strike-fold.pch,
+  strikefold.pch and the click patch with 120 knob moves each on the 3.03b as `os =`, poison a5a5a5a5 and 0: no
+  HANG, all sound. Not played on a real G1.
 - [Lucy] zombieFredrik, Claude: the panel's Wave buttons got Rate's new names by mistake in the previous entry (a replace that did not stay inside Rate's button); Wave's Gate .. Gld are back, and Rate's first eight read /64 .. /6 as meant.
 - [Lucy] zombieFredrik, Claude: **Rate counts against sixteenths**: x1 is a step a sixteenth, as a step sequencer counts, and the default (was a step a beat, so /2 was a step every two beats); the same twenty rates, named four times lower (/64 .. x12), so saved patches play as before and only the knob's names move. Checked: check_lucy, panel lights.
 - [strike] zombieFredrik, Claude: **Strike (frame8's variant 45), a VCA struck by a trigger with an Env output for a

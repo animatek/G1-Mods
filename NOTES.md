@@ -2630,11 +2630,28 @@ two words, d and 4L (build.py, a routine of several words as Hat8's): the DSP ha
 keep on u, and with no CV m is d to the bit, so the envelope is StrikeFold's. Measured: the time from a strike
 until Env is 0 within 5 samples of the model's in 15,000-44,000 (x1.97 at +1/8, x0.67 at -1/8).
 
-**33 cycles, no stall** (tools/dspstall.py): StrikeFold's strike, then two chains side by side in a and b (the
+**33 cycles, no stall** (tools/dspstall.py; 39 since the attack, below): StrikeFold's strike, then two chains side by side in a and b (the
 envelope's next value; CV * 4 then Level), every word but three constants read in a parallel move of an
 instruction that computes; the three fill the places where a move would wait. What it took: the glide's 1/512 is
 `mac -s,#$9` (no word, no register; the product by 2^-9 is the same bits as by the word $004000), the envelope in
 Y0 written before Level's Y1 is read (Y is a stream too), 4L from the 68k. Without Decay CV it would be about 28.
+
+**The attack (2026-12-16).** A strike set the envelope to 1 in one sample, and so did StrikeFold's: the VCA went
+from silence to In's level and Env from 0 to its top between two samples. In Fredrik's patch (a Clock into two
+Lucys, their gates into two Strikes, Env into Fold's CV and Symm CV, an OscA through Fold and Strike 1) that was a
+click on every strike, 15 one-sample jumps above a quarter of the peak in 5 s. A vactrol's LED lights at once but its
+resistance follows in a few ms, and that is why a low-pass gate's strike is percussive without a click. Now the
+envelope rises by r a sample from where it is to 1 (0 to 1 in 2 ms) and falls from there as before. One Y word holds
+it, its sign the phase: above 0 the attack (S + r; past 1 the extension bit is set, and `neg b ifes` makes it -1, the
+top, limited to $800000 when kept), below 0 the fall (S m), 0 at rest; E = |S|. A strike makes S |S| + r, above 0
+whatever it was, so a strike during the attack or the fall goes on up from where the envelope is. The phase is chosen
+by three conditional instructions on the flags of one `tst`: `add r ifgt.u` (the attack; .u so that the flags then
+say whether it passed 1), `neg ifes`, `mpy iflt` (the fall): no branch, one way through. Linear rather than a
+vactrol's exponential: for the same rise it starts gentlest, and only its first 0.3 is heard as the VCA opening
+(0.6 ms); after that it drives the shaper. Measured on the stall bench: 1 ms left corners at the onset of 5 % of the
+peak in the second difference, 2 ms 2-4 %, 3 ms 2 %, and the first 20 ms of a strike within 0.3, 0.6 and 0.8 dB of
+the instant strike's, the peak the same: 2 ms, `ATTACK_MS` in both build.py. 39 cycles (m is now computed first, in b
+while a finds the strike); StrikeFold 76, 90 with its stalls (86).
 
 **Strike or the LPG**: they overlap as a struck VCA. The LPG is a vactrol: a lowpass and a VCA that close together,
 slowly, darker at the end, with a filter Ping rings by itself (99 cycles). Strike is a plain VCA with an exact
