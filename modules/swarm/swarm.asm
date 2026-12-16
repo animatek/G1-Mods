@@ -36,30 +36,33 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 162 -> 143 cycles on the chip's dearest way (135 ->
+; 127 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1     ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to t0 t1 t2
 ; === turn 0: the increment; delta = inc * 0.047 * d^2, d = Detune + 4 CV in 0..1
 t0:
     lua (r3+$3),r2
+    move x:$0,y1            ; @in1  y1 = Detune CV
     move x:(r2)+,x1
     move x1,x:(r3)
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$6,a,a
+    tfr y1,b x:(r2)+,x1
     move a,x0
     mpy y0,x0,a
     asl a
-    move a,x0               ;       inc
-    move x0,x:(r3+$1)
-    move x:$0,y1            ; @in1  y1 = Detune CV
-    tfr y1,b x:(r2)+,x1
     asl #$2,b,b
-    tst b
+    tst b a,x0              ;       inc
     clr b iflt              ;       below 0: 0
     add x1,b
+    move x0,x:(r3+$1)
     move b,y0               ;       d, held to 1 by the move
     mpy y0,y0,a x:(r2)+,y1
     move a,y0               ;       d^2
@@ -71,9 +74,9 @@ t0:
 ; === turn 1: the highpass's f = (inc * 64) (0.0245 + 2 h^2), h = HP + 4 CV in 0..1; both held to 1
 t1:
     lua (r3+$8),r2
+    move x:$0,y0            ; @in2  y0 = HP CV
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:$0,y0            ; @in2  y0 = HP CV
     tfr y0,b x:(r2)+,x1
     asl #$2,b,b
     tst b
@@ -93,23 +96,22 @@ t1:
 ; === turn 2: two increments as a shift (made 1/2 .. 1) and a quarter over that; the increment is taken with them
 t2:
     lua (r3+$b),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$1),y0
     tfr y0,a
-    asl a                   ;       2 inc
+    asl a x:(r2)+,x1        ;       2 inc
     clb a,b
     normf b1,a              ;       1/2 .. 1
+    move x1,x:(r3)
     move a,x0
     move x:(r2)+,a
     andi #$fe,ccr
     rep #<$c                ;       rep #12
     div x0,a                ;       12 bits in a0 (the first is the sign's)
+    move b1,x:(r3+$19)
     move a0,a
     lsl #$c,a               ;       a1 = the quotient, 1/4 .. 1/2
-    move a1,x:(r3+$1c)
-    move b1,x:(r3+$19)
     move y0,x:(r3+$d)
+    move a1,x:(r3+$1c)
 ; === the sample: P and Q go on; the first saw is P - 3 Q + c_1
 join:
     lua (r3+$d),r2
@@ -120,9 +122,8 @@ join:
     move x:(r2)+,x1
     move x:(r2),b
     add x1,b
-    move b1,x:(r2)+
     move b1,y1              ;       y1 = Q
-    sub y1,a
+    sub y1,a b1,x:(r2)+
     sub y1,a
     sub y1,a x:(r2)+,x1
     add x1,a x:(r2)+,x1       ;       saw 1 in a1 (what is over the word does not count)
@@ -179,17 +180,16 @@ clean:
     move x:(r2),a
     move b1,x:(r2)+
     move x:(r2),a0          ;       the last S
-    move b0,x:(r2)+
-    sub a,b                 ;       D, under 2 inc either way
+    sub a,b b0,x:(r2)+      ;       D, under 2 inc either way
     normf x1,b              ;       by the shift,
-    move b,x0
     move x:(r2)+,x1
+    move b,x0
     mpy x1,x0,b             ;       times a quarter over two increments so shifted,
     asl #$2,b,b             ;       is D / (2 inc)
 ; === the overdrive: x = s (1 + 15 Drive), out = 2 x (0.75 - x^2 / 4)
 drive:
-    move b,x0               ;       s
     move x:(r2)+,y1
+    move b,x0               ;       s
     mpy x0,y1,a x:(r2)+,b
     asl #$4,a,a
     move a,x0               ;       x, held to -1..1
@@ -199,23 +199,19 @@ drive:
     move b,y1
     mpy x0,y1,a x:(r2)+,y1
     asl a
-    move a,x0               ;       x0 = the overdrive's output
-; === the highpass: notch = in - 2 bp; lp += f bp; hp = notch - lp; bp += f hp
     move x:(r2)+,y0
+; === the highpass: notch = in - 2 bp; lp += f bp; hp = notch - lp; bp += f hp
+    move a,x0               ;       x0 = the overdrive's output
     move x:(r2),a
     mac y1,y0,a             ;       lp
-    move a,x:(r2)+            ;       held
-    move a,x1
-    tfr x0,b
-    sub y0,b
-    sub y0,b                ;       notch
+    tfr x0,b                ;       held
+    sub y0,b a,x1
+    sub y0,b a,x:(r2)+      ;       notch
     sub x1,b                ;       hp
-    move b,x0
-    tfr y0,a
+    tfr y0,a b,x0
     mac x0,y1,a x:(r2)+,y1 ;      bp
     move a,x:(r3+$20)
-    mpy x0,y1,b             ;       Out: an oscillator's level, a quarter of the word
-    move r3,a
+    mpy x0,y1,b r3,a        ;       Out: an oscillator's level, a quarter of the word
     move x:(r3+$2),x0
     add x0,a
     move a1,r3
