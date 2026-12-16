@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [slope] zombieFredrik, Claude: **Slope: 83 -> 77 cycles on the chip's dearest way (69 -> 68 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 5 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.7 -> 2.5. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on slope.pch;
+  `check_slope.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
 - [lucy] zombieFredrik, Claude: **Lucy: 101 -> 97 cycles on the chip's dearest way (88 -> 86 as G1-Emu counts), the
   same words out.** `tools/dspspace.py` --distances-elsewhere: 41 changes (a reading move a line or two later, lines
   changing place, a line of moves alone riding on a neighbour). NME's load 3.2 -> 3.1. Checked: `dspsame.py` against
