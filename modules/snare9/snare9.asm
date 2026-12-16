@@ -53,12 +53,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 135 -> 124 cycles on the chip's dearest way (115 ->
+; 109 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt ph4
     beq ph1
     cmp #<$2,a
@@ -69,15 +74,13 @@
     move x:(r2),x0
     mpy y0,x0,a
     asr a
-    move a0,x:(r2)+
-    move a0,x0
-    tfr x0,a
-    asr #$4,a,a
     move #$8,y0
-    add y0,a                ;       the noise, 0 to 1, / 8
+    move a0,x0
+    tfr x0,a a0,x:(r2)+
+    asr #$4,a,a
+    add y0,a x:(r2)+,x0     ;       the noise, 0 to 1, / 8
 ; --- its low-pass: hp = (in - (r + g) s1 - s2) h, bp = s1 + g hp, s1 = bp + g hp, lp = s2 + g bp,
 ;     s2 = lp + g bp
-    move x:(r2)+,x0
     move x:(r2)+,y0
     mac -y0,x0,a
     mac -y0,x0,a
@@ -87,51 +90,47 @@
     move x0,y0              ;       y0 = s1
     move a,x0
     mpy x0,y1,a             ;       hp
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     asl a                   ;       g hp
-    move b,x0               ;       x0 = s2
-    tfr y0,b
+    tfr y0,b b,x0           ;       x0 = s2
     add a,b                 ;       b = bp
     add b,a
-    move a,x:(r3+$2a)
     move b,y0
+    move a,x:(r3+$2a)
     mpy y1,y0,a
     asl a                   ;       g bp
     tfr x0,b
     add a,b                 ;       lp
-    move b,x1
-    add a,b
-    move b,x:(r3+$2c)
-; --- less its own low-pass, plus 0.1, by the two envelopes and Snappy's level
     move x:(r2)+,y1
-    move x:(r2),a
-    tfr x1,b
+    add a,b b,x1
+; --- less its own low-pass, plus 0.1, by the two envelopes and Snappy's level
+    move b,x:(r3+$2c)
+    tfr x1,b x:(r2),a
     sub a,b
     move b,x0
     mac x0,y1,a
-    move a,x:(r2)+
     tfr x1,b
-    sub a,b
+    sub a,b a,x:(r2)+
     move x:(r2)+,x0
     add x0,b
-    move b,x0
     move x:(r3+$9),a
+    move b,x0
     move x:(r3+$d),b
     add b,a
     asr a
+    move x:(r3+$27),b
     move a,y1
     mpy x0,y1,a
-    move a,x0
     move x:(r2)+,y1
-    mpy x0,y1,a             ;       the noise / 16
+    move a,x0
 ; --- the mix: with the drum; by Level, held for the model's step
-    move x:(r3+$27),b
+    mpy x0,y1,a             ;       the noise / 16
     add b,a
     asl #$2,a,a
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     move a,x:(r2)+
     bra hop
@@ -140,9 +139,8 @@ ph1:
     lua (r3+$a),r2
     move x:(r2)+,y1
     move x:(r2),x0
-    mpy x0,y1,b
     tfr x0,a
-    move #$4,y0             ;       1/32
+    mpy x0,y1,b #$4,y0      ;       1/32
     cmp y0,a
     asr b ifle              ;       under it the drum's envelope falls half as fast
     sub b,a
@@ -151,23 +149,20 @@ ph1:
     move x:(r2),x0
     tfr x0,a
     mac -x0,y1,a
-    move a,x:(r2)+ a,y0      ;       y0 = the FM envelope
+    move #$40,b
 ; --- the step, of a phase that is half the turn: F (1 + 4 Punch^2 fm) / 16
+    move a,x:(r2)+ a,y0      ;       y0 = the FM envelope
     move x:(r2)+,x0
-    mpy y0,x0,a
+    mpy y0,x0,a #$8,x0      ;       1/16
     asr #$2,a,a
-    move #$8,x0             ;       1/16
     add x0,a
-    move a,x0
     move x:(r2)+,y1
-    mpy x0,y1,a
-    move a,x0               ;       x0 = the step
+    move a,x0
+    mpy x0,y1,a #$20,x1     ;       1/4
 ; --- the threshold: half a turn, moved by each oscillator's half of its turn (the coupling)
     move x:(r2)+,y0
     move x:(r2)+,y1
-    move #$40,b
-    move #$20,x1            ;       1/4
-    add y0,b
+    add y0,b a,x0           ;       x0 = the step
     move x:(r2),a
     cmp x1,a
     sub y0,b ifgt
@@ -177,9 +172,8 @@ ph1:
     cmp x1,a
     sub y0,b ifgt
     sub y0,b ifgt
-    move b,y0               ;       y0 = the threshold
     move x:(r2),a
-    add x0,a
+    add x0,a b,y0           ;       y0 = the threshold
     cmp y0,a
     blt keep0
     move #$40,x1            ;       past the threshold: back by a turn, mirrored with the coupling
@@ -189,9 +183,8 @@ ph1:
 keep0:
     move a,x:(r2)+
     move x:(r2)+,x1
-    mpy x1,x0,a
+    mpy x1,x0,a x:(r2),b
     add x0,a                ;       the second's step: 1.47 times
-    move x:(r2),b
     add b,a
     cmp y0,a
     blt keep1
@@ -221,13 +214,12 @@ ph2:
     move x:(r3+$12),a
     move #$40,b
     sub a,b
-    cmp b,a
+    cmp b,a x:(r2)+,y0
     tgt b,a                 ;       the nearer end
     asl #$2,a,a
-    move x:(r2)+,y0
     sub y0,a
-    move a,x0               ;       x0 = the triangle / 2
     move x:(r2)+,y1
+    move a,x0               ;       x0 = the triangle / 2
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -239,17 +231,16 @@ ph2:
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
+    move #$40,b
     move a,x:(r2)+
     move x:(r3+$14),a
-    move #$40,b
     sub a,b
-    cmp b,a
+    cmp b,a x:(r2)+,y0
     tgt b,a                 ;       the nearer end
     asl #$2,a,a
-    move x:(r2)+,y0
     sub y0,a
+    move x:(r2)+,y1
     move a,x0               ;       x0 = the triangle / 2
-    move x:(r2)+,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -261,21 +252,18 @@ ph2:
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
-    move a,x0
     move #$20,y1            ;       0.25
-    mpy x0,y1,a
+    move a,x0
+    mpy x0,y1,a x:(r2)+,y1
     move x:(r3+$1c),x0
-    move x:(r2)+,y1
-    mac x0,y1,a
-    move x:(r2)+,x0
+    mac x0,y1,a x:(r2)+,x0
     sub x0,a                ;       0.6 of the first, 0.25 of the second, less 0.1; / 16
-    move a,x0
     move x:(r3+$b),y1
-    mpy x0,y1,a
     move a,x0
-    move x:(r2)+,y1
     mpy x0,y1,a
-    move x:(r2)+,y1           ;       a low-pass at three times the pitch
+    move x:(r2)+,y1
+    move a,x0
+    mpy x0,y1,a x:(r2)+,y1  ;       a low-pass at three times the pitch
     move x:(r2),b
     sub b,a
     move a,x0
@@ -288,8 +276,7 @@ ph4:
     lua (r3+$35),r2
     move x:$0,y1            ; @in0  y1 = Trig
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
@@ -309,9 +296,9 @@ ph4:
     mpy y0,x0,b
     move x:(r3+$3),y0           ;       the plain strike
     add y0,b
+    clr a
     move b,x:(r3+$b)
     move b,x:(r3+$9)
-    clr a
     move a,x:(r3+$12)
     move a,x:(r3+$14)
     move x:(r3+$6),x0
@@ -321,8 +308,8 @@ nohit:
     move x:(r2),a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r2)+
     cmp #<$1,a
+    move a1,x:(r2)+
     blt j2
     beq j3
     cmp #<$2,a
@@ -330,8 +317,7 @@ nohit:
 ; --- the pitch: F0' = F0 * 2^(octaves): the octaves * 2^16 in a word, whole ones above the fraction
     move x:$0,x0            ; @in2  Pitch
     move x:(r2)+,y0          ;       1/6: a semitone is 2^-8, an octave 12 of them, / 128
-    mpy y0,x0,a
-    move #$fb,x0
+    mpy y0,x0,a #$fb,x0
     cmp x0,a
     tlt x0,a                ;       at least -5
     move #$6,x0
@@ -342,8 +328,8 @@ nohit:
     asr #$10,b,b            ;       b1 = the whole octaves
     and y0,a
     asl #$7,a,a
-    move a1,x0              ;       x0 = the fraction of an octave
     move x:(r2)+,y1
+    move a1,x0              ;       x0 = the fraction of an octave
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -352,12 +338,11 @@ nohit:
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a x:(r2)+,x0       ;       2^fraction / 2
-    move a,y1
-    mpy x0,y1,a
-    asr #$4,a,a
     add #<$5,b
+    move a,y1
+    mpy x0,y1,a x:(r2)+,x0
+    asr #$4,a,a
     asl b1,a,a              ;       times 2^(octaves + 1)
-    move x:(r2)+,x0
     cmp x0,a
     tgt x0,a                ;       at most 840 Hz
     move a,x:(r3+$f)
@@ -368,36 +353,32 @@ j1:
     lua (r2+$8),r2
     move x:(r3+$4),x0
     mpy x0,x0,a
+    move x:(r2)+,y1
     move a,x0               ;       x0 = Punch^2
     move x0,x:(r3+$e)
-    move x:(r2)+,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
     mpy x0,y1,a
-    move a,y1
     move x:(r2)+,y0
-    tfr y0,a
-    mac y1,y0,a
-    move a,y0
+    tfr y0,a a,y1
+    mac y1,y0,a x:(r2)+,y1
     move x:(r3+$5),x1
-    move x:(r2)+,y1
+    move a,y0
     mpy y1,x1,a x:(r2)+,y1
     add y1,a
     move a,y1
     mpy y1,x1,a
-    move a,y1
-    tfr y0,a
+    tfr y0,a a,y1
     mac y1,y0,a
-    move a,x:(r3+$a)
     move x:(r2)+,y1
+    move a,x:(r3+$a)
     mpy y1,x1,a x:(r2)+,y1
     add y1,a
     move a,y1
     mpy y1,x1,a
-    move a,y1
     move x:(r2)+,y0
-    tfr y0,a
+    tfr y0,a a,y1
     mac y1,y0,a
     move a,x:(r3+$8)
     bra join
@@ -407,8 +388,8 @@ j2:
     lua (r2+$10),r2
     move x:(r3+$f),a
     asl a
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -417,8 +398,8 @@ j2:
     move a,y1
     mpy x0,y1,a
     asl a
-    move a,x:(r3+$26)
     move x:(r2)+,y1
+    move a,x:(r3+$26)
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -430,22 +411,21 @@ j2:
     move a,y1
     mpy x0,y1,a
     asl #$3,a,a
-    move a,x:(r3+$2f)
+    move x:(r3+$1),b
 ; --- the coupling: (1 - F / 2)^2 Punch^2, on when over 0.1
+    move a,x:(r3+$2f)
     move x:(r3+$f),a
     asr a
-    move x:(r3+$1),b
     sub a,b
+    move x:(r3+$e),x0
     move b,y0
     mpy y0,y0,a
     move a,y0
-    move x:(r3+$e),x0
     mpy y0,x0,a
-    move a,x0               ;       the coupling's reach
     move x:(r2)+,y0
+    move a,x0               ;       the coupling's reach
     move x:(r2)+,y1
-    mpy x0,y1,b
-    move #$80,y1            ;       -1: the phases turn back mirrored
+    mpy x0,y1,b #$80,y1     ;       -1: the phases turn back mirrored
     cmp y0,a
     bgt jset
     clr b
@@ -460,13 +440,13 @@ j3:
     lua (r2+$19),r2
     move x:(r3+$f),x0
     move x:(r2)+,y1
-    mpy x0,y1,a
+    mpy x0,y1,a #$4d,x0     ;       0.6
     asl #$4,a,a
-    move #$4d,x0            ;       0.6
     cmp x0,a
     tgt x0,a
     move a,x0               ;       x0 = v
     mpy x0,x0,a x:(r2)+,y1
+    move x:(r3+$7),x1            ;       r / 2
     move a,y0
     mpy y1,y0,a x:(r2)+,y1
     add y1,a
@@ -476,20 +456,17 @@ j3:
     move a,y1
     mpy x0,y1,a
     asl a
-    move a,y0               ;       y0 = g / 2
-    move y0,x:(r3+$2e)
-    move x:(r3+$7),x1            ;       r / 2
-    tfr x1,a
+    move #$10,x0            ;       1/8
+    tfr x1,a a,y0           ;       y0 = g / 2
     add y0,a
     asr a
+    move y0,x:(r3+$2e)
     move a,x:(r3+$2b)
     mpy x1,y0,a
     mac y0,y0,a
     asr a
-    move #$10,x0            ;       1/8
     add x0,a                ;       (1 + r g + g^2) / 8 (and the carry is clear for the division)
-    move a,x1
-    tfr x0,a
+    tfr x0,a a,x1
     rep #<$e
     div x1,a
     move a0,x0

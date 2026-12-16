@@ -48,12 +48,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 130 -> 122 cycles on the chip's dearest way (112 ->
+; 110 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt phc
     beq phd
     cmp #<$2,a
@@ -62,8 +67,7 @@
     lua (r3+$7),r2
     move x:$0,y1            ; @in0  y1 = Trig
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
@@ -80,28 +84,26 @@ nohit:
     move a,x0
     mac -x0,y1,a            ;       times h
     move x:(r2)+,x1 a,y1
-    mpy y1,x1,a             ;       g hp
-    move b,y1               ;       y1 = s2
+    mpy y1,x1,a b,y1        ;       g hp; y1 = s2
     tfr y0,b
     add a,b                 ;       b = bp
     add b,a
+    tfr y1,b b,x0           ;       x0 = bp
     move a,x:(r3+$9)
-    move b,x0               ;       x0 = bp
     mpy x1,x0,a             ;       g bp
-    tfr y1,b
     add a,b
     add a,b
-    move b,x:(r3+$b)
     move x:(r3+$8),y1
     move x:(r3+$23),y0
     tfr x0,a
     mac y1,y0,a             ;       bp and the pulse's leak
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a x:(r2)+,y0
     move x:(r3+$24),x0
     mac y0,x0,a             ;       the two modes by Tone's gains
     asl #$5,a,a
+    move b,x:(r3+$b)
     move a,x:(r2)+            ;       the shell / 4
 ; --- the noise: x = x * $0343fd, its positive half, by the envelope and Snappy
     move x:(r2)+,y0
@@ -109,17 +111,15 @@ nohit:
     mpy y0,x0,a
     asr a
     move a0,x:(r2)+
-    move a0,x0
     move x:(r2)+,y1
     move x:(r2),y0
-    tfr y0,b
+    tfr y0,b a0,x0
     mac -y1,y0,b
-    move b,x:(r2)+
     mpy y0,x0,a
-    tst a
+    tst a b,x:(r2)+
     clr a iflt
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     move a,x:(r2)+
     bra hop
@@ -131,10 +131,9 @@ pha:
     tst a
     beq pdecay
     sub #<$1,a
-    move a1,x:(r3+$17)
     move x:(r3+$1),b             ;       the height / 16
-    move #$8,x0             ;       1/16
-    tst a
+    move a1,x:(r3+$17)
+    tst a #$8,x0            ;       1/16
     sub x0,b ifeq
 pdone:
     move b,x:(r2)+ b,y1    ;       y1 = the pulse
@@ -150,8 +149,8 @@ pdone:
     sub y0,a
     mac x0,y1,a x:(r2)+,x0  ;       a = the first mode's excitation
     mpy x0,y1,b
-    move b,x:(r3+$8)
     move a,x:(r2)+
+    move b,x:(r3+$8)
     move x:(r2)+,x0
     move x:(r2)+,y0
     mac -y0,x0,a
@@ -162,21 +161,18 @@ pdone:
     mac -x0,y1,a            ;       times h
     move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       g hp
-    move b,y1               ;       y1 = s2
-    tfr y0,b
+    tfr y0,b b,y1           ;       y1 = s2
     add a,b                 ;       b = bp
     add b,a
+    tfr y1,b b,x0           ;       x0 = bp
     move a,x:(r3+$1e)
-    move b,x0               ;       x0 = bp
     mpy x1,x0,a             ;       g bp
-    tfr y1,b
     add a,b
     add a,b
-    move b,x:(r3+$20)
     move x:(r3+$1d),y1
-    move x:(r2)+,y0
-    tfr x0,a
+    tfr x0,a x:(r2)+,y0
     mac y1,y0,a             ;       bp and the pulse's leak
+    move b,x:(r3+$20)
     move a,x:(r2)+
     bra hop
 pdecay:
@@ -195,9 +191,8 @@ phc:
     move a,y1
     mpy y1,y0,b x:(r2)+,y0
     add y0,b
-    move b,x1               ;       the divisor
     asr #$5,a,a
-    tfr y0,b
+    tfr y0,b b,x1           ;       the divisor
     asr b
     add b,a                 ;       (and the carry is clear for the division)
     move a,y1
@@ -207,11 +202,11 @@ phc:
     move a0,y1              ;       R / 2 * 2^13
     mpy x0,y1,a
     asl #$b,a,a
-    move a,x1               ;       x1 = the clipped shell / 4
+    move x:(r2)+,x0
 ; --- the noise's band-pass: hp = (in - (r + g) s1 - s2) h, bp = s1 + g hp, s1 = bp + g hp,
 ;     s2 = s2 + 2 g bp
+    move a,x1               ;       x1 = the clipped shell / 4
     move x:(r3+$16),a
-    move x:(r2)+,x0
     move x:(r2)+,y0
     mac -y0,x0,a
     mac -y0,x0,a
@@ -221,29 +216,28 @@ phc:
     move x0,y0              ;       y0 = s1
     move a,x0
     mpy x0,y1,a             ;       hp
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     asl a                   ;       g hp
-    move b,x0               ;       x0 = s2
-    tfr y0,b
+    tfr y0,b b,x0           ;       x0 = s2
     add a,b                 ;       b = bp
     add b,a
-    move a,x:(r3+$27)
     move b,y0               ;       y0 = bp
+    move a,x:(r3+$27)
     mpy y1,y0,a
     asl #$2,a,a             ;       2 g bp
     tfr x0,b
     add a,b
-    move b,x:(r3+$29)
-; --- the mix: the noise, and the shell less Snappy's share of it
     tfr x1,a x:(r2)+,y1
+; --- the mix: the noise, and the shell less Snappy's share of it
+    move b,x:(r3+$29)
     mac -y1,x1,a
     add y0,a
     add y0,a                ;       the model's level / 4
 ; --- the output: by Level, held for the model's step
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     move a,x:(r2)+
 hop:
@@ -255,26 +249,24 @@ jr0:
     move x:(r2)+,x1
     mpy y1,x1,a x:(r2)+,x0
     asr a                   ;       g = pi F / 8
-    move a,y0
-    move y0,x:(r3+$22)
-    mpy x0,y1,a x:(r2)+,x0  ;       q f / 4096 ...
+    mpy x0,y1,a x:(r2)+,x0 a,y0 ;       q f / 4096 ...
     asl #$2,a,a
     add x0,a                ;       (1 + q f) / 4096 (and the carry is clear for the division)
-    move a,x1
-    tfr x0,a
+    move y0,x:(r3+$22)
+    tfr x0,a a,x1
     rep #<$14
     div x1,a
+    tfr y0,b
     move a0,x1              ;       x1 = r * 2^-4
     mpy x1,y0,a
     asl #$4,a,a
     mac y0,y0,a             ;       e = r g + g^2
+    asr b
     move a,x0
     mac -x0,x0,a            ;       1 - h = e - e^2
     move a,x:(r3+$21)
     tfr x1,a
     asl #$3,a,a             ;       r / 2
-    tfr y0,b
-    asr b
     add b,a
     move a,x:(r3+$1f)
     bra join
@@ -283,27 +275,25 @@ jr1:
     move x:(r3+$3),y1
     move x:(r2)+,x1
     mpy y1,x1,a x:(r2)+,x0 ;       g = pi F / 4: the second mode is an octave up
-    move a,y0
-    move y0,x:(r3+$d)
     move x:(r3+$30),x1
-    mpy y1,x1,a             ;       ... and a quarter of the q
+    mpy y1,x1,a a,y0        ;       ... and a quarter of the q
     asl a
     add x0,a                ;       (1 + q f) / 4096 (and the carry is clear for the division)
-    move a,x1
-    tfr x0,a
+    move y0,x:(r3+$d)
+    tfr x0,a a,x1
     rep #<$14
     div x1,a
+    tfr y0,b
     move a0,x1              ;       x1 = r * 2^-4
     mpy x1,y0,a
     asl #$4,a,a
     mac y0,y0,a             ;       e = r g + g^2
+    asr b
     move a,x0
     mac -x0,x0,a            ;       1 - h = e - e^2
     move a,x:(r3+$c)
     tfr x1,a
     asl #$3,a,a             ;       r / 2
-    tfr y0,b
-    asr b
     add b,a
     move a,x:(r3+$a)
     bra join
@@ -315,35 +305,35 @@ phd:
     beq jobs
 ; --- the strike: the pulse starts, its height and the noise envelope's from the Accent input
     clr a
+    move x:$0,x0            ; @in1  Accent, as it is now
     move a,x:(r3+$34)
     add #<$18,a             ;       24 steps: 1 ms of pulse
-    move a1,x:(r3+$17)
-    move x:$0,x0            ; @in1  Accent, as it is now
     tfr x0,b
+    move a1,x:(r3+$17)
     tst b
     clr b iflt
     asl #$2,b,b             ;       a full control level (1/4) is 1
     move x:(r3+$6),x0
     cmp x0,b
     tgt x0,b                ;       at most 1
-    move b,x0
     move x:(r3+$4),y0             ;       the knob: what an accented strike adds
+    move b,x0
     mpy y0,x0,b
     move x:(r3+$5),y0           ;       the plain strike's height
     add y0,b
-    move b,x:(r3+$1)
-    move b,x0
     move #$66,y0            ;       0.8: the envelope / 2 is the height / 10
+    move b,x0
     mpy y0,x0,a
     asl a
+    move b,x:(r3+$1)
     move a,x:(r3+$14)
     bra join
 jobs:
     move x:(r2),a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r2)+
     cmp #<$1,a
+    move a1,x:(r2)+
     blt jn
     beq jr0
     cmp #<$2,a
@@ -351,8 +341,7 @@ jobs:
 ; --- the pitch: F0' = F0 * 2^(octaves): the octaves * 2^16 in a word, whole ones above the fraction
     move x:$0,x0            ; @in2  Pitch
     move x:(r2)+,y0          ;       1/6: a semitone is 2^-8, an octave 12 of them, / 128
-    mpy y0,x0,a
-    move #$fb,x0
+    mpy y0,x0,a #$fb,x0
     cmp x0,a
     tlt x0,a                ;       at least -5
     move #$6,x0
@@ -363,10 +352,11 @@ jobs:
     asr #$10,b,b            ;       b1 = the whole octaves
     and y0,a
     asl #$7,a,a
-    move a1,x0              ;       x0 = the fraction of an octave
     move x:(r2)+,y1
+    move a1,x0              ;       x0 = the fraction of an octave
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
+    add #<$5,b
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
@@ -374,16 +364,14 @@ jobs:
     mpy x0,y1,a x:(r2)+,y1
     add y1,a x:(r2)+,x0       ;       2^fraction / 2
     move a,y1
-    mpy x0,y1,a
+    mpy x0,y1,a x:(r2)+,x0
     asr #$4,a,a
-    add #<$5,b
     asl b1,a,a              ;       times 2^(octaves + 1)
-    move x:(r2)+,x0
     cmp x0,a
     tgt x0,a                ;       at most 840 Hz
-    move a,x:(r3+$3)
-; --- Tone: the first mode by 1.5 + 4.5 (1 - t)^2, the second by 2 t + 0.15; / 8
     move x:(r2)+,x0
+; --- Tone: the first mode by 1.5 + 4.5 (1 - t)^2, the second by 2 t + 0.15; / 8
+    move a,x:(r3+$3)
     move x:(r3+$6),a
     sub x0,a x:(r2)+,y1
     move a,y0
@@ -425,6 +413,7 @@ jn:
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a x:(r2)+,y1
+    move #$19,y0            ;       0.2
     move a,x:(r3+$28)            ;       (r + g) / 4
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
@@ -435,13 +424,11 @@ jn:
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     asl a
-    move a,x:(r3+$2a)             ;       h
     move x:(r3+$2c),x0
-    move #$19,y0            ;       0.2
+    move a,x:(r3+$2a)             ;       h
+    mpy x0,x0,b #$d,y1      ;       0.1
     mpy y0,x0,a
-    mpy x0,x0,b
     move b,x0
-    move #$d,y1             ;       0.1
     mac -x0,y1,a
     move a,x:(r3+$23)          ;       0.1 s (2 - s)
 join:

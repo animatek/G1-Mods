@@ -3,8 +3,348 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-16
+
+- [modules] zombieFredrik, Claude: **the stalls won back where another order computes the same: 35 modules, the
+  entries below, a commit each.** Over all 53 modules the cycles on the chip go from 6,924 to 6,491 (5,940 to 5,781 as
+  G1-Emu counts: a line of moves alone that rode on a neighbour is a cycle less there too); what the OS is told and
+  NME's load figures follow. Nothing a module computes changed. Checked on the build with all of them: every module's
+  own check (35, each ok); `check_morph.py` with every parameter (51 modules, 369 parameters, the rack ROM and the
+  3.03b: OK); `check_live_add.py` (every module added live against uploaded whole, both targets: 0 words differ in
+  every patch); `check_nme_data.py` against the layer, `check_web_bundle.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`: ok; `tests/same_words.py` on 78 patches and the knobs moved on the 3.03b on as many (each
+  module's entry); G1-Emu's profile on three of them reordered (DirtySpike 159.0 cycles a sample and 29 stalls, the
+  TZFM 43.0 and 9: the count to the cycle; OP4's mean 128.5 -> 120.0). The Organ with a Rotary: five voices on DSP 0
+  and the Rotary on DSP 1, six the same, as before the reordering. Not reordered: Fold (its library is one chain: 8
+  stalls in 23 cycles, nothing to put between), the three frames, Animatek's fourteen (a proposal of its own) and the
+  Rotary (rewritten on a branch of its own). NOTES.md, "Pipeline stalls", has what is left and why, and the table.
+- [slope] zombieFredrik, Claude: **Slope: 83 -> 77 cycles on the chip's dearest way (69 -> 68 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 5 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.7 -> 2.5. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on slope.pch;
+  `check_slope.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [lucy] zombieFredrik, Claude: **Lucy: 101 -> 97 cycles on the chip's dearest way (88 -> 86 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py` --distances-elsewhere: 41 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 3.2 -> 3.1. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on lucy.pch; the same words with no note on lucy-chaos.pch (it follows the note, which lands a sample
+  apart on two builds); lucy-talks.pch with the knobs moved: +1.1 dB, its dice falling otherwise when a knob lands a
+  sample apart; `check_lucy.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [lorenz] zombieFredrik, Claude: **Lorenz: 96 -> 80 cycles on the chip's dearest way (78 -> 74 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 11 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 12.3 -> 10.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on lorenz.pch;
+  `check_lorenz.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [knobcv] zombieFredrik, Claude: **KnobCV: 38 -> 36 cycles on the chip's dearest way (32 -> 31 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 1.2 -> 1.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on knobcv.pch;
+  the same words with no note on lucy-talks.pch (it follows the note, which lands a sample apart on two builds); lucy-
+  talks.pch with the knobs of its eight modules moved: +1.1 dB (Lucy's dice fall otherwise when a knob lands a sample
+  apart); `check_knobcv.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [snare9] zombieFredrik, Claude: **Snare9: 135 -> 124 cycles on the chip's dearest way (115 -> 109 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 61 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 17.3 -> 15.9. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  snare9.pch; `check_snare9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [snare8] zombieFredrik, Claude: **Snare8: 130 -> 122 cycles on the chip's dearest way (112 -> 110 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 53 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.6 -> 15.6. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  snare8.pch; `check_snare8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [kick9] zombieFredrik, Claude: **Kick9: 123 -> 113 cycles on the chip's dearest way (103 -> 99 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 43 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 15.7 -> 14.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  kick9.pch; `check_kick9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [kick8] zombieFredrik, Claude: **Kick8: 131 -> 121 cycles on the chip's dearest way (110 -> 105 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 31 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.8 -> 15.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  kick8.pch; `check_kick8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [hat9] zombieFredrik, Claude: **Hat9: 110 -> 103 cycles on the chip's dearest way (97 -> 95 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 22 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 14.1 -> 13.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on hat9.pch;
+  `check_hat9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [hat8] zombieFredrik, Claude: **Hat8: 98 -> 91 cycles on the chip's dearest way (87 -> 84 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 26 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 12.5 -> 11.6. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on hat8.pch;
+  `check_hat8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [divider] zombieFredrik, Claude: **Divider: 287 -> 266 cycles on the chip's dearest way (263 -> 256 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 69 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 9.2 -> 8.5. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  divider.pch; `check_divider.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no
+  HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them
+  (the entry that closes these, above).
+- [chiparp] zombieFredrik, Claude: **ChipArp: 244 -> 234 cycles on the chip's dearest way (231 -> 229 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 10 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 7.8 -> 7.5. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  chiparp.pch; `check_chiparp.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no
+  HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them
+  (the entry that closes these, above).
+- [byte] zombieFredrik, Claude: **Byte: 177 -> 164 cycles on the chip's dearest way (162 -> 157 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 21 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 22.6 -> 21.0. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on byte.pch;
+  `check_byte.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [chip] zombieFredrik, Claude: **Chip: 127 -> 113 cycles on the chip's dearest way (104 -> 98 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 25 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.2 -> 14.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  chip.pch; `check_chip.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [acid] zombieFredrik, Claude: **Acid: 180 -> 168 cycles on the chip's dearest way (153 -> 148 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 17 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 23.0 -> 21.5. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words with no note on
+  acid.pch (it follows the note, which lands a sample apart on two builds); `check_acid.py`: ok; its knobs moved on
+  the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every
+  parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [csaw] zombieFredrik, Claude: **CSaw: 162 -> 151 cycles on the chip's dearest way (132 -> 130 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 20.7 -> 19.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  csaw.pch; `check_csaw.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [circles] zombieFredrik, Claude: **Circles: 231 -> 213 cycles on the chip's dearest way (191 -> 184 as G1-Emu
+  counts), the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move
+  a1,r1`); `tools/dspspace.py` --distances-elsewhere: 34 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 29.5 -> 27.2. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on circles.pch, drive.pch; with its knobs moved (levels 0.7 and 0.8 dB apart over the 4 s) circles.pch is the
+  same words again from 1.95 s on, and drive.pch stays a knob's sample apart to the end, its level within 0.0004 dB;
+  `check_circles.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [cz] zombieFredrik, Claude: **CZ: 172 -> 157 cycles on the chip's dearest way (143 -> 137 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 27 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 22.0 -> 20.1. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on cz.pch;
+  `check_cz.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [swarm] zombieFredrik, Claude: **Swarm: 162 -> 143 cycles on the chip's dearest way (135 -> 127 as G1-Emu counts),
+  the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 21 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 20.7 -> 18.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  swarm.pch; `check_swarm.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [monk] zombieFredrik, Claude: **Monk: 152 -> 135 cycles on the chip's dearest way (134 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 45 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 19.4 -> 17.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on monk.pch; `check_monk.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [wave] zombieFredrik, Claude: **Wave: 182 -> 155 cycles on the chip's dearest way (154 -> 145 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 23 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 23.3 -> 19.8. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on wave.pch;
+  `check_wave.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [trio] zombieFredrik, Claude: **Trio: 186 -> 167 cycles on the chip's dearest way (155 -> 144 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py` --distances-elsewhere: 31 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 23.8 -> 21.4. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on trio.pch; `check_trio.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [source] zombieFredrik, Claude: **Source: 393 -> 353 cycles on the chip's dearest way (349 -> 339 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 32 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 12.6 -> 11.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  source.pch; `check_source.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [reverb] zombieFredrik, Claude: **Reverb: 190 -> 170 cycles on the chip's dearest way (161 -> 155 as G1-Emu counts),
+  the same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 57 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 24.3 -> 21.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on reverb.pch; `check_reverb.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [follow] zombieFredrik, Claude: **Follow: 66 -> 58 cycles on the chip's dearest way (53 -> 50 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.1 -> 1.9. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words with no note on
+  follow.pch (it follows the note, which lands a sample apart on two builds); `check_follow.py`: ok; its knobs moved
+  on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every
+  parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [speak] zombieFredrik, Claude: **Speak: 168 -> 163 cycles on the chip's dearest way (142 -> 141 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py` --distances-elsewhere: 42 changes (a reading move a line or two later,
+  lines changing place, a line of moves alone riding on a neighbour). NME's load 21.5 -> 20.8. Checked: `dspsame.py`
+  against the source before (the same on every way through); `tests/same_words.py`, the build before against this one:
+  the same words on speak.pch; `check_speak.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [triple] zombieFredrik, Claude: **Triple: 215 -> 193 cycles on the chip's dearest way (175 -> 162 as G1-Emu counts),
+  the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 88 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 27.5 -> 24.7. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words with no
+  note on triple.pch (it follows the note, which lands a sample apart on two builds); `check_triple.py`: ok; its knobs
+  moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph
+  (every parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [organ] zombieFredrik, Claude: **Organ: 101 -> 99 cycles on the chip's dearest way (81 -> 79 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 18 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 12.9 -> 12.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on organ.pch; `check_organ.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [op4] zombieFredrik, Claude: **Op4: 167 -> 151 cycles on the chip's dearest way (133 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 48 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 21.4 -> 19.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on op4-bass.pch, op4-bell.pch, op4-brass.pch, op4-drawbars.pch, op4.pch; `check_op4.py`: ok; its knobs
+  moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph
+  (every parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [cartesian] zombieFredrik, Claude: **Cartesian: 183 -> 170 cycles on the chip's dearest way (161 -> 157 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 15 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 5.9 -> 5.4. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words
+  with no note on cartesian.pch (it follows the note, which lands a sample apart on two builds); complex-v2: as the
+  TZFM's entry says; `check_cartesian.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [lpg] zombieFredrik, Claude: **LPG: 109 -> 99 cycles on the chip's dearest way (83 -> 80 as G1-Emu counts), the same
+  words out.** `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 13.9 -> 12.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: lpg.pch
+  sounds only with its note: the levels +1.0014 dB, +1.0014 dB; lpg.pch with its Level opened by a knob and no note:
+  the same words from 0.27 s on (262,126 words), and with four knobs set from 0.46 s (with a note its ping meets a
+  free oscillator where the note finds it: the build before alone gives an rms of 7.2 to 10.8 by when the note comes);
+  `check_lpg.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [pll] zombieFredrik, Claude: **PLL: 62 -> 60 cycles on the chip's dearest way (50 -> 50 as G1-Emu counts), the same
+  words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line of
+  moves alone riding on a neighbour). NME's load 7.9 -> 7.7. Checked: `dspsame.py` against the source before (the same
+  on every way through); `tests/same_words.py`, the build before against this one: the same words on pll.pch;
+  `check_pll.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [tzfm] zombieFredrik, Claude: **TZFM: 56 -> 52 cycles on the chip's dearest way (44 -> 43 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 3 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 7.2 -> 6.6. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on tzfm.pch;
+  complex-v2 (a ClkGen and a Cartesian in it) is other words on this build, and the same words on a build with only
+  the TZFM reordered as on one with only the Cartesian: the patch's start against Clavia's clock, not the module
+  (NOTES.md); `check_tzfm.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [strikefold] zombieFredrik, Claude: **StrikeFold: 88 -> 86 cycles on the chip's dearest way (71 -> 71 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 11.3 -> 11.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on strikefold.pch; `check_strikefold.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike: 200 -> 188 cycles on the chip's dearest way (160 -> 159 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 25.6 -> 24.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on dirtyspike-strikefold.pch; the same words with no note on dirtyspike-angle.pch, dirtyspike.pch (it follows
+  the note, which lands a sample apart on two builds); `check_dirtyspike.py`: ok; its knobs moved on the 3.03b (`os
+  =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every parameter) and
+  check_live_add on the build with all of them (the entry that closes these, above).
+- [tools] zombieFredrik, Claude: **a distance between two labels as an immediate, `#(there-here)`** (and
+  `#(there-here)/2`), in `tools/dspasm.py`: the one thing the assembler writes itself. Organ, OP4, Monk, the Reverb
+  (and the Rotary) keep "the next turn's code is n words past the jump" as numbers typed in their sources, and a
+  first run of `dspspace.py` over them took lines out between a jump and its labels: every such number was wrong,
+  the proof (`dspsame.py` follows `bra r1` to its labels by name) saw nothing, and G1-Emu played silence (OP4) or
+  another sound (Organ -12.8 dB with a third output, Monk -7.7 dB, the Reverb +23 dB): `tests/same_words.py`
+  caught all four. `dspspace.py` now stops at a source that jumps by a register and has no such immediate, until
+  it is told the module's build.py works the distances out (`--distances-elsewhere`), keeps a halved distance
+  even, lets instructions pass a comment line of its own (a label or a branch still ends a stretch), tries two or
+  three lines together, and leaves an input's or an output's word its move alone (the OS rewrites that word).
+  `dspsame.py` knows one sum: the middle word of an accumulator a move has just loaded is the word loaded
+  (`move x:(r3),a` / `move a1,r1` against `move x:(r3),r1`).
+
 ## 2026-12-15
 
+- [tools] zombieFredrik, Claude: **two tools for winning the stalls back without changing a word**.
+  `tools/dspsame.py old.asm new.asm` runs both sources on symbols, every way through, and says whether they
+  leave the same expression in every memory word they write, every output, r3 and r4 (a move reads before its
+  instruction writes; a word read through a computed pointer depends on every write before it; an input on the
+  outputs before it; the carry on every computation since): a proof for a reordering, a refusal for anything
+  that is another sum. `tools/dspspace.py module.asm` uses it: at each line that waits it tries the reading
+  move one to three lines later, the address register's write earlier (an `lua` with the displacements it
+  passes counted again), what a line computes on a neighbouring line, two lines exchanged, a line from up to
+  twelve away brought between; then every line of moves alone tries to ride on a neighbour. A try is kept when
+  it assembles, `dspsame` says the same and it costs less; word 0, the nop, the last word and what a `rep`
+  repeats stay. Checked: every module against itself (52 of 53; the Osc String's `rep y1` is not modelled),
+  and on DirtySpike six changes by hand that must pass or fail (two independent instructions exchanged pass;
+  a move carried past the write of its source, a conditional after another computation, a store through a
+  walked pointer out of its turn fail). What it wins is in the entries above, a module each.
+- [tools] zombieFredrik, Claude: **every module tells the OS what it costs on the chip**: `declared()` is the
+  count with the pipeline's stalls (the entry below) and no margin on top (the 15 % stood for the stalls;
+  `G1MODS_CYCLE_STALLS=0 G1MODS_CYCLE_MARGIN=0.15` builds the images of before, byte for byte). 51 bytes of the
+  ROM change, the cycles in each type's descriptor: the sum over the modules is as it was (6,856 -> 6,924), each
+  module's is its own (the Rotary 186 -> 209, DirtySpike 184 -> 200, the LPG 96 -> 109, OP4 153 -> 167, the
+  Organ 94 -> 101; the Envelope 119 -> 107, ChipArp 266 -> 244). NME's layer follows (`make_nme_data.py
+  --layer`: 48 load figures). Checked in G1-Emu's bench, where the OS places 106 patches (every module's own and
+  the work repo's session patches) with the ROM of before and this one, by the copies of each module's code
+  that ran on DSP 0: the same in 105; the Organ's five voices with a Rotary (clean on a real Key, and 867 of
+  864 cycles with stalls) now has the Rotary on DSP 1; six voices as before (voices on DSP 0, the Rotary on
+  DSP 1). No patch loses a voice. `check_nme_data.py` against the layer: ok; `check_web_bundle.py`: ok.
+- [tools] zombieFredrik, Claude: **`cycles()` counts the DSP56300's pipeline stalls** (`tools/dspstall.py`, which
+  `g1rom.cycles` now calls; `cycles(path, stalls=False)` is the count as it was, G1-Emu's). G1-Emu takes an
+  instruction's cycles from the family manual's table, which is for "no interlocks with previous instructions";
+  the chip waits a cycle when a move reads an accumulator the instruction before computed (arithmetic stall,
+  3.6.1) or loaded (transfer stall, 3.6.2.1) and up to three when an address is formed from a register written
+  less than three cycles before (A.2.4). Counted on each way through, the dearest taken; `lua` and a jump by a
+  register are taken as a move's write and use (the manual does not say; switches), A.2.6.3 is left out, and a
+  module that writes r3 or r4 less than three cycles before its slot is charged what the next module's word 0
+  would wait. The 53 modules with DSP code: 5,940 cycles plain, 6,924 with stalls (+17 %; DirtySpike 160 -> 200,
+  Triple 175 -> 215, the Rotary 161 -> 209, the Organ 81 -> 101). Nothing a build makes changes yet: what the OS
+  is told is still the plain count and 15 % (the next entry up). Checked: the plain count is the old `cycles()`
+  for every module and `rom-all.bin` builds byte for byte; G1-Emu's profile of ten modules' own patches with the
+  work repo's `dsp_stalls.py` on it (the four without a branch to the cycle: DirtySpike +40, Fold +4, StrikeFold
+  +9, TZFM +12; the others differ by the dearest way against the mean and by two rules, NOTES.md); and Clavia's
+  own modules through the same rules: 5,566 instructions, **no stall in any of them** (403 of their 523 nops
+  stand between a computation and the move that reads it), and the cycles each tells the OS are our plain count
+  less one in 112 of 125. NOTES.md, "Pipeline stalls: what a module costs on the chip", has the rules with their
+  sections, the assumptions and the table of every module. `tools/dspstall.py <module.asm>` lists a module's
+  dearest way with each stall where it falls.
 - [dirtyspike] zombieFredrik, Claude: **DirtySpike 190 -> 160 cycles, the same words out** (Fredrik: "kan vi ta en
   optimeringsrunda direkt"; the sound is locked since R18). Nothing it computes changed, only how the code gets at
   it, as for Fold and StrikeFold (NOTES.md, "Cheap DSP code"): the glides' states in Y and the X words in the order

@@ -33,6 +33,11 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 66 -> 58 cycles on the chip's dearest way (53 -> 50
+; as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in1  x0 = CV (B's)
     move x:(r3),b           ;       the turn
     not b                   ;       the next tick's
@@ -47,21 +52,17 @@
     move a,x0               ;       x0 = y
     move x:(r3)+,a          ;       k3
     mac y0,x0,a             ;       k3 + y k4
-    move a,y0
-    move x:(r3)+,a          ;       k2
+    asl #$11,b,b            ;       e / 64
+    move x:(r3)+,a a,y0     ;       k2
     mac y0,x0,a
-    move a,y0
-    move x:(r3)+,a          ;       k1
+    move x:(r3)+,a a,y0     ;       k1
     mac y0,x0,a
-    move a,y0
-    move x:(r3)+,a          ;       k0
+    move x:(r3)+,a a,y0     ;       k0
     mac y0,x0,a  x:(r3)+,x1 ;       k0 + y (k1 + y (k2 + y (k3 + y k4))); x1 = 1 - F / 2
     move a,y0
     mpy y0,x0,a  x:(r3)+,y1 ;       log2 m / 2; y1 = s
-    asl #$11,b,b            ;       e / 64
     asr #$5,a,a             ;       log2 m / 64
-    add b,a                 ;       a = V, 48 bits
-    move r3,r2              ;       r2 -> S, to write it back
+    add b,a r3,r2           ;       a = V, 48 bits; r2 -> S, to write it back
     move x:(r3)+,b          ;       S
     move x:(r3)+,b0
     sub b,a                 ;       a = V - S
@@ -84,35 +85,32 @@ tb:
     asl a        x:(r3)+,y0 ;       y0 = the hold's L
     sub a,b                 ;       L less the CV
     clr b iflt              ;       below 0: 0, the master at once
-    cmp y0,b
+    cmp y0,b #$40,a         ;       1/2
     tge y0,b                ;       at the hold's or above: the hold's (s 21, F 0)
-    move #$40,a             ;       1/2
     clr a ifge              ;       ... and 0 there: the output holds
     asr #$12,b,b            ;       b1 = s, b0 = F
+    move #$10,y0            ;       1/8
     move b0,x0
     move b1,x:(r3-$7)       ;       s, for A
-    move #$10,y0            ;       1/8
     macsu -y0,x0,a          ;       (1 - F / 2) / 2: macsu reads F unsigned, as 0 .. 2
     asl a                   ;       1 - F / 2 (or 0)
-    move a,x:(r3-$8)        ;       1 - F / 2, for A (1 limited to the most a word holds)
     move x:(r3-$4),b        ;       d, A's
     asr #$11,b,b            ;       b1 = k, b0 = r
+    move a,x:(r3-$8)        ;       1 - F / 2, for A (1 limited to the most a word holds)
     move b0,x0              ;       x0 = r, read unsigned by macsu, as p = 2 r
     not b     x:(r3)+,a     ;       b1 = -(k + 1); a = c2
-    move b1,y1
     move x:(r3)+,y0         ;       c3
     macsu y0,x0,a
-    move a,y0
-    move x:(r3)+,a          ;       c1
+    move b1,y1
+    move x:(r3)+,a a,y0     ;       c1
     macsu y0,x0,a
-    move a,y0
-    move x:(r3)+,a          ;       c0
+    move x:$0,x1            ; @in0  x1 = T
+    move x:(r3)+,a a,y0     ;       c0
     macsu y0,x0,a
     move a,y0
     move #$40,a             ;       1/2
     macsu y0,x0,a           ;       h
     move a,y0
-    move x:$0,x1            ; @in0  x1 = T
     mpy x1,y0,b             ;       T h
     normf y1,b              ;       T h 2^(k + 1)
 join:

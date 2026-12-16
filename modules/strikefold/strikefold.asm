@@ -42,6 +42,11 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 88 -> 86 cycles on the chip's dearest way (71 as
+; G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,y1            ; @in2  y1 = Strike
 ; --- a strike (Strike above 0, and not above 0 a sample ago) sets the envelope to 1
     tfr y1,b x:(r3),a       ;       b = Strike; a = its last value
@@ -66,10 +71,10 @@
     mpy y0,x0,a x:(r3)+,x0  ;       t * 5/6; x0 = 5/7
     add y0,b x:$0,y0        ; @in1  t - 0.3; y0 = In
     clr b iflt              ;       below 0.3: no fold
-    asl a b,y1              ;       y1 = t - 0.3
-    asl a                   ;       t / 0.3
-    mpy x0,y1,b a,y1        ;       (t - 0.3) * 5/7; y1 = g, at most 1 (the limiter)
-    asl b                   ;       f
+    asl a                   ;       y1 = t - 0.3
+    asl a b,y1              ;       t / 0.3
+    mpy x0,y1,b             ;       (t - 0.3) * 5/7
+    asl b a,y1              ;       f; y1 = g, at most 1 (the limiter)
 ; --- y = g x (1 + 15 f)
     mpy y1,y0,a b,x0        ;       g x; x0 = f, at most 1
     move x:(r3)+,b a,y0     ;       y0 = g x; b = 3/8

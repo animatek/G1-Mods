@@ -16,6 +16,11 @@ has the instruction's own low byte (its operation, or 0 for a plain move).
 A call into a DSP library is `jsr name` (a name that is no label of the file): the one-word jsr
 with its address left for the build to put in (g1rom.py, "DSP libraries").
 
+One thing it does write itself: an immediate "#(there-here)" is the number of words from the label `here`
+to the label `there` (and "#(there-here)/2" half of it, which must be whole): a module that jumps by a
+register (`bra r1`) keeps the distance to its next piece of code in a word, and a distance typed as a number
+is wrong as soon as an instruction between the two is added or taken away.
+
 Source format: one instruction per line; "label:" on its own line; ";" starts a comment; a
 comment "@name" marks the word for the module's routines (inputs and outputs to patch), e.g.
 "move x:$0,y0   ; @in0". A word marked more than once with the same name is listed for each.
@@ -166,6 +171,19 @@ def _assemble(path):
             labels[text[:-1]] = len(lines)
             continue
         lines.append((norm(text), marks))
+    def distance(g):
+        d = labels[g[1]] - labels[g[2]]
+        if g[3]:
+            if d % 2:
+                raise SystemExit(f"{path}: {g[1]} is {d} words from {g[2]}, and its half is asked")
+            d //= 2
+        if not 0 <= d <= 0xFF:
+            raise SystemExit(f"{path}: {g[0]} is {d}, no byte")
+        return f"#${d:x}"
+
+    # a distance between two labels as an immediate, "#(there-here)" (and "#(there-here)/2"): what a module
+    # that jumps by a register keeps for its next turn, written as its labels so the code can change length
+    lines = [(re.sub(r"#\((\w+)-(\w+)\)(/2)?", distance, text), marks) for text, marks in lines]
     words, where = [], {}
     for i, (text, marks) in enumerate(lines):
         op, _, arg = text.partition(" ")

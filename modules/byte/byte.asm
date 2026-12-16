@@ -24,20 +24,25 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it. A product (mpyuu) sits one bit up, the fractions' way: asr, then its low word.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 177 -> 164 cycles on the chip's dearest way (162 ->
+; 157 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,y1            ; @in0  y1 = CV
     move y1,b
     asl #$2,b,b
     tst b
     clr b iflt              ;       below 0: 0
+    move x:(r3+$2),x1       ;       A
     move b1,a
     lsr #$10,a              ;       4 CV as 0..127 (and on)
-    move x:(r3+$2),x1       ;       A
     add x1,a
     move x:(r3+$b),x1
     and x1,a                ;       7 bits
-    move a1,x:(r3+$8)
-; --- Reset: a rising edge starts t again
     move x:$0,y0            ; @in1  y0 = Reset
+; --- Reset: a rising edge starts t again
+    move a1,x:(r3+$8)
     tfr y0,a
     move x:(r3+$e),x1       ;       0.1
     cmp x1,a
@@ -46,8 +51,8 @@
     tst b
     bne armed
     move x:(r3+$b),x1
-    move x1,x:(r3+$7)       ;       fired
     clr b
+    move x1,x:(r3+$7)       ;       fired
     move b,x:(r3+$4)        ;       t = 0
     move b,x:(r3+$5)
     bra armed
@@ -67,16 +72,13 @@ armed:
     bgt clock
     move x:(r3+$11),a       ;       no master: 8 kHz
 clock:
-    move a,x1
-    clr b
-    move x1,b0              ;       b = the step, whole : fraction as the counter
     move x:(r3+$1),x0       ;       Rate
-    asl x0,b,b
-    clr a
+    clr b a,x1
+    clr a x1,b0             ;       b = the step, whole : fraction as the counter
     move x:(r3+$4),a1
     move x:(r3+$5),a0
-    move a1,x0              ;       x0 = t as it was
-    add b,a
+    asl x0,b,b
+    add b,a a1,x0           ;       x0 = t as it was
     move a1,x:(r3+$4)
     move a0,x:(r3+$5)
     move a1,b
@@ -149,15 +151,14 @@ f1:
 f2:
     move x0,a               ;       (t*5 & t >> B) | (t*3 & t >> (B+3))
     lsl #$2,a
-    add x0,a
+    add x0,a y1,b
+    add #<$3,b
     move a1,x1              ;       t*5
     move x0,a
     lsr y1,a
     and x1,a
-    move a1,x:(r3+$9)
-    move y1,b
-    add #<$3,b
     move b1,x1
+    move a1,x:(r3+$9)
     move x0,a
     lsr x1,a
     move a1,x:(r3+$a)       ;       t >> (B+3)
@@ -172,8 +173,8 @@ f2:
 f3:
     move y1,b               ;       t * ((t >> (B+4) | t >> B) & A & t >> 4)
     add #<$4,b
-    move b1,x1
     move x0,a
+    move b1,x1
     lsr x1,a
     move a1,x:(r3+$9)
     move x0,a
@@ -207,10 +208,9 @@ f4:
     or x1,a
     move a1,x1
     mpyuu x1,y0,b
-    asr b
-    move b0,x1
-    move x0,a
+    asr b x0,a
     lsr #$b,a
+    move b0,x1
     and #<$7,a
     add x1,a
     bra value
@@ -220,17 +220,16 @@ f5:
     and y0,a
     move a1,x1
     mpyuu x0,x1,b
-    asr b
-    move b0,x1
-    move x0,a
+    asr b x0,a
     lsr #$3,a
+    move b0,x1
     or x1,a
     bra value
 f6:
     move y1,b               ;       (t >> B ^ t >> (B+2)) * A
     add #<$2,b
-    move b1,x1
     move x0,a
+    move b1,x1
     lsr x1,a
     move a1,x:(r3+$9)
     move x0,a
@@ -248,9 +247,8 @@ f7:
     lsr y1,a
     move a1,x1
     mpyuu x1,y0,b
-    asr b
+    asr b x0,a
     move b0,x1
-    move x0,a
     eor x1,a
     bra value
 f8:
@@ -262,9 +260,8 @@ f8:
     bra value
 f9:
     mpyuu x0,y0,b           ;       (t * A) ^ (t >> B)
-    asr b
+    asr b x0,a
     move b0,x1
-    move x0,a
     lsr y1,a
     eor x1,a
     bra value
@@ -301,9 +298,8 @@ f13:
     and #<$f,a
     move a1,x1
     mpyuu x0,x1,b
-    asr b
+    asr b x0,a
     move b0,x1
-    move x0,a
     lsr y1,a
     and x1,a
     bra value
@@ -342,8 +338,7 @@ hold:
     move x:(r3+$6),a
 out:
     asr #$2,a,a             ;       an oscillator's level: a quarter of the word
-    tfr a,b
-    move r3,a
+    tfr a,b r3,a
     move x:(r3+$12),x0
     add x0,a
     move a1,r3              ;       r3 -> past the data

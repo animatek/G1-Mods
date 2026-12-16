@@ -1428,24 +1428,22 @@ class Param:
         return b.put(write_table_routine(self.x_word, at, width))
 
 
-BRANCH = re.compile(r"^\s+(b|j)(cc|cs|ec|eq|es|ge|gt|lc|le|ls|lt|mi|ne|nn|nr|pl|ra|sr)\b", re.M)
-_DISPLACED = re.compile(r"\(r\d[+-]\$[0-9a-f]+\)")
-
-
-# What the OS is told a module costs is more than G1-Emu counts for it. On a real G1 (a Key, 2026-12-10)
-# six Organ voices and a Rotary on one DSP ran out of time (a bright digital noise) where five were clean;
-# G1-Emu counts 811 of a sample's 864 cycles used with six and 718 with five and plays both clean, and the
-# OS, told 81 and 161, put all six on that DSP with three others idle. So the count gets a margin before the
-# OS hears it, and the OS moves a voice to the next DSP sooner. NOTES.md, "A margin on the cycles".
-CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0.15"))
+# What the OS is told a module costs is what it costs on the chip: the costliest way through its code with
+# the pipeline's stalls (cycles(); tools/dspstall.py), as Clavia's own modules tell it (theirs have no stalls,
+# and their figures are their cycles). Until 2026-12-15 it was G1-Emu's count, which has no stalls, and 15 %
+# more: a margin found on one patch (six Organ voices and a Rotary out of time on a real Key, NOTES.md, "A
+# margin on the cycles"), right for the sum of the modules and up to 12 % out for one. G1MODS_CYCLE_STALLS=0
+# with G1MODS_CYCLE_MARGIN=0.15 gives the images of before, byte for byte.
+CYCLE_STALLS = os.environ.get("G1MODS_CYCLE_STALLS", "1") != "0"
+CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0"))
 
 
 def declared(path, library=None):
-    """The cycles a sample the OS is told for a module: cycles(), and CYCLE_MARGIN of it more."""
-    return -(-cycles(path, library) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
+    """The cycles a sample the OS is told for a module: cycles(), the stalls in it (and CYCLE_MARGIN of it more)."""
+    return -(-cycles(path, library, stalls=CYCLE_STALLS) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
 
 
-def cycles(path, library=None, entry=None):
+def cycles(path, library=None, entry=None, stalls=True):
     """The cycles a sample of a module's code on its costliest way through, as the OS is to be told.
     One a word is not it: measured in G1-Emu (G1_CYCPROF), a move through a displacement, x:(r3+$n), is 2,
     a lua 3, a branch 4, andi or ori to the ccr 3, a rep 5 and what it repeats once a time; the rest are 1. With
@@ -1456,52 +1454,14 @@ def cycles(path, library=None, entry=None):
     until then a call was counted 4, the rts 1 and 4 more). A rep by a register is taken as
     24 times (a shift). A branch by a register ("bra r2") goes to one of the labels its line's comment
     names after "@to". A library is counted from the entry a jsr names (its mark, "@name") to an rts, which
-    ends a way through; a `jsr (r1)` (the entry's address in a register) names its entries after "@to"."""
-    code = [(c.strip(), note) for c, _, note in (line.partition(";") for line in open(path)) if c.strip()]
-    labels, cost, target, falls, entries = {}, [], [], [], {}
-    repeat = None
-    for c, note in code:
-        if c.endswith(":"):
-            labels[c[:-1]] = len(cost)
-            continue
-        for name in re.findall(r"@(\w+)", note):
-            entries.setdefault(name, len(cost))
-        op, rest = (c.split(None, 1) + [""])[:2]
-        branch = bool(BRANCH.match(" " + op + " "))
-        n = (3 if op in ("jsr", "rts") else 4 if branch else 3 if op in ("andi", "ori", "lua")
-             else 2 if _DISPLACED.search(c) else 1)
-        if op in ("jsr", "bsr") and library:
-            # `jsr (r1)`: to the dearest of the entries its line's comment names after "@to"
-            names = note.partition("@to")[2].split() if re.fullmatch(r"\(r\d\)", rest.strip()) else [rest.strip()]
-            assert names, f"{path}: '{c}' names no entries (@to)"
-            n += max(cycles(library, entry=name) for name in names)     # the routine, its rts with it
-        if repeat is not None:
-            n, repeat = n * repeat, None
-        if op == "rep":
-            count = re.search(r"#<?\$([0-9a-f]+)", c)
-            repeat, n = int(count[1], 16) if count else 24, 5
-        cost.append(n)
-        to = [rest.strip()] if branch and op not in ("jsr", "bsr") else []
-        if to and re.fullmatch(r"r\d", to[0]):
-            to = note.partition("@to")[2].split()
-            assert to, f"{path}: '{c}' names no labels (@to)"
-        target.append(to)
-        falls.append(op not in ("bra", "rts"))
-    best, on_the_way = {len(cost): 0}, set()
-    start = entries[entry] if entry is not None else 0
-
-    def from_here(i):
-        if i not in best:
-            assert i not in on_the_way, f"{path}: a loop through word {i}"
-            on_the_way.add(i)
-            after = [from_here(i + 1)] if falls[i] else []
-            after += [from_here(labels[t]) for t in target[i]]
-            best[i] = cost[i] + max(after, default=0)   # an rts: the way ends
-            on_the_way.discard(i)
-        return best[i]
-
-    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(cost) + 100))
-    return from_here(start)
+    ends a way through; a `jsr (r1)` (the entry's address in a register) names its entries after "@to".
+    That is the count G1-Emu makes (stalls=False). A DSP56300 takes more: its pipeline waits a cycle when a
+    move reads an accumulator the instruction before computed or loaded, and up to three when an address is
+    formed from a register just written. Those are counted too, on each way through (the dearest way with
+    them may be another): tools/dspstall.py has the rules and the counting; NOTES.md, "Pipeline stalls"."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import dspstall
+    return dspstall.count(path, library, entry, stalls)
 
 
 def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None, masters=()):

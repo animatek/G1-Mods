@@ -42,12 +42,18 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 101 -> 99 cycles on the chip's dearest way (81 ->
+; 79 as G1-Emu counts). A comment's part about a word that moved may stand a line off. The distance to the next turn's
+; code, which was a number, is written as its labels, #(there-here): the assembler counts it.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt turnd               ;       the dearest turn by the shortest way
     beq turna
     cmp #<$2,a
@@ -191,13 +197,12 @@ turnd:
     move x:(r2),x0
     mpy y0,x0,a
     asr a
-    move a0,x:(r2)+
     move a0,y1
-    tfr y1,a
+    tfr y1,a a0,x:(r2)+
     sub x0,a                ;       the new less the last: the noise's top
     asr a
-    move a,x0
     move x:(r2)+,y0
+    move a,x0
     mpy y0,x0,b x:(r2)+,x0    ;       b = the click
     add x0,b x:(r2)+,x0
     add x0,b x:(r2)+,x0
@@ -208,8 +213,8 @@ turnd:
     asr a iflt
     asr a iflt              ;       5 ms down
     add x0,a
-    move a,x:(r2)+ a,y0
     move b,x0
+    move a,x:(r2)+ a,y0
     mpy y0,x0,a x:(r2)+,y0
     move a,x0
     mpy y0,x0,a
@@ -225,26 +230,24 @@ note:
     move x:(r3+$28),y0
     mpy y0,x0,a
     asl #$9,a,a
-    move a,x0
     move x:(r3+$29),y0
+    move a,x0
     mpy y0,x0,a
+    move #(inc0-jump),x1 
     move a,x:(r3+$27)
-    move #$4f,x1
     move x1,x:(r3+$26)
     bra join
 ; --- the gate, 1 or 0, and its change: 1 up, -1/2 down, 0 none
 gate:
-    move x:$0,a             ; @in1  Gate
-    move #$7f,x0
-    clr b
-    tst a
+    clr b x:$0,a            ; @in1  Gate
+    tst a #$7f,x0
     tgt x0,b
     move x:(r3+$3e),a
     move b,x:(r3+$3e)
     sub a,b
     asr b iflt
+    move #(penv-jump),x1 
     move b,x:(r3+$2a)
-    move #$19,x1
     move x1,x:(r3+$26)
     bra join
 ; --- the percussion's envelope: 1 at the gate's rise, and a step down
@@ -253,11 +256,11 @@ penv:
     move x:(r3+$2a),x0
     cmp x0,a
     tlt x0,a
-    move a,x0
     move x:(r3+$2c),y0
+    move a,x0
     mac -y0,x0,a
+    move #(clke-jump),x1 
     move a,x:(r3+$2b)
-    move #$24,x1
     move x1,x:(r3+$26)
     bra join
 ; --- the click's: 1 at the rise, 1/2 at the fall, and a step down (2.5 ms)
@@ -267,19 +270,19 @@ clke:
     abs b
     cmp b,a
     tlt b,a
-    move a,x0
     move #$26,y0
+    move a,x0
     mac -y0,x0,a
+    move #(clkg-jump),x1 
     move a,x:(r3+$2d)
-    move #$30,x1
     move x1,x:(r3+$26)
     bra join
 clkg:
     move x:(r3+$2d),x0
     move x:(r3+$2e),y0
     mpy y0,x0,a
+    move #(percb3-jump),x1 
     move a,x:(r3+$3a)
-    move #$37,x1
     move x1,x:(r3+$26)
     bra join
 ; --- the percussion on its partial: the drawbar's level and the percussion's by its envelope, for
@@ -288,95 +291,94 @@ percb3:
     move x:(r3+$2f),b
     move x:(r3+$33),x0
     lua (r3+$1b),r1
-    move #$3c,x1
+    move #(perca3-jump),x1 
     bra percs
 perca3:
     move x:(r3+$30),b
     move x:(r3+$34),x0
     lua (r3+$1c),r1
-    move #$41,x1
+    move #(percb4-jump),x1 
     bra percs
 percb4:
     move x:(r3+$31),b
     move x:(r3+$35),x0
     lua (r3+$1f),r1
-    move #$46,x1
+    move #(perca4-jump),x1 
     bra percs
 perca4:
     move x:(r3+$32),b
     move x:(r3+$36),x0
     lua (r3+$20),r1
-    move #$1,x1
+    move #(note-jump),x1 
 percs:
     move x:(r3+$2b),y0
     mac y0,x0,b
-    move b,x:(r1)
     move x1,x:(r3+$26)
+    move b,x:(r1)
     bra join
 ; --- a partial's step: the note by its ratio, an octave down while it is above 6 kHz
 inc0:
     move #$4,x0            ;       the 16' partial: 0.5 times the note
     lua (r3+$d),r1
-    move #$53,x1
+    move #(inc2-jump),x1 
     bra incs
 inc2:
     move #$8,x0            ;       the 8' partial: 1 times the note
     lua (r3+$15),r1
-    move #$57,x1
+    move #(inc1-jump),x1 
     bra incs
 inc1:
     move #$c,x0            ;       the 5 1/3' partial: 1.5 times the note
     lua (r3+$11),r1
-    move #$5b,x1
+    move #(inc3-jump),x1 
     bra incs
 inc3:
     move #$10,x0            ;       the 4' partial: 2 times the note
     lua (r3+$19),r1
-    move #$5f,x1
+    move #(inc4-jump),x1 
     bra incs
 inc4:
     move #$18,x0            ;       the 2 2/3' partial: 3 times the note
     lua (r3+$1d),r1
-    move #$63,x1
+    move #(inc5-jump),x1 
     bra incs
 inc5:
     move #$20,x0            ;       the 2' partial: 4 times the note
     lua (r3+$21),r1
-    move #$67,x1
+    move #(inc6-jump),x1 
     bra incs
 inc6:
     move #$28,x0            ;       the 1 3/5' partial: 5 times the note
     lua (r3+$1),r1
-    move #$6b,x1
+    move #(inc7-jump),x1 
     bra incs
 inc7:
     move #$30,x0            ;       the 1 1/3' partial: 6 times the note
     lua (r3+$5),r1
-    move #$6f,x1
+    move #(inc8-jump),x1 
     bra incs
 inc8:
     move #$40,x0            ;       the 1' partial: 8 times the note
     lua (r3+$9),r1
-    move #$c,x1
+    move #(gate-jump),x1 
 incs:
     move x:(r3+$27),y0
-    mpy y0,x0,a
+    mpy y0,x0,a #$40,x0     ;       6 kHz
     asl #$4,a,a
-    move #$40,x0            ;       6 kHz
     cmp x0,a
     asr a ifgt
     cmp x0,a
     asr a ifgt
     cmp x0,a
     asr a ifgt
-    move a,x:(r1)
     move x1,x:(r3+$26)
+    move a,x:(r1)
 join:
 ; --- every sample: the output, held
-    move x:(r3+$25),b
     move r3,a
     move x:(r3+$37),x0
     add x0,a
+    move x:(r3+$25),b
     move a1,r3
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

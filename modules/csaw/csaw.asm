@@ -34,34 +34,36 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 162 -> 151 cycles on the chip's dearest way (132 ->
+; 130 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1     ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to t0 t1 t2
 ; === turn 0: the increment; the notch's end, inc (3 + 60 w), w = Width + 4 CV in 0..1, at most a quarter of the period
 t0:
     lua (r3+$8),r2
+    move x:$0,y1            ; @in1  y1 = Width CV
     move x:(r2)+,x1
     move x1,x:(r3)
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$6,a,a
+    tfr y1,b x:(r2)+,x1
     move a,x0
     mpy y0,x0,a
     asl a
-    move a,x0               ;       inc
-    move x0,x:(r3+$1)
-    move x:$0,y1            ; @in1  y1 = Width CV
-    tfr y1,b x:(r2)+,x1
     asl #$2,b,b
-    tst b
+    tst b a,x0              ;       inc
     clr b iflt              ;       below 0: 0
     add x1,b
-    move b,y1               ;       w, held to 1 by the move
-    move x:(r2)+,x1
+    move x:(r2)+,x1 b,y1    ;       w, held to 1 by the move
     mpy y1,x1,a x:(r2)+,x1
     add x1,a                ;       (3 + 60 w) / 64
+    move x0,x:(r3+$1)
     move a,y1
     mpy x0,y1,a x:(r2)+,x1
     asl #$6,a,a
@@ -73,9 +75,9 @@ t0:
 ;     notch's end's (1 - the end) / 4 - s / 2
 t1:
     lua (r3+$f),r2
+    move x:$0,y0            ; @in2  y0 = Notch CV
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:$0,y0            ; @in2  y0 = Notch CV
     tfr y0,b x:(r2)+,x1
     asl #$2,b,b
     tst b
@@ -84,23 +86,23 @@ t1:
     move b,y1               ;       s, held to 1 by the move
     tfr y1,a
     neg a
+    tfr y1,b
+    asr b
     move a,x:(r3+$1a)
     tfr y1,a
     asr #$2,a,a
-    move a,x:(r3+$1c)
-    tfr y1,b
-    asr b
     move b,x1               ;       s / 2
+    move a,x:(r3+$1c)
     move x:(r2)+,a
     add x1,a
-    move a,y0
     move x:(r2)+,y1
+    move a,y0
     mpy y1,y0,a x:(r2)+,b
-    move a,x:(r3+$3)
     move x:(r3+$2),y0
     sub y0,b
     asr #$2,b,b
     sub x1,b
+    move a,x:(r3+$3)
     move b,y0
     mpy y1,y0,a
     move a,x:(r3+$1b)
@@ -109,22 +111,22 @@ t1:
 ;     are taken with them
 t2:
     lua (r3+$14),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$1),y0
     tfr y0,a
+    move x:(r2)+,x1
     clb a,b
     normf b1,a              ;       1/2 .. 1
+    move x1,x:(r3)
     move a,x0
     move x:(r2)+,a
     andi #$fe,ccr
     rep #<$c                ;       rep #12
     div x0,a                ;       12 bits in a0 (the first is the sign's)
+    move b1,x:(r3+$4)
     move a0,a
     lsl #$c,a               ;       a1 = the quotient, 1/4 .. 1/2
-    move a1,x:(r3+$5)
-    move b1,x:(r3+$4)
     move y0,x:(r3+$16)
+    move a1,x:(r3+$5)
     move x:(r3+$2),x1
     move x1,x:(r3+$19)
 ; === the sample: the phase; the saw u / 2, held at -s while u is before the notch's end; which step it is next to
@@ -160,8 +162,8 @@ nafter:
 minus:
     move x:(r3+$4),y1
     normf y1,a              ;       e by the increment's shift,
-    move a,x0
     move x:(r3+$5),y1
+    move a,x0
     move x:(r3+$6),a
     mac -x0,y1,a            ;       1/4 less it times a quarter over the increment so shifted:
     asl #$2,a,a             ;       1 - e / inc
@@ -177,8 +179,8 @@ after:
 plus:
     move x:(r3+$4),y1
     normf y1,a              ;       e by the increment's shift,
-    move a,x0
     move x:(r3+$5),y1
+    move a,x0
     move x:(r3+$6),a
     mac -x0,y1,a            ;       1/4 less it times a quarter over the increment so shifted:
     asl #$2,a,a             ;       1 - e / inc
@@ -203,8 +205,7 @@ drive:
     mpy x0,y1,a x:(r2)+,y1
     asl a
     move a,x0
-    mpy x0,y1,b             ;       Out: an oscillator's level, a quarter of the word
-    move r3,a
+    mpy x0,y1,b r3,a        ;       Out: an oscillator's level, a quarter of the word
     move x:(r3+$7),x0
     add x0,a
     move a1,r3

@@ -18,6 +18,11 @@
 ; What is written after the nop comes from b: the next module's word 0, which runs in between, may
 ; write any register but a and b.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 38 -> 36 cycles on the chip's dearest way (32 -> 31
+; as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,y1            ; @in0  y1 = In
     move x:(r3+$1),x0       ;       x0 = Amount
     mpy x0,y1,a             ;       In times Amount: a quarter is the whole range
@@ -29,14 +34,13 @@
     cmp x1,b
     bge old
     add #<$1,b              ;       new: a tick more,
-    move b1,x:(r3+$3)
     move x:(r3+$6),x1
+    move b1,x:(r3+$3)
     move a1,b
     add x1,b                ;       and bit 8 says so
     move b1,a1
 old:
-    move a1,x:(r3)          ;       the word for the 68k
-    tfr y1,b                ;       In, kept where the next module's word 0 leaves it
+    tfr y1,b a1,x:(r3)      ;       the word for the 68k; In, kept where the next module's word 0 leaves it
     lua (r3+$7),r3          ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 In thru

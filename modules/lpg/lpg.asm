@@ -46,6 +46,11 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 109 -> 99 cycles on the chip's dearest way (83 ->
+; 80 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = In
     move x:(r3),r1
 jumpt:
@@ -53,13 +58,13 @@ jumpt:
 ; === turn 0: Level's glide; the ping: a rising edge starts 3 ms of open gate and strikes the bandpass once
 t0:
     lua (r3+$1),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
-    move x:(r2)+,b          ;       Level's knob
     move x:(r3+$c),a        ;       Level, gliding: 1/128 of the way to the knob a turn
+    move x:(r2)+,x1
+    move x:(r2)+,b          ;       Level's knob
     sub a,b  x:$0,y0        ; @in1  y0 = Ping
     asr #$7,b,b
     add b,a
+    move x1,x:(r3)
     move a,x:(r3+$c)
     tfr y0,a  x:(r2)+,x1
     cmp x1,a
@@ -85,23 +90,21 @@ phigh:
 ; === turn 1: v^4; f = 0.002 + v^4 / 2, at most 0.4; c = Level + CV * 4, 0..1, or the ping's height while it runs
 t1:
     lua (r3+$8),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$11),y0      ;       v
     mpy y0,y0,a
-    move a,y0
+    move x:(r2)+,x1
+    move x1,x:(r3) a,y0
     mpy y0,y0,a  x:(r2)+,x1
     asr a  a,x:(r2)+        ;       v^4 kept (a before the shift)
     add x1,a  x:(r2)+,x1
     cmp x1,a  x:$0,y1       ; @in2  y1 = CV
     tfr x1,a ifgt
-    move a,x:(r3+$1e)       ;       f
     tfr y1,b  x:(r2)+,x1    ;       x1 = Level
     asl #$2,b,b
     add x1,b
     clr b iflt
-    move b,y0               ;       c; over 1 the move holds it
-    move x:(r2),a           ;       the ping's turns left, and one
+    move a,x:(r3+$1e)       ;       f
+    move x:(r2),a b,y0      ;       c; over 1 the move holds it; the ping's turns left, and one
     cmp #<$1,a
     ble noping
     sub #<$1,a
@@ -113,25 +116,24 @@ noping:
 ; === turn 2: the vactrol: v += (c - v) k, four samples' worth
 t2:
     lua (r3+$f),r2
+    move x:(r3+$1d),b
     move x:(r2)+,x1
     move x1,x:(r3)
     move x:(r2)+,x1         ;       a rising gate's strike (for a rise)
     move x:(r2)+,y1         ;       v
-    move x:(r3+$1d),b
     sub y1,b                ;       d = c - v
     bge rise
     move x:(r3+$a),y0       ;       falling: k = 4 kshort (2 - v^4)
     move x:(r3+$13),a
     sub y0,a
-    move a,y0               ;       1 - v^4
     move x:(r3+$15),x1
+    move a,y0               ;       1 - v^4
     mpy x1,y0,a
     add x1,a
     asl #$2,a,a
-    move a,x1
-    clr a
-    move a,x:(r3+$22)       ;       and no strike
     move b,y0
+    clr a a,x1
+    move a,x:(r3+$22)       ;       and no strike
     mpy x1,y0,a             ;       d k
     add y1,a
     move a,x:(r3+$11)
@@ -157,15 +159,14 @@ rfull:
 ;     VCA s, s = vs^2 (3 - 2 vs); how much of In's top passes by, (t^2 + (1 - t^2) h) h^3 with t = 1 - v and h = 0.2
 t3:
     lua (r3+$14),r2
+    move x:(r3+$11),y0      ;       v
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:(r3+$11),y0      ;       v
     move x:(r2)+,x1         ;       kshort
     move x:(r2),a
     sub y0,a                ;       vs - v
     clr a ifle              ;       v is over it: up at once
-    move a,y1
-    add y0,a
+    add y0,a a,y1
     mac -y1,x1,a
     move a,y1               ;       vs
     move y1,x1
@@ -181,8 +182,8 @@ t3:
     mpy y1,x1,a  x:(r2)+,b
     sub x1,b
     add a,b  x:(r2)+,a      ;       the gain; a = 1
-    move b,x:(r3+$25)
     sub y0,a
+    move b,x:(r3+$25)
     move a,y0               ;       t = 1 - v
     mpy y0,y0,a  x:(r2)+,x1
     move a,y0
@@ -199,8 +200,7 @@ join:
     tfr x0,b  a,x:(r3)+     ;       In
     sub a,b  x:(r3)+,y1     ;       y1 = q
     mac -y1,x1,b            ;       hp
-    move b,y1
-    tfr x1,b  x:(r3)+,x1    ;       bp; x1 = the strike
+    tfr x1,b x:(r3)+,x1 b,y1 ;       bp; x1 = the strike
     add x1,b
     mac y1,y0,b             ;       the new bp
     move a,x1               ;       x1 = the new lp
@@ -209,14 +209,12 @@ join:
     move a,y1
     mpy y1,y0,a  x:(r3)+,y1
     move a,y0
-    mac -y1,y0,b            ;       bp - bp^3 / 3
-    move b,x:(r3-$5)
-    move x1,y0
+    mac -y1,y0,b x1,y0      ;       bp - bp^3 / 3
     mpy y0,y0,a
+    move b,x:(r3-$5)
     move a,y0
     mpy x1,y0,a
-    move a,y0
-    tfr x1,b
+    tfr x1,b a,y0
     mac -y1,y0,b            ;       the lowpass, rounded the same
 ; --- In's top past the filter as the gate closes: out = lp + bleed (In - lp); then the VCA
     tfr x0,a  x:(r3)+,y1

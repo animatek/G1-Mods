@@ -24,6 +24,11 @@
 ; Word 0 runs in the previous module's nop slot, before that module's last instruction (no a or b, and
 ; not r2, which that instruction may use); no branch; r2 walks the data and ends past it, where r3 has to be.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 83 -> 77 cycles on the chip's dearest way (69 -> 68
+; as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,y1            ; @in1  y1 = Trig
     move r3,r2              ;       (not in word 0: the previous module's last instruction may use r2)
     move x:(r2)+,x1         ;       x1 = H
@@ -31,8 +36,8 @@
     move x:(r2)+,b          ;       b = R
 ; R ends where the last tick got to the top; EOC: got where it was going, R off
     sub b,a   x:(r2)+,x0    ;       ARR - R: above 0 at rest, below 0 still on its way up; x0 = CYC
-    clr b ifge
     clr a iflt              ;       a = EOC, H or 0
+    clr b ifge
     move a,x:$0             ; @out2 EOC
     and x0,a  x:(r2)+,x0    ;       in Cycle the end of a fall ...; x0 = HOLD
     max a,b   x:(r2),y0     ;       ... starts the next rise; y0 = the last tick's gate
@@ -46,9 +51,9 @@
     and x0,a  x:(r2)+,x0    ;       the gate in Hold; x0 = NHOLD
     and x0,b
     add a,b                 ;       b = R: in Hold, the gate
-    move b,x:(r3+$2)
-; the target: the top while R, else In from 0 to the top
     move x:$0,a             ; @in0  a = In
+; the target: the top while R, else In from 0 to the top
+    move b,x:(r3+$2)
     tst a     x:(r2)+,x0 b,y0   ;   x0 = B; y0 = R
     clr a iflt
     add y0,a  x:(r2)+,b     ;       R lifts it over the top; b = A
@@ -78,18 +83,17 @@
     tfr a,b ifle            ;       b = the step
     move x:(r3),a
     clr a ifgt              ;       a = ARR
+    tst b     x:(r2)+,x0    ;       x0 = LEVEL
     move a,x:(r3+$1)
     move x:(r3),a
-    tst b     x:(r2)+,x0    ;       x0 = LEVEL
     clr a ifgt              ;       a = EOR: high but while rising
-    move a,x:$0             ; @out1 EOR
-    tfr y1,a                ;       a = v (y1 still has it, and its low word ...
+    tfr y1,a a,x:$0         ; @out1  EOR; a = v (y1 still has it, and its low word ...
     move x:(r3+$a),a0       ;       ... from the data)
     add a,b
     move b,x:(r3+$9)
     move b0,x:(r3+$a)
+    move r2,r3              ;       r3 -> past the data (r2 has read all 14 words)
     move b,x1
     mpy x1,x0,b             ;       Out = v Level
-    move r2,r3              ;       r3 -> past the data (r2 has read all 14 words)
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

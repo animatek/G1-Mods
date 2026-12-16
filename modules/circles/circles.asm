@@ -52,48 +52,48 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it. r1 goes to the partial being worked out, r2 walks the partials.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 231 -> 213 cycles on the chip's dearest way (191 ->
+; 184 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment, four times
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1     ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to s0 s1 s2 s3
 ; === stage 1: r_n = 1 - eps (1 + 4u); the brightness's weight 1 - 2u (1 - b) onto the level's share; an eighth of
 ;     the stretch, 1 + 3.84 s^2 u^2
 s1:
     lua (r3+$5),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$1),x0
     move x:(r3+$1f),b
-    move b,y1
+    move x:(r2)+,x1
+    move x1,x:(r3) b,y1
     mpy x0,y1,a x:(r2)+,x1
     asl #$2,a,a             ;       4 u eps
     add a,b
     tfr x1,a
     sub b,a
-    move a,x:(r2)+
     move x:(r3+$19),y1
-    tfr x1,a
+    tfr x1,a a,x:(r2)+
     sub y1,a
+    tfr x1,b
     move a,y1               ;       1 - b
     mpy x0,y1,a
     asl a
-    tfr x1,b
     sub a,b
     tst b
     clr b iflt
-    move b,y1               ;       the brightness's weight
     move x:(r3+$1c),y0
+    move b,y1               ;       the brightness's weight
     mpy y1,y0,a
-    move a,x:(r2)+
     move x:(r3+$17),y0
-    mpy y0,y0,a
-    move a,y0               ;       s^2
-    mpy x0,x0,a
+    mpy y0,y0,a a,x:(r2)+
+    move x:(r2)+,y1
+    mpy x0,x0,a a,y0        ;       s^2
     move a,x1               ;       u^2
     mpy x1,y0,a
     move a,x1
-    move x:(r2)+,y1
     mpy y1,x1,a x:(r2)+,x1
     asr a
     add x1,a
@@ -103,40 +103,37 @@ s1:
 ; === stage 3: 2 r cos(w) - 1, g and r^2 into the partial's words; the next partial
 s3:
     lua (r3+$d),r2
+    move x:(r3+$7),y1
+    move r3,b
     move x:(r2)+,x1
     move x1,x:(r3)
     move x:(r3+$2a),x1
-    move x:(r3+$7),y1
     mpy y1,x1,a x:(r2)+,x0
     sub x0,a
-    asl #$3,a,a             ;       8 (r cos / 4 - 1/8)
-    move r3,b
     move x:(r3+$2),x0
     add x0,b
+    asl #$3,a,a             ;       8 (r cos / 4 - 1/8)
     move b1,r1
     move y1,x1
-    move a,x:(r1)+          ;       2 r cos(w) - 1
-    mpy y1,x1,a
+    mpy y1,x1,a a,x:(r1)+   ;       2 r cos(w) - 1
     move x:(r3+$8),b
     move b,x:(r1)+          ;       g
     move a,x:(r1)+          ;       r^2
     move x:(r3+$1),a
     move x:(r2)+,y0
-    add y0,a                ;       the next partial's n/16 (the sixteenth's is 1: the move holds it)
-    move x0,b
+    add y0,a x0,b           ;       the next partial's n/16 (the sixteenth's is 1: the move holds it)
     add #<$5,b
     move x:(r2)+,x1
-    cmp x1,b
+    cmp x1,b x:(r2)+,x0
     tfr y0,a ifgt           ;       after the sixteenth, the first
-    move x:(r2)+,x0
     tfr x0,b ifgt
     move a,x:(r3+$1)
     move b1,x:(r3+$2)
 ; === the resonators on an odd stage's sample, from the last partial down
 down:
-    move x:$0,y0            ; @in4  y0 = In, the exciter
     move r3,a
     add x1,a
+    move x:$0,y0            ; @in4  y0 = In, the exciter
     move a1,r2              ;       the last partial's last word
     clr b
     move x:(r2)-,x0         ;       partial 16: y1
@@ -249,9 +246,8 @@ down:
     add x0,b x:(r2)-,x1     ;       the sum takes y1 ; x1 = g
     mac x1,y0,a x:(r2)-,x1  ;       g x ; x1 = 2 r cos(w) - 1
     mac x1,x0,a x:(r2),x0   ;       + 2 r cos(w) y1 ; x0 = y2
-    mac -x0,y1,a            ;       - r^2 y2
+    mac -x0,y1,a b,x1       ;       - r^2 y2
     move a,x:(r2)-          ;       the new output where y2 was
-    move b,x1
     move x:(r3+$4),y1
     mpy y1,x1,a
     tfr a,b
@@ -260,46 +256,44 @@ down:
 ;     level's share (d^2 + 1/4) f0 / fs / 4 and eps = d^4 1e-3 + 4e-6, d = 1 - damping
 s0:
     lua (r3+$12),r2
+    move x:$0,y1            ; @in1  y1 = Struct CV
     move x:(r2)+,x1
     move x1,x:(r3)
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,x1
     asl #$6,a,a
-    move a,x:(r2)+
-    move a,y0               ;       f0 / fs, for the level's share
-    move x:$0,y1            ; @in1  y1 = Struct CV
+    move a,x:(r2)+ a,y0     ;       f0 / fs, for the level's share
     tfr y1,a x:(r2)+,x0
     asl #$2,a,a
     add x0,a
     tst a
     clr a iflt              ;       not under 0; over 1 the move holds it
-    move a,x:(r2)+
     move x:$0,y1            ; @in2  y1 = Bright CV
-    tfr y1,a x:(r2)+,x0
-    asl #$2,a,a
-    add x0,a
-    tst a
-    clr a iflt              ;       not under 0; over 1 the move holds it
     move a,x:(r2)+
-    move x:$0,y1            ; @in3  y1 = Damp CV
     tfr y1,a x:(r2)+,x0
     asl #$2,a,a
     add x0,a
     tst a
     clr a iflt              ;       not under 0; over 1 the move holds it
-    move a,x0
-    tfr x1,a
+    move x:$0,y1            ; @in3  y1 = Damp CV
+    move a,x:(r2)+
+    tfr y1,a x:(r2)+,x0
+    asl #$2,a,a
+    add x0,a
+    tst a
+    clr a iflt              ;       not under 0; over 1 the move holds it
+    tfr x1,a a,x0
     sub x0,a
     move a,x0               ;       d
     mpy x0,x0,a x:(r2)+,b
     move a,x0               ;       d^2
     add x0,b
     asr #$2,b,b
-    move b,x1
+    mpy x0,x0,a b,x1
     mpy x1,y0,b             ;       the level's share, (d^2 + 1/4) / 4 f0 / fs
-    move b,x:(r2)+
-    mpy x0,x0,a x:(r2)+,y1
     move a,x0               ;       d^4
+    move b,x:(r2)+
+    move x:(r2)+,y1
     mpy x0,y1,a x:(r2)+,b
     add a,b
     move b,x:(r2)+
@@ -309,13 +303,14 @@ s0:
 ;     1/2; cos(pi q) / 4 by the polynomial in z = q^2
 s2:
     lua (r3+$20),r2
+    move x:(r3+$1),x0
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:(r3+$1),x0
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$3,a,a
     mac y0,x0,a             ;       + 0.06 u = 0.03 n / 8
+    move x:(r3+$8),y1
     move a1,y0              ;       mod 2
     tfr y0,a x:(r2)+,x1
     abs a
@@ -325,42 +320,36 @@ s2:
     mpy x1,y0,a
     asl #$2,a,a
     abs a
-    move a,x1
-    move x:(r3+$8),y1
-    mpy y1,x1,a
-    move a,y1               ;       g
     move x:(r3+$15),y0
-    mpy y0,x0,b
+    mpy y0,x0,b a,x1
     asl #$5,b,b             ;       32 (f0/fs) u
+    mpy y1,x1,a
     move b,x0
     move x:(r3+$b),y0
-    mpy y0,x0,a x:(r2)+,x1
+    mpy y0,x0,a x:(r2)+,x1 a,y1 ;       g
     asl #$3,a,a
     clr b
     cmp x1,a
     tfr x1,a ifge
     tfr y1,b iflt
-    move b,x:(r3+$8)
     move a,x0               ;       q
     mpy x0,x0,a x:(r2)+,y1
+    move b,x:(r3+$8)
     move a,x1               ;       z
     move x:(r2)+,a
     mac y1,x1,a
-    move a,y1
-    move x:(r2)+,a
+    move x:(r2)+,a a,y1
     mac y1,x1,a
-    move a,y1
-    move x:(r2)+,a
+    move x:(r2)+,a a,y1
     mac y1,x1,a
-    move a,y1
-    move x:(r2)+,a
+    move x:(r2)+,a a,y1
     mac y1,x1,a
     move a,x:(r2)+             ;       cos / 4
 ; === the resonators on an even stage's sample, from the first partial up
 up:
-    move x:$0,y0            ; @in4  y0 = In, the exciter
     lua (r3+$2b),r2
     clr b
+    move x:$0,y0            ; @in4  y0 = In, the exciter
     move x:(r2)+,x0         ;       partial 1: y1
     tfr x0,a x:(r2)+,x1     ;       y1 ; x1 = 2 r cos(w) - 1
     mac x1,x0,a x:(r2)+,x1  ;       2 r cos(w) y1 ; x1 = g
@@ -472,10 +461,9 @@ up:
     mac x1,y0,a x:(r2)+,x1  ;       + g x ; x1 = r^2
     add x0,b x:(r2),x0      ;       the sum takes y1 ; x0 = y2
     mac -x1,x0,a            ;       - r^2 y2
-    move a,x:(r2)+          ;       the new output where y2 was
     move b,x1
     move x:(r3+$4),y1
-    mpy y1,x1,a
+    mpy y1,x1,a a,x:(r2)+   ;       the new output where y2 was
     tfr a,b
 out:
     move r3,a

@@ -43,19 +43,23 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it. r1 points into the tables.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 127 -> 113 cycles on the chip's dearest way (104 ->
+; 98 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1     ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to t0 t1 t2
 ; === turn 0: the increment
 t0:
     lua (r3+$14),r2
     move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$6,a,a
+    move x1,x:(r3)
     move a,x0
     mpy y0,x0,a
     asl a                   ;       inc: one cycle = the 24-bit word
@@ -64,47 +68,42 @@ t0:
 ; === turn 1: Shape + 4 CV, held to the knob's range; Shape 64 and up: the short noise's tap
 t1:
     lua (r3+$17),r2
+    move x:$0,y1            ; @in1  y1 = Shape CV
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:$0,y1            ; @in1  y1 = Shape CV
     tfr y1,a x:(r2)+,x1
     asl #$2,a,a
-    add x1,a
+    add x1,a x:(r2)+,x1
     tst a
     clr a iflt
-    move x:(r2)+,x1
     cmp x1,a
     tfr x1,a ifgt
-    move a1,x:(r3+$2)
     move x:(r2)+,x1
-    cmp x1,a
-    move x:(r2)+,b
+    cmp x1,a x:(r2)+,b
     move x:(r2)+,x1
     tfr x1,b ifge
+    move a1,x:(r3+$2)
     move b1,x:(r3+$3)
     bra join
 ; === turn 2: the pulse's threshold from the four duties (Shape in four steps); where the chosen wave is (Shape in
 ;     eight steps, eight words each)
 t2:
     lua (r3+$1d),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$2),a
     lsr #$15,a              ;       0..3
-    move r3,b
-    add a,b
     move x:(r2)+,x1
+    move x1,x:(r3)
+    move r3,b
+    add a,b x:(r2)+,x1
     add x1,b
     move b1,r1
     move x:(r3+$2),a
-    move x:(r1),x1
-    move x1,x:(r3+$4)
     lsr #$14,a              ;       0..7
     lsl #$3,a
     move r3,b
-    add a,b
-    move x:(r2)+,x1
-    add x1,b
+    add a,b x:(r2)+,x1
+    add x1,b x:(r1),x1
+    move x1,x:(r3+$4)
     move b1,x:(r3+$5)
 ; === the sample: the phase, and to the mode's code with it in x0 and a1
 join:
@@ -124,14 +123,14 @@ wave:
     lsr #$15,a              ;       i / 4: the word
     move x:(r3+$5),x1
     add x1,a
-    move a1,r1
     move x0,b
+    move a1,r1
     lsr #$13,b
     move x:(r3+$d),y1
     lsl #$2,b               ;       4 i
     and y1,b                ;       4 (i & 3), with bit 3 and 2 of 15: 0, 4, 8 or 12
-    move b1,x1
     move x:(r1),a           ;       the word
+    move b1,x1
     lsr x1,a
     and y1,a                ;       the nibble
     bra nib
@@ -153,25 +152,23 @@ nib:
 noise:
     move x0,a
     lsr #$13,a
-    move a1,y1              ;       the step
     move x:(r3+$7),x1
-    eor x1,a
+    eor x1,a a1,y1          ;       the step
     move x:(r3+$6),b
     beq nbit
-    move y1,x:(r3+$7)
     move b1,x0              ;       s
     move x:(r3+$3),y0
     lsr y0,b                ;       s >> tap
-    move b1,x1
     move x0,a
+    move b1,x1
     eor x1,a                ;       s ^ (s >> tap)
     move x:(r3+$f),x1
     and x1,a                ;       the feedback bit
     lsl #$e,a               ;       -> bit 14
     move x0,b
-    lsr b                   ;       s >> 1
-    move a1,x1
+    lsr b a1,x1             ;       s >> 1
     or x1,b
+    move y1,x:(r3+$7)
     move b1,x:(r3+$6)           ;       the new state (15 bits)
 nbit:
     lsr b                   ;       its bit 0
@@ -184,31 +181,29 @@ nbit:
 noise23:
     move x0,a
     lsr #$14,a
-    move a1,y1              ;       the even step
     move x:(r3+$9),x1
-    eor x1,a
+    eor x1,a a1,y1          ;       the even step
     move x:(r3+$8),b
     beq n23
     move y1,x:(r3+$9)
     move b1,x0              ;       s
     lsr #$11,b              ;       s >> 17
-    move b1,x1
     move x0,a
+    move b1,x1
     lsr #$16,a              ;       s >> 22
     eor x1,a
     move x:(r3+$f),x1
     and x1,a                ;       bit 22 ^ bit 17
-    move a1,x1
     move x0,b
-    lsl b                   ;       s << 1
+    lsl b a1,x1             ;       s << 1
     or x1,b
     move x:(r3+$10),x1
     and x1,b                ;       keep 23 bits
     move b1,x:(r3+$8)
 n23:
     lsl b                   ;       bits 22..15 at the top of the word
-    move b1,a
     move x:(r3+$11),x1
+    move b1,a
     and x1,a
     move x:(r3+$b),x1
     add x1,a
@@ -232,8 +227,7 @@ cmb:
     tfr y1,b
     lsr b
     move b1,x1
-    and x1,a                ;       wave & (wave >> 1): the hollow combination
-    move x0,b
+    and x1,a x0,b           ;       wave & (wave >> 1): the hollow combination
     lsr b
     move b1,x1
     tfr x1,b                ;       the phase / 2, a clean positive number
@@ -261,10 +255,9 @@ pw:
     tfr x1,a ifge           ;       low after the threshold
 ; === Level. A mode leaves its value in a1, as the word is (what is over it does not count)
 out:
-    move a1,x0
     move x:(r3+$12),y1
-    mpy x0,y1,b             ;       an oscillator's level: a quarter of the word
-    move r3,a
+    move a1,x0
+    mpy x0,y1,b r3,a        ;       an oscillator's level: a quarter of the word
     move x:(r3+$13),x0
     add x0,a
     move a1,r3
