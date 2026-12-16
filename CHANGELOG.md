@@ -3,6 +3,14 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-16
+
+- [Docs] Javier, Claude: **how changes are merged and releases made**, in `CONTRIBUTING.md` ("Merging and
+  releases"): `main` only by pull request (a maintainer may merge their own), a release only when both
+  maintainers agree, numbered R1, R2… by the project (following Fredrik's Key images) and tagged `R<n>`, with
+  `G1-Mods R<n>` on the start screen, and only after the full suite with `G1_REGPOISON`/`G1_HANGCHECK` and a
+  real G1. The same rule is in the project board's README. Documentation only.
+
 ## 2026-12-14
 
 - [Monk] zombieFredrik, Claude: **Breath back to its two high resonators, three times stronger, no noise.**

@@ -74,6 +74,21 @@ You can build, run and check nearly all of it without a synth, and a G1 always c
   (see [`docs/RECOVERY.md`](docs/RECOVERY.md)).
 - **Before touching a real synth**, check which device NME is connected to: the real G1 or G1-Emu.
 
+## Merging and releases
+
+The maintainers are Javier (animatek) and Fredrik (zombieFredrik).
+
+- **`main` takes changes only by pull request.** A maintainer may merge their own pull request without waiting
+  for a review; anyone else's is merged by a maintainer. Nothing is force-pushed to `main`, so any change can be
+  taken back with a revert.
+- **What people flash is a release, not `main`.** A release goes out only when **both maintainers agree**, said in
+  the pull request or the issue that prepares it.
+- **The project numbers the releases**: R1, R2, R3…, counted once, in the order they go out, following the count of
+  Fredrik's test images on his Key (R1 to R6). Each release is the tag `R<n>` on `main`, and its OS shows
+  `G1-Mods R<n>` on the G1's start screen (`G1MODS_LABEL=R<n>`).
+- **Before a release:** the whole suite passes with the start-up checks
+  (`G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1 python3 tests/run_all.py`), and that very image has played on a real G1.
+
 ## House rules
 
 - Nothing of Clavia's in Git: no ROM, no OS image, no DSP code copied from either.
