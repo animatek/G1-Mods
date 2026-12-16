@@ -298,6 +298,25 @@ line here, in the same commit (see `CLAUDE.md`).
   three lines together, and leaves an input's or an output's word its move alone (the OS rewrites that word).
   `dspsame.py` knows one sum: the middle word of an accumulator a move has just loaded is the word loaded
   (`move x:(r3),a` / `move a1,r1` against `move x:(r3),r1`).
+- [dirtyspike-b] zombieFredrik, Claude: **DirtySpkB (frame8's variant 44), DirtySpike's lighter alternative to compare
+  with it** (Fredrik: "gör även en dirtyspike-alt med annan algo som har lägre cykler så får vi jämföra"): the same
+  inputs, output, parameters, panel and sound with the spikes on the peaks, at **135 cycles with the pipeline's
+  stalls counted (none: 135 plain), against DirtySpike's 200**. Only a moved spike's protection differs: its tip is
+  rounded as Huber's |d| over e = p x (a peak follower of twice the step), with 1/(2e) from one Newton step a sample
+  (no division, the work repo's `tools/dirtyspike_b_model.py`); Angle's word is tau / 512 (tau = 1/8 - a/4, made by
+  the 68k) so its glide is an add and a mac and -L one shift, with a margin at both ends so the level is held at -1
+  and 1 exactly. The follower falls by 1/32 a sample, not the model's 1/2048, which held a saw's jump over the whole
+  period (B was silent with a saw below the top of Angle); a moved spike is still rounded away for about 125
+  samples after a jump (its limit, in module.json). Of the model's three extra savings none was taken: the glides
+  in turns break the first DirtySpike's words and the branch eats the gain, Shape's values in turns likewise, and
+  the step from u alone saves about 4 cycles but costs 14-17 dB with Angle moved at audio rate. Checked:
+  `check_dirtyspike_b.py` all ok (DirtySpike's cases on B's patches: at Angle 127 the first DirtySpike's words, 0
+  samples differ in 7 runs, and DirtySpike's own in the same ROM; the formula within 0.75 %; off the harmonics,
+  Shape 64, B / DirtySpike: 82 Hz the same, 330 Hz Angle 100 -52.3 / -56.1, 1.3 kHz -36.0 / -46.7, Shape 32 330
+  Hz -58.1 / -53.5; the moved spike's peak 330 Hz 0.58 / 0.63, 1.3 kHz 0.11 / 0.63); check_morph
+  (G1MODS_MORPH_ALL, patch 18) and check_live_add (patch 9) 0 words differ; check_nme_data, check_panel_lights,
+  check_panel_frames, check_web_bundle ok; the two demos with 60 knob moves per module on the 3.03b (`os =`),
+  poison a5a5a5a5 and 0: no HANG. Not played on a real G1.
 
 ## 2026-12-15
 
