@@ -5,6 +5,7 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [Tests] zombieFredrik, Claude: **check_dirtyspike's first-DirtySpike case looks 600 samples each way for the lag** (was 64): with the other modules' code reordered the two ROMs start the demo further apart, and its LFO needs the one lag that fits both oscillators (the demo read 74,584 samples different on the merged tree, 0 with the wider search; the six Shape runs were 0 both times).
 - [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
   light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off
   for another gave the Cartesian's check a cell of 240; these three read the same way and had not failed). Two of

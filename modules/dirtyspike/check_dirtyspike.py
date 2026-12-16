@@ -433,7 +433,9 @@ def first_case(rom, xml, tmp, report, plain, base):
         """Samples that differ at the best lag (the boots put the OscA's phase some samples apart)."""
         x, y = ([round(v * 2 ** 23) for v in record(r, xml, patch, tmp, "--note", "-1", "--seconds", "0.9")[int(0.1 * FS):]]
                 for r in (rom, old_rom))
-        return min(sum(a != b for a, b in zip(x[64 + lag:len(x) - 64 + lag], y[64:len(y) - 64])) for lag in range(-64, 65))
+        # (up to 600 samples: with other modules' code longer or shorter the two ROMs start a patch further apart
+        # than the 64 this first looked through; a demo with an LFO needs the one lag that fits both oscillators)
+        return min(sum(a != b for a, b in zip(x[600 + lag:len(x) - 600 + lag], y[600:len(y) - 600])) for lag in range(-600, 601))
     rows = [(f"Shape {sh}", differ(plain.replace(BASE, f"2 109 8 {sh} 0 110 127 0 0 0 0 "))) for sh in (0, 32, 64, 96, 111, 127)]
     rows.append(("the demo", differ(base)))
     report("The first DirtySpike", all(d == 0 for _, d in rows),
