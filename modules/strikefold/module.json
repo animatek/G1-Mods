@@ -15,7 +15,7 @@
     "check_strikefold.py"
   ],
   "about": [
-    "After the Fold of the Make Noise DPO: one amount runs a VCA, then a folder. The first third of Fold only raises the level, from silence; above it the wave folds, and near the top it has no folds left and flattens. Strike, a gate or a trigger, opens it all the way for a moment and lets it fall back by Decay.",
+    "After the Fold of the Make Noise DPO: one amount runs a VCA, then a folder. The first third of Fold only raises the level, from silence; above it the wave folds, and near the top it has no folds left and flattens. Strike, a gate or a trigger, opens it all the way in 2 ms (a vactrol's few milliseconds, so it does not click) and lets it fall back by Decay.",
     "Its fold is the same code as the Fold module's: both call one routine of a DSP library, which is in each DSP once and not in every instance.",
     "StrikeFold or Fold: StrikeFold is the west-coast one: about Fold moved 30 steps up its knob, with a level range under it and a Strike input, three folds and then a flattened top; pick it to play notes. Fold is the plain one, cheap and deep (five folds at 127), to colour a sound."
   ],
@@ -37,13 +37,13 @@
   "inputs": {
     "cv": "A control signal, added to Fold by the amount of CV amt: as it rises the sound swells from silence through the level range and into the folds. It only adds: a negative signal counts as none.",
     "in": "The audio to be folded, a sine for example.",
-    "strike": "A gate or a trigger: each rising edge opens the module all the way for a moment, and it falls back by Decay to where Fold and the CV have it, through the folds and the level range.",
+    "strike": "A gate or a trigger: each rising edge opens the module all the way in 2 ms, from where it is, and it falls back by Decay to where Fold and the CV have it, through the folds and the level range.",
     "symm cv": "A control signal added to Symm by Symm amt, both ways: an LFO here pushes the wave through the fold, a deep pulse width modulation, and with a spike at In moves the spike from one half of the cycle to the other."
   },
   "outputs": {
     "out": "The sound after the level stage and the folder, at the Out knob's level."
   },
-  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way. Symm CV (2026-12-15), the DPO's Angle as far as an offset gets it: Symm's range a whole turn of the fold and added after the top's hold; 143 cycles. Cycles (2026-12-15): 71, the same words out (46 words of code, where it had 79): no branch, its words read in parallel moves, its states in Y, Mode's word the library's entry.",
+  "notes": "Fredrik's idea (2026-12-07), from the DPO's manual: its first 30 % a VCA, its Strike input. Mode (2026-12-12): Wrap, as Fold's. Level and glides (2026-12-14): Out matched to Clavia's oscillators; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick; 139 cycles on its dearest way. Symm CV (2026-12-15), the DPO's Angle as far as an offset gets it: Symm's range a whole turn of the fold and added after the top's hold; 143 cycles. Cycles (2026-12-15): 71, the same words out (46 words of code, where it had 79): no branch, its words read in parallel moves, its states in Y, Mode's word the library's entry. The attack (2026-12-16): a strike opened it from 0 to the top in one sample, a click; now it rises in 2 ms, Strike's attack, and falls from the top as before: 76 cycles, 90 on the chip with its stalls (86 before).",
   "patch_notes": {
     "strikefold.pch": "A Keyboard's gate into Strike, an OscA into In, Out to both outputs."
   }

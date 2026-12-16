@@ -15,11 +15,11 @@
     "check_strike.py"
   ],
   "about": [
-    "On Make Noise's DPO, Strike is not part of the folder: a trigger strikes a gate open, and the gate's level goes out onto the modulation bus, where it can open the VCA, drive the folder or move anything else. This is that idea as a module. A trigger at Trig opens it all the way and it falls back by Decay; Level and a CV hold it open at a level of their own.",
+    "On Make Noise's DPO, Strike is not part of the folder: a trigger strikes a gate open, and the gate's level goes out onto the modulation bus, where it can open the VCA, drive the folder or move anything else. This is that idea as a module. A trigger at Trig opens it all the way in 2 ms, a vactrol's few milliseconds, so a strike starts without a click, and it falls back by Decay; Level and a CV hold it open at a level of their own.",
     "One amount runs it, as StrikeFold's did. Its lower part is a VCA: Out is In, from silence up to full level. Above that, Out stays at full level and Env rises from 0 to its top: the rest of the strike, meant for a shaper's CV. So a strike comes down from bright through the shaper into the VCA and silence, and Level sets where it rests.",
     "Strike into Fold, Out to Fold's In and Env to Fold's CV with CV amt at 127 and Fold at 0, is StrikeFold as long as StrikeFold's hold does not come into it: the same VCA to the bit, the same drive to its last bits, except in the first milliseconds of a strike, where Fold's CV amt at 127 (127/128) leaves the drive 0.8 % short of StrikeFold's top (40 dB under the sound for about 2 ms). The hold is where they part: StrikeFold held the driven wave to three before it folded, so with an oscillator at full level the top of a strike flattened; Fold folds on, brighter, for as long as the strike stays in the top fifth of its range (about 0.1 s at Decay 96). Below three quarters of an oscillator's level the hold is never reached.",
     "Env is a control signal like any other: into DirtySpike's Shape CV the strike starts as a spike and relaxes into the sine, into TZFM's Index it is a struck FM bell, into Acid's or a filter's cutoff a pluck.",
-    "Beside the LPG: the LPG is a vactrol, a lowpass and a VCA that close together, slowly and darker at the end, with a filter Ping can ring by itself. Strike is a plain VCA with an exact exponential fall and no filter; what it adds is Env, the strike as a control signal for whatever shapes the sound, at a quarter of the LPG's cycles."
+    "Beside the LPG: the LPG is a vactrol, a lowpass and a VCA that close together, slowly and darker at the end, with a filter Ping can ring by itself. Strike is a plain VCA with a short straight attack, an exact exponential fall and no filter; what it adds is Env, the strike as a control signal for whatever shapes the sound, at a quarter of the LPG's cycles."
   ],
   "usage": [
     "An OscA into In, a gate or a clock into Trig, Out to an output: a struck VCA, a click to a long ring by Decay.",
@@ -36,7 +36,7 @@
   },
   "inputs": {
     "in": "The audio to strike, an oscillator for example.",
-    "trig": "A gate or a trigger: each rising edge opens the module all the way, and it falls back by Decay to where Level and the CV have it.",
+    "trig": "A gate or a trigger: each rising edge opens the module all the way in 2 ms (from where it is, so a strike on a strike does not jump), and it falls back by Decay to where Level and the CV have it.",
     "cv": "A control signal added to Level by CV amt: as it rises the module opens from silence, and above full level Env rises. It only adds: a negative signal counts as none.",
     "decay cv": "A control signal that lengthens the strikes as it rises and shortens them as it falls, by Decay amt."
   },
@@ -44,7 +44,7 @@
     "out": "In through the VCA: silent when closed, at In's own level when the module is open past its first third.",
     "env": "What is left of the strike above full level, from 0 to a full control signal: into a shaper's CV (Fold's at CV amt 127 gives StrikeFold's drive)."
   },
-  "notes": "Fredrik's design (2026-12-16): StrikeFold's law as a module of its own, so a strike can drive any shaper. Built from StrikeFold's code: its strike, its envelope and its Level (StrikeFold's Fold) are StrikeFold's to the bit. 33 cycles on the chip, no stall.",
+  "notes": "Fredrik's design (2026-12-16): StrikeFold's law as a module of its own, so a strike can drive any shaper. Built from StrikeFold's code: its strike, its envelope and its Level (StrikeFold's Fold) are StrikeFold's to the bit. The attack (2026-12-16): a strike stepped the VCA and Env from 0 to the top in one sample, a click on every strike (heard with Lucy's gates into two Strikes); now it rises to the top in 2 ms and falls from there, the top and the fall as before. 39 cycles on the chip, no stall.",
   "patch_notes": {
     "strike.pch": "An OscA into In, a Keyboard's gate into Trig; a 4Output takes Out, Env, the OscA and the gate.",
     "strike-fold.pch": "Strike into Fold beside StrikeFold, one OscA (through an Amplifier at 48) and one gate into both: Fold on output 1, StrikeFold on 2, Strike's Out and Env on 3 and 4. check_strike.py compares them."
