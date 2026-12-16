@@ -5,6 +5,15 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [lucy] zombieFredrik, Claude: **Lucy: 101 -> 97 cycles on the chip's dearest way (88 -> 86 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py` --distances-elsewhere: 41 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 3.2 -> 3.1. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on lucy.pch; the same words with no note on lucy-chaos.pch (it follows the note, which lands a sample
+  apart on two builds); lucy-talks.pch with the knobs moved: +1.1 dB, its dice falling otherwise when a knob lands a
+  sample apart; `check_lucy.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
 - [lorenz] zombieFredrik, Claude: **Lorenz: 96 -> 80 cycles on the chip's dearest way (78 -> 74 as G1-Emu counts), the
   same words out.** `tools/dspspace.py`: 11 changes (a reading move a line or two later, lines changing place, a line
   of moves alone riding on a neighbour). NME's load 12.3 -> 10.2. Checked: `dspsame.py` against the source before (the
