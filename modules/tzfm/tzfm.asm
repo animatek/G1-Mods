@@ -24,6 +24,11 @@
 ; Y data (3 words): [0] the phase, [1] 1 ($7FFFFF), [2] 0.225.
 ; Word 0 runs in the previous module's nop slot (no a or b); there are no branches.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 56 -> 52 cycles on the chip's dearest way (44 -> 43
+; as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment
     move x:(r3)+,y0         ;       Pitch's ratio
     mpy y0,x0,a  x:(r3)+,y0 ;       Fine's, halved
@@ -31,10 +36,10 @@
     move a,x0
     mpy y0,x0,a  x:(r3)+,x0 ;       x0 = CV amt / 2
     asl a  x:$0,b           ; @in1  b = CV
-    move a,x1               ;       x1 = inc
-; --- m = FM * (Index + CV amt * CV * 4) / 2
     asl #$2,b,b
+; --- m = FM * (Index + CV amt * CV * 4) / 2
     clr b ifmi              ;       below 0: 0 (the shift leaves the sign in N)
+    move a,x1               ;       x1 = inc
     move b,y1
     mpy x0,y1,a  x:(r3)+,b  ;       b = Index / 2
     add a,b  x:$0,y0        ; @in2  y0 = FM
@@ -60,15 +65,14 @@
     move b,y0
     mpy y0,x0,a
     asl #$2,a,a             ;       s
-    move a,x0
-    abs a
+    abs a a,x0
     move a,y0
     mpy y0,x0,a             ;       s |s|
     sub x0,a  y:(r4)+,y1    ;       y1 = 0.225
     move a,x1
     mpy y1,x1,a
     add x0,a
-    move a,x:(r3)+          ;       the last output, at full scale
     asr #$2,a,b             ;       an oscillator's level: a quarter of the word
+    move a,x:(r3)+          ;       the last output, at full scale
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out
