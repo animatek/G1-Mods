@@ -37,6 +37,12 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 152 -> 135 cycles on the chip's dearest way (134 ->
+; 125 as G1-Emu counts). A comment's part about a word that moved may stand a line off. The distance to the next
+; turn's code, which was a number, is written as its labels, #(there-here): the assembler counts it.
+
     move x:(r3),x0            ;       which slow job
     tfr x0,a
     lsr #$10,a
@@ -50,15 +56,14 @@ pitch:
     move x:(r3+$1),y0
     mpy y0,x0,a
     asl #$6,a,a
-    move a,x0
     move x:(r3+$2),y0
+    move a,x0
     mpy y0,x0,a
     asl a
-    move a,x0               ;       x0 = the note's step: 2 f / 96000
     move x:(r3+$3),y0
-    mpy y0,x0,a
+    move a,x0               ;       x0 = the note's step: 2 f / 96000
+    mpy y0,x0,a #$60,x1
     asl #$b,a,a             ;       4096 step q / 2: a half when q is right
-    move #$60,x1
     cmp x1,a
     bge halve
     move x:(r3+$4),b
@@ -73,8 +78,8 @@ halve:
 newq:
     move a,x:(r3+$3)
     lsr #$a,a               ;       2 / step: the period in samples
+    move #(vowel-jump),x1 
     move a1,x:(r3+$17)
-    move #$1e,x1
     move x1,x:(r3)
     bra audio
 ; --- the vowel: the knob and the input by its amount, held to 0..1, smoothed; its place in the tables
@@ -84,8 +89,7 @@ vowel:
     mpy y0,x0,a
     asl #$2,a,a
     move x:(r3+$5),x0
-    add x0,a
-    move #$7f,x0
+    add x0,a #$7f,x0
     cmp x0,a
     tgt x0,a
     tst a
@@ -94,16 +98,16 @@ vowel:
     sub x0,a
     asr #$4,a,a
     add x0,a
-    move a,x:(r3+$7)
     tfr a,b
+    move a,x:(r3+$7)
     lsr #$12,a              ;       32 steps along the tables
+    move #(form1-jump),x1 
     move a1,x:(r3+$8)
     tfr b,a
     lsl #$6,a
     lsr a
-    move a1,x:(r3+$9)
-    move #$38,x1
     move x1,x:(r3)
+    move a1,x:(r3+$9)
     bra audio
 form1:
     move r3,b
@@ -115,21 +119,20 @@ form1:
     move x:(r3+$9),y0
     move x:(r1)+,x0         ;       the table's two values round the vowel
     move x:(r1),a
-    sub x0,a
+    sub x0,a #(form2-jump),x1
+    move x1,x:(r3)
     move a,x1
     mpy x1,y0,a
     add x0,a
-    move a,x0
     move x:(r3+$a),y0
+    move a,x0
     mpy y0,x0,a
     asl a                   ;       by Head: the formant's angle, times 4
+    move x:(r3+$15),y0
     move a,x:(r3+$e)
     move a,x0
-    move x:(r3+$15),y0
     mpy y0,x0,a             ;       a strike rings it as a sine from zero: the sine of the angle, near the angle
     move a,x:(r3+$1a)
-    move #$51,x1
-    move x1,x:(r3)
     bra audio
 form2:
     move r3,b
@@ -141,21 +144,20 @@ form2:
     move x:(r3+$9),y0
     move x:(r1)+,x0         ;       the table's two values round the vowel
     move x:(r1),a
-    sub x0,a
+    sub x0,a #(form3-jump),x1
+    move x1,x:(r3)
     move a,x1
     mpy x1,y0,a
     add x0,a
-    move a,x0
     move x:(r3+$a),y0
+    move a,x0
     mpy y0,x0,a
     asl a                   ;       by Head: the formant's angle, times 4
+    move x:(r3+$15),y0
     move a,x:(r3+$f)
     move a,x0
-    move x:(r3+$15),y0
     mpy y0,x0,a             ;       a strike rings it as a sine from zero: the sine of the angle, near the angle
     move a,x:(r3+$1f)
-    move #$6a,x1
-    move x1,x:(r3)
     bra audio
 form3:
     move r3,b
@@ -167,91 +169,85 @@ form3:
     move x:(r3+$9),y0
     move x:(r1)+,x0         ;       the table's two values round the vowel
     move x:(r1),a
-    sub x0,a
+    sub x0,a #(cos1-jump),x1
+    move x1,x:(r3)
     move a,x1
     mpy x1,y0,a
     add x0,a
-    move a,x0
     move x:(r3+$a),y0
+    move a,x0
     mpy y0,x0,a
     asl a                   ;       by Head: the formant's angle, times 4
+    move x:(r3+$15),y0
     move a,x:(r3+$10)
     move a,x0
-    move x:(r3+$15),y0
     mpy y0,x0,a             ;       a strike rings it as a sine from zero: the sine of the angle, near the angle
     move a,x:(r3+$24)
-    move #$83,x1
-    move x1,x:(r3)
     bra audio
 cos1:
     move x:(r3+$e),y0
     mpy y0,y0,a             ;       u = (4 angle)^2; cos = 1 - u / 32 + u^2 / 6144
+    move x:(r3+$4),b
     move a,y0
     mpy y0,y0,a
-    move a,x1
-    move x:(r3+$4),b
-    tfr y0,a
+    move x:(r3+$14),x0
+    tfr y0,a a,x1
     asr #$5,a,a
     sub a,b
-    move x:(r3+$14),x0
     mac x1,x0,b
-    move b,x0
     move x:(r3+$11),y0
+    move b,x0
     mpy y0,x0,a             ;       by the formant's loss: half its feedback
+    move #(cos2-jump),x1 
     move a,x:(r3+$1b)
-    move #$95,x1
     move x1,x:(r3)
     bra audio
 cos2:
     move x:(r3+$f),y0
     mpy y0,y0,a             ;       u = (4 angle)^2; cos = 1 - u / 32 + u^2 / 6144
+    move x:(r3+$4),b
     move a,y0
     mpy y0,y0,a
-    move a,x1
-    move x:(r3+$4),b
-    tfr y0,a
+    move x:(r3+$14),x0
+    tfr y0,a a,x1
     asr #$5,a,a
     sub a,b
-    move x:(r3+$14),x0
     mac x1,x0,b
-    move b,x0
     move x:(r3+$12),y0
+    move b,x0
     mpy y0,x0,a             ;       by the formant's loss: half its feedback
+    move #(cos3-jump),x1 
     move a,x:(r3+$20)
-    move #$a7,x1
     move x1,x:(r3)
     bra audio
 cos3:
     move x:(r3+$10),y0
     mpy y0,y0,a             ;       u = (4 angle)^2; cos = 1 - u / 32 + u^2 / 6144
+    move x:(r3+$4),b
     move a,y0
     mpy y0,y0,a
-    move a,x1
-    move x:(r3+$4),b
-    tfr y0,a
+    move x:(r3+$14),x0
+    tfr y0,a a,x1
     asr #$5,a,a
     sub a,b
-    move x:(r3+$14),x0
     mac x1,x0,b
-    move b,x0
     move x:(r3+$13),y0
+    move b,x0
     mpy y0,x0,a             ;       by the formant's loss: half its feedback
+    move #(pitch-jump),x1 
     move a,x:(r3+$25)
-    move #$1,x1
     move x1,x:(r3)
 ; === every sample
 audio:
     lua (r3+$17),r2
-    move x:(r2)+,x0
-    clr b
+    clr b x:(r2)+,x0
     move x:(r2),a
     sub #<$1,a
     add x0,a ifle           ;       the period's end: a strike
     move a1,x:(r2)+
     move x:(r2)+,y0
     tle y0,b
-    move b,y1               ;       y1 = the strike, or nothing
-    move x:(r2)+,x0          ;       the first formant
+    move x:(r2)+,x0 b,y1    ;       y1 = the strike, or nothing; the first formant
     mpy x0,y1,a x:(r2)+,x0
     move x:(r2)+,y0
     mac y0,x0,a
@@ -260,8 +256,7 @@ audio:
     mac -x1,x0,a
     move y0,x:(r2)+
     move a,x:(r3+$1c)
-    tfr a,b
-    move x:(r2)+,x0          ;       the second
+    tfr a,b x:(r2)+,x0      ;       the second
     mpy x0,y1,a x:(r2)+,x0
     move x:(r2)+,y0
     mac y0,x0,a
@@ -270,8 +265,7 @@ audio:
     mac -x1,x0,a
     move y0,x:(r2)+
     move a,x:(r3+$21)
-    add a,b
-    move x:(r2)+,x0          ;       the third
+    add a,b x:(r2)+,x0      ;       the third
     mpy x0,y1,a x:(r2)+,x0
     move x:(r2)+,y0
     mac y0,x0,a
@@ -280,8 +274,7 @@ audio:
     mac -x1,x0,a
     move y0,x:(r2)+
     move a,x:(r3+$26)
-    add a,b
-    move x:(r2)+,x0          ;       the breath's first
+    add a,b x:(r2)+,x0      ;       the breath's first
     mpy x0,y1,a x:(r2)+,x0
     move x:(r2)+,y0
     mac y0,x0,a
@@ -290,8 +283,7 @@ audio:
     mac -x1,x0,a
     move y0,x:(r2)+
     move a,x:(r3+$2b)
-    add a,b
-    move x:(r2)+,x0          ;       the breath's second
+    add a,b x:(r2)+,x0      ;       the breath's second
     mpy x0,y1,a x:(r2)+,x0
     move x:(r2)+,y0
     mac y0,x0,a
@@ -306,15 +298,13 @@ audio:
     move b,x:(r2)+
     sub x0,b x:(r2)+,y0
     move x:(r2),x0
-    mac y0,x0,b
-    move b,x:(r2)+
+    mac y0,x0,b r3,a
+    move x:(r3+$16),x0
+    add x0,a b,x:(r2)+
     move b,x0
+    move a1,r3
     move x:(r2)+,y0
     mpy y0,x0,b
     asl b
-    move r3,a
-    move x:(r3+$16),x0
-    add x0,a
-    move a1,r3
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

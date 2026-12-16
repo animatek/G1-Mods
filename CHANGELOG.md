@@ -5,6 +5,14 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [monk] zombieFredrik, Claude: **Monk: 152 -> 135 cycles on the chip's dearest way (134 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 45 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 19.4 -> 17.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on monk.pch; `check_monk.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
 - [wave] zombieFredrik, Claude: **Wave: 182 -> 155 cycles on the chip's dearest way (154 -> 145 as G1-Emu counts), the
   same words out.** `tools/dspspace.py`: 23 changes (a reading move a line or two later, lines changing place, a line
   of moves alone riding on a neighbour). NME's load 23.3 -> 19.8. Checked: `dspsame.py` against the source before (the
