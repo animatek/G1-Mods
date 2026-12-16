@@ -43,35 +43,38 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 172 -> 157 cycles on the chip's dearest way (143 ->
+; 137 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1     ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to t0 t1 t2 t3
 ; === turn 0: half the increment; the DCW with its CV, 0 .. $7F0000, halved; the other period's wave
 t0:
     lua (r3+$c),r2
+    move x:$0,y1            ; @in1  y1 = DCW CV
     move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r2)+,y0
     mpy y0,x0,a x:(r2)+,y0
     asl #$6,a,a
+    move x1,x:(r3)
     move a,x0
     mpy y0,x0,a             ;       half the increment: Fine's ratio is halved
     move a,x:(r3+$17)
-    move x:$0,y1            ; @in1  y1 = DCW CV
     tfr y1,a x:(r2)+,x1
     asl #$2,a,a
-    add x1,a
+    add x1,a x:(r2)+,x1
     tst a
     clr a iflt
-    move x:(r2)+,x1
     cmp x1,a
     tfr x1,a ifgt
     asr a
+    move x:(r3+$19),x1
     move a1,x:(r3+$2)
     move x:(r3+$1),a
-    move x:(r3+$19),x1
     tst a
     tfr x1,a ifeq           ;       Wave B 0: as A
     move a1,x:(r3+$1a)
@@ -79,15 +82,13 @@ t0:
 ; === turn 1: d = the DCW's half, at most H - 5 inc (the chip's pitch limit); the pivot H - d, and 1 - it, H + d
 t1:
     lua (r3+$11),r2
-    move x:(r2)+,x1
+    move x:(r3+$17),b
+    move x:(r2)+,x1 b,y0
     move x1,x:(r3)
     move x:(r3+$2),x1
-    move x:(r3+$17),b
-    move b,y0
     asl #$2,b,b
-    add y0,b                ;       5 times half the increment
+    add y0,b x:(r2)+,y0     ;       5 times half the increment
     asl b                   ;       5 inc
-    move x:(r2)+,y0
     tfr y0,a
     sub b,a                 ;       the limit
     clr a iflt
@@ -97,16 +98,16 @@ t1:
     move a1,x:(r3+$5)
     neg a
     add y0,a
-    move a1,x:(r3+$3)            ;       p, >= $8000
     add y0,b
+    move a1,x:(r3+$3)            ;       p, >= $8000
     move b1,x:(r3+$4)            ;       1 - p, 1/2 .. 1
     bra join
 ; === turn 2: a quarter over 1 - p
 t2:
     lua (r3+$13),r2
+    move x:(r3+$4),x0
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:(r3+$4),x0
     move x:(r2)+,a
     andi #$fe,ccr
     rep #<$c                ;       rep #12
@@ -118,22 +119,22 @@ t2:
 ; === turn 3: p as a shift (made 1/2 .. 1) and a quarter over that; the pivot is taken with them
 t3:
     lua (r3+$15),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$3),y0
     tfr y0,a
+    move x:(r2)+,x1
     clb a,b
     normf b1,a              ;       1/2 .. 1
+    move x1,x:(r3)
     move a,x0
     move x:(r2)+,a
     andi #$fe,ccr
     rep #<$c                ;       rep #12
     div x0,a                ;       12 bits in a0 (the first is the sign's)
+    move b1,x:(r3+$1d)
     move a0,a
     lsl #$c,a               ;       a1 = the quotient, 1/4 .. 1/2
-    move a1,x:(r3+$1e)
-    move b1,x:(r3+$1d)
     move y0,x:(r3+$1c)
+    move a1,x:(r3+$1e)
 ; === the sample: the phase, which of the two waves, u
 join:
     lua (r3+$17),r2
@@ -142,8 +143,7 @@ join:
     add x1,b
     move b1,x:(r2)+
     move x:(r2)+,x1
-    move x:(r2)+,a
-    lsl b                   ;       the top bit: which period
+    lsl b x:(r2)+,a         ;       the top bit: which period
     tfr x1,a ifcc           ;       A's
     lsr b                   ;       u
     move a1,r1
@@ -159,15 +159,14 @@ saw:
     bge saw2
     move x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl a
     bra cosn
 saw2:
     sub y0,a                ;       u - p
-    move a,y1
     move x:(r3+$6),x1
+    move a,y1
     mpy y1,x1,a
     asl a
     move x:(r3+$7),x1
@@ -183,8 +182,7 @@ squ:
     bge squ2
     move x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl a
     add b,a
@@ -201,8 +199,7 @@ pul:
     bge hold
     move x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl #$2,a,a
     bra cosn
@@ -213,15 +210,14 @@ dsn:
     bge dsn2
     move x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl #$2,a,a
     bra cosn
 dsn2:
     sub y0,a
-    move a,y1
     move x:(r3+$6),x1
+    move a,y1
     mpy y1,x1,a
     asl #$2,a,a
     bra cosn
@@ -243,8 +239,7 @@ dpl:
     bge hold
     move x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl a
     bra cosn
@@ -260,11 +255,9 @@ swp:
     sub x1,a
     cmp y0,a
     bge hold
-    tfr x1,b
-    move x:(r2)+,x1
+    tfr x1,b x:(r2)+,x1
     normf x1,a              ;       by p's shift,
-    move a,y1
-    move x:(r2)+,x1
+    move x:(r2)+,x1 a,y1
     mpy y1,x1,a             ;       times a quarter over p so shifted: a quarter of the quotient
     asl a
     add b,a
@@ -281,15 +274,14 @@ cosn:
     move b,y0
     mpy y0,x0,a x:(r2)+,y1  ;       p (1 - |p|), within +-0.25
     asl #$2,a,a             ;       s
-    move a,x0
-    abs a
+    move x:(r2)+,b
+    abs a a,x0
     move a,y0               ;       |s|
     mpy y0,x0,a             ;       s |s|
     sub x0,a                ;       s |s| - s
     move a,x1
     mpy y1,x1,a
     add x0,a                ;       s'
-    move x:(r2)+,b
     move b1,r1
     move a,y1               ;       y1 = a = the sample, x0 = u for the windows
     move x:(r3+$1b),x0
@@ -340,12 +332,11 @@ wpul:
     mpy y1,x1,a
 ; === Level, at an oscillator's level
 out:
-    move a,x0
     move x:(r3+$a),y1
+    move a,x0
     mpy x0,y1,a
     asr #$2,a,a             ;       a quarter of the word
-    tfr a,b
-    move r3,a
+    tfr a,b r3,a
     move x:(r3+$b),x0
     add x0,a
     move a1,r3
