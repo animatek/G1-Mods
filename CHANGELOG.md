@@ -22,6 +22,29 @@ line here, in the same commit (see `CLAUDE.md`).
   sources against their sources before are the same on every way through by that too; the 24 types with an `led`,
   `steps` or `bits` word write it as often a pass as before. Checked: `check_cartesian.py`, `tests/check_leds.py`,
   `check_step_seq_5.py`, `check_flipflop.py` (below). NOTES.md, "A word the 68k reads".
+- [rotary] zombieFredrik, Claude: **the Rotary's lines back in X: an Organ, the Rotary and the Reverb load again**
+  (`check_reverb.py`'s last case granted 0 voices on `next`). The cause was Y, and Y alone: the common area has
+  to fit one DSP, the Reverb's lines are 1,295 of a DSP's 1,472 Y words, and the Rotary's 260 beside them made 1,558
+  (X 951, cycles 317 of 787, P 640: nothing else near). Now the two lines are in X behind the words with names (308
+  X words, it was 297 before the rewrite) and Y keeps four (where the lines are written, the three delays): the
+  common area is X 1,207, Y 1,302, and with the two voices the OS puts beside it X 1,375, Y 1,314 (before the
+  rewrite: X 1,364, Y 1,310). The code is the same but for the lines' space and their place, found from r3 with
+  one more addition whose sum also gives the X words' end (the `lua` is gone): **106 cycles** on the dearest way
+  (107), none of them a stall, 206 words of code. `nme-modules.xml`: x-mem 20.9, y-mem 0.3. NOTES.md, "The Rotary
+  at half its cycles", "The lines back in X". Checked: the DSP code alone on G1-Emu's DSP core against the Rotary
+  of before the rewrite, 4.5 million samples with 6,700 knob steps: every output word the same (and against
+  `next`'s); `check_reverb.py` every case ok, the last with 8 voices granted; `check_rotary.py`, `check_organ.py`,
+  `check_morph.py` (every parameter of its patch, rack and 3.03b), `check_live_add.py` for its patch,
+  `check_panel_frames.py`, `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against the layer
+  written from this tree: ok. In the bench against the build with the lines in Y: the demo the same words from the first sample (rack ROM
+  and 3.03b), 17 of the check's 19 cases the same from the first sample (12.6 million words), the two others (the
+  drum's Speed step at 1 s) the same to the end with the step at a moment when its words reach the DSP at the
+  same time in both builds (at 1 s they are 67 microseconds apart). In the bench that counts stalls
+  (`ext/build-stalls`), 3.03b with every module and the panel: the eight-voice patch of the Reverb's check gets
+  its 8 voices, six on DSP 0 (795 of 864 cycles) and the common area with two on DSP 1 (563; 684 before the
+  rewrite); `organ-rotary-session.pch` five voices and the Rotary on DSP 0 at 744, six voices at 719 with the
+  Rotary on DSP 1 at 197; no sample clock missed in any, nor with knobs moving and the registers poisoned
+  `a5a5a5a5` or 0 under G1_HANGCHECK. Not on a real G1.
 - [modules] zombieFredrik, Claude: **the stalls won back where another order computes the same: 35 modules, the
   entries below, a commit each.** Over all 53 modules the cycles on the chip go from 6,924 to 6,491 (5,940 to 5,781 as
   G1-Emu counts: a line of moves alone that rode on a neighbour is a cycle less there too); what the OS is told and
