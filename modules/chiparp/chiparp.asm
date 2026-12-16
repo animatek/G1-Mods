@@ -19,16 +19,20 @@
 ; y0 where the frame's step is worked out. Word 0 runs in the previous module's nop slot (no a or b); no
 ; branch lands on the nop slot or after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 244 -> 234 cycles on the chip's dearest way (231 ->
+; 229 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = Clk
     move x:$0,x1            ; @in1  x1 = Rst
     move x:$0,y0            ; @in2
     move y0,x:(r3+$1a)
     move x:$0,y0            ; @in3
     move y0,x:(r3+$1b)
-    move x:(r3),y0           ;       y0 = the threshold
     move x:(r3+$2),y1           ;       y1 = high
 ; Rst: a rising edge goes back to note 1
-    clr b
+    clr b x:(r3),y0         ;       y0 = the threshold
     tfr x1,a
     cmp y0,a
     tfr y1,b ifgt           ;       b = Rst now, high or 0
@@ -37,11 +41,11 @@
     sub a,b
     ble clk                 ;       no rising edge
     clr a
+    move y1,x:(r3+$19)
     move a1,x:(r3+$11)
     move a1,x:(r3+$12)
     move a1,x:(r3+$10)
     move a1,x:(r3+$16)
-    move y1,x:(r3+$19)
 ; Clk: its edge, and its period in ticks
 clk:
     clr b
@@ -51,8 +55,8 @@ clk:
     move x:(r3+$e),a
     move b1,x:(r3+$e)
     sub a,b
-    move b1,x:(r3+$18)
     move x:(r3+$15),a
+    move b1,x:(r3+$18)
     tst a
     beq cnt                 ;       not counting
     add #<$1,a
@@ -99,8 +103,8 @@ edge:
     move x:(r3+$7),b
     lsr #$4,b
     add #<$1,b
-    move b1,x1              ;       x1 = steps a clock, 1..8
     move x:(r3+$16),a
+    move b1,x1              ;       x1 = steps a clock, 1..8
     add x1,a
     cmp x0,a
     blt hold
@@ -109,8 +113,8 @@ edge:
     cmp x1,b
     bge hold                ;       the last sub-step is the next edge's
     sub x0,a
-    move a1,x:(r3+$16)
     move b1,x:(r3+$17)
+    move a1,x:(r3+$16)
     bra step
 hold:
     move a1,x:(r3+$16)
@@ -123,15 +127,15 @@ rate:
     move x:(r3+$6),y0
     mpy y0,x0,a             ;       a0 = 2 * Rate * 350
     asr a
-    move a0,x1              ;       x1 = the accumulator's step
     move x:(r3),y0           ;       y0 = the threshold again
+    move a0,x1              ;       x1 = the accumulator's step
     move x:(r3+$10),a
     add x1,a
     move x:(r3+$4),x1
     tfr a,b
     and x1,b
-    move b1,x:(r3+$10)            ;       23 bits of it
     lsr #$17,a
+    move b1,x:(r3+$10)            ;       23 bits of it
     tst a
     beq outs                ;       no frame ended
 ; a step: the next note of the chord; past the last, note 1 an octave up; past the last octave, the first
@@ -147,8 +151,8 @@ step:
     move x:(r3+$d),x0
     cmp x0,b
     clr b ifge
-    move b1,x:(r3+$12)
     clr a
+    move b1,x:(r3+$12)
 same:
     move a1,x:(r3+$11)
 ; every tick: the pitch, the LEDs, the trig
@@ -170,14 +174,13 @@ outs:
     tfr x0,b ifeq
     move x:(r3+$12),x0
     add x0,b
-    move b,x:$0             ; @out0 Pitch
     move a1,x0
-    clr b
+    clr b b,x:$0            ; @out0  Pitch
     add #<$1,b
     asl x0,b,b              ;       bit REM
+    move x:(r3+$14),a
     move b1,x:(r3+$13)
     clr b                   ;       b = the trig
-    move x:(r3+$14),a
     tst a
     beq hz
     asr a
