@@ -329,7 +329,9 @@ def main():
         res = run("XY, Clk X and an LFO in Clk Y", y=(10, 0), others=[lfo(10, 100)])
         meters, at = set(), 0
         while (at := res["pc"].find(bytes.fromhex("f033500601" "3a"), at)) >= 0:
-            if at + 7 < len(res["pc"]):
+            # a whole message (19 bytes) only: the OS breaks a meter message off to send another first (its ACK of a
+            # patch packet) and sends it again from its start, and the byte after "3a 00" is then that one's $F0
+            if res["pc"][at + 18:at + 19] == b"\xf7":
                 meters.add(res["pc"][at + 7])
             at += 1
         report("Step LEDs", meters <= set(range(16)) and len(meters) >= 10, f"the meter carried cells {sorted(meters)}")

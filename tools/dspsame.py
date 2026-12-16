@@ -6,7 +6,9 @@
 Both are run on symbols instead of numbers, every way through: each register and memory word holds the
 expression that made it (the instruction, its operands' expressions, the flags it was done under), and the
 two sources are the same when on every way through (the same branches taken on the same flags) they leave
-the same expression in every memory word they write, in every output, and in r3 and r4. That is a proof
+the same expression in every memory word they write, in every output, and in r3 and r4, and when each word
+they write held the same values one after the other on the way there (a word the 68k reads for a light or a
+meter, at a moment of its own, never holds anything the other source does not put there). That is a proof
 for what it models and no more: it knows what each instruction reads and writes, not what it computes, so
 it passes a reordering and a move carried in another instruction's slot, and fails anything that is another
 sum (a + b + c against a + c + b) though the words may be equal. What it does not model it refuses (an L:
@@ -71,6 +73,7 @@ class State:
         self.r.update({f"n{k}": E("init", f"n{k}") for k in range(8)})
         self.p = {k: ("P", f"r{k}", 0) for k in range(8)}     # an address register: its start and an offset, or ("V", id)
         self.mem = {}                 # a word at a known place: (space, base, offset) -> (value, the unknown writes then)
+        self.hist = {}                # ... and every value written there, in order
         self.all = {"x": E("none"), "y": E("none")}      # every write to the space so far, in order
         self.unk = {"x": E("none"), "y": E("none")}      # the writes through computed pointers
         self.out = E("none")          # the outputs written so far
@@ -80,6 +83,7 @@ class State:
     def copy(self):
         s = State.__new__(State)
         s.r, s.p, s.mem = dict(self.r), dict(self.p), dict(self.mem)
+        s.hist = {k: list(v) for k, v in self.hist.items()}
         s.all, s.unk, s.out, s.world, s.calls = dict(self.all), dict(self.unk), self.out, self.world, list(self.calls)
         return s
 
@@ -130,6 +134,7 @@ class State:
             self.unk[space] = E("uw", self.unk[space], key[2], value)
         else:
             self.mem[key] = (value, self.unk[space])
+            self.hist.setdefault(key, []).append(value)
 
     # --- one instruction
     def step(self, text, mark):
@@ -259,6 +264,7 @@ class State:
         self.r = {n: E("ret", c, n) for n in self.r}
         self.p = {k: ("V", E("ret", c, f"r{k}")) for k in range(8)}
         self.mem = {}
+        self.hist = {k: v + [E("ret", c, "then")] for k, v in self.hist.items()}
         self.all = {s: E("ret", c, "all" + s) for s in "xy"}
         self.unk = {s: E("ret", c, "unk" + s) for s in "xy"}
         self.world = c
@@ -267,7 +273,8 @@ class State:
         """What a way through leaves behind that anything can see."""
         return (tuple(sorted((k, v[0] if v[1] == self.unk[k[0]] else E("under", v[0], k, self.unk[k[0]]))
                              for k, v in self.mem.items())),
-                self.unk["x"], self.unk["y"], self.out, self.pid(3), self.pid(4), tuple(self.calls))
+                self.unk["x"], self.unk["y"], self.out, self.pid(3), self.pid(4), tuple(self.calls),
+                tuple(sorted((k, tuple(v)) for k, v in self.hist.items())))
 
 
 def source(path):
@@ -351,7 +358,8 @@ def same(old, new, entry=None):
             ma, mb = dict(la[0]), dict(lb[0])
             what += [f"{k[0]}:({k[1]}{k[2]:+})" for k in sorted(set(ma) | set(mb), key=str) if ma.get(k) != mb.get(k)]
             what += [n for n, x, y in zip(("words in x by a computed pointer", "words in y by a computed pointer",
-                                           "the outputs", "r3", "r4", "the calls"), la[1:], lb[1:]) if x != y]
+                                           "the outputs", "r3", "r4", "the calls",
+                                           "the values a word held on the way (the same at the end)"), la[1:], lb[1:]) if x != y]
             return False, f"way {list(a).index(taken) + 1} of {len(a)} ({len(taken)} branches): differs in " + ", ".join(what[:12])
     return False, "?"
 
