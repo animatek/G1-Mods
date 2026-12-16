@@ -173,6 +173,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | PLL | 109 (frame8) · 41 | audio | 🟡 new | A phase-locked loop: In's pitch out as a master for slave oscillators, Rate and a CV for it, a lock LED. (`modules/pll/`, `check_pll.py`) |
 | Follow | 109 (frame8) · 43 | control | 🟡 new | A glide on a master line: slaves on it slide after the master, as long up as down, from at once to a minute, and at 0 a hold; Follow and a CV for it. (`modules/follow/`, `check_follow.py`) |
 | DirtySpike | 109 (frame8) · 42 | audio | 🟡 new | A waveshaper: a sine to a spike to a dirty triangle, with Angle moving the spikes along the wave (a moved spike widened as far as the wave moves in a sample: no aliasing), a Drive and CVs. (`modules/dirtyspike/`, `check_dirtyspike.py`) |
+| DirtySpkB | 109 (frame8) · 44 | audio | 🟡 new | DirtySpike with a lighter protection for a moved spike (a rounded tip, no widening), 135 cycles against 200, to compare the two. (`modules/dirtyspike-b/`, `check_dirtyspike_b.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |
