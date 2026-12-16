@@ -5,6 +5,13 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [follow] zombieFredrik, Claude: **Follow: 66 -> 58 cycles on the chip's dearest way (53 -> 50 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.1 -> 1.9. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words with no note on
+  follow.pch (it follows the note, which lands a sample apart on two builds); `check_follow.py`: ok; its knobs moved
+  on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every
+  parameter) and check_live_add on the build with all of them (the entry that closes these, above).
 - [speak] zombieFredrik, Claude: **Speak: 168 -> 163 cycles on the chip's dearest way (142 -> 141 as G1-Emu counts),
   the same words out.** `tools/dspspace.py` --distances-elsewhere: 42 changes (a reading move a line or two later,
   lines changing place, a line of moves alone riding on a neighbour). NME's load 21.5 -> 20.8. Checked: `dspsame.py`
