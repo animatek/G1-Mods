@@ -2281,3 +2281,118 @@ changes for a patch that fills its DSPs is how many of an audio module one DSP t
 4 -> 3, Fold 13 -> 12, the LPG 8 -> 7, OP4 5 -> 4, the Organ 8 -> 7, the PLL 13 -> 12, the Rotary 4 -> 3,
 StrikeFold 9 -> 8, Swarm 5 -> 4, TZFM 15 -> 14, Hat8 7 -> 8 (a
 module alone, 787 cycles; the rest take as many as before).
+
+**The stalls won back where another order computes the same (2026-12-16).** Nothing a module computes
+changed: instructions and their moves changed place.
+- **`tools/dspsame.py old.asm new.asm`**: both sources run on symbols, every way through; the same when each
+  leaves the same expression in every memory word it writes, every output, r3 and r4 (a move reads before
+  its instruction writes; a word read through a computed pointer depends on every write before it, an input
+  on the outputs before it, the carry on every computation since the last). A proof for a reordering; it
+  fails anything that is another sum.
+- **`tools/dspspace.py module.asm`**: at each instruction that waits it tries the reading move one to three
+  lines later, the address register's write earlier, what a line computes on a neighbouring line of moves
+  alone, two lines exchanging what they compute, a line (or two or three together) from up to twelve away
+  brought between; then every line of moves alone tries to ride on a neighbour and go. A try is kept when it
+  assembles, `dspsame` says the same and it costs less (the dearest way, then all the lines). Word 0, the
+  nop, the last word and what a `rep` repeats stay; an input's or output's word keeps its move alone (the OS
+  rewrites that word).
+- By hand, in the five oscillators with a turn's jump at their start (Chip, Circles, CSaw, CZ, Swarm) and
+  Triple: the turn's word goes straight into r1 (`move x:(r3),r1`, as the LPG has it) where it went through a
+  (`move x:(r3),a` / `move a1,r1`: a cycle and a transfer stall).
+
+**What the proof cannot see: a distance typed as a number.** Organ, OP4, Monk and the Reverb (and the Rotary)
+keep "the next turn's code is n words past the jump" as immediates in the source (`move #$66,x1`), and a
+line taken out between the jump and a label made every one of them wrong: `dspsame` said the same (it follows
+`bra r1` to its labels by name), G1-Emu played silence or noise. `tests/same_words.py` caught it. So the
+assembler now writes such a number itself, **`#(there-here)`** (and `#(there-here)/2`, the Reverb's, which
+must come out whole: `dspspace` keeps it even): the four sources have their distances as labels (the same
+words as before, word for word), and `dspspace` stops at a source that jumps by a register and has none,
+until it is told the module's build.py works them out (`--distances-elsewhere`: Chip, Circles, CSaw, CZ, LPG,
+Lucy, Speak, Swarm, Trio, Triple).
+
+**What is left is the serial chains.** A value computed, moved to a multiplier's input, multiplied, moved
+again: each move waits a cycle unless another instruction stands between, and with four input registers
+there is seldom a second chain to put there (Clavia's code has a nop in each such place: 403 of them). Fold's
+library is one chain (8 stalls in 23 cycles), TZFM's sine another, the Organ's three partials each use all
+four registers. The streams add to it: words read through `(r3)+` come in the order they lie, so a chain
+cannot start before the words before it are read. More would take the two chains of a module laid out side
+by side in X and Y from the start, a rewrite a module (DirtySpike's two spikes are written that way).
+The ends are left too: a module in turns sets r3 by `move a1,r3` right before its slot (3 cycles charged for
+the next module's word 0, and no instruction left to put between). Animatek's fourteen modules are counted
+and told as they cost, and not reordered here (a change to them is a proposal of its own); the Rotary is
+being rewritten on a branch of its own.
+
+**Checked.** Each of the 35 sources against its source before by `dspsame.py` (the same on every way through);
+the build before against the build with all of them, in G1-Emu's bench: `tests/same_words.py` on every patch
+of the 35 modules (44) and 34 of the work repo's session patches: the same words, from the first sample or
+after a shift of some samples, or (a patch that follows the note it is played: a turn module, a sequencer)
+with no note; the patches that only sound with a note are level for level (within 0.01 dB), which is no proof
+of words. One patch differs and it is not the modules: `complex-v2` (a ClkGen, a Cartesian, two TZFMs) plays
+other words on the new build, but a build with the TZFM alone reordered and one with the Cartesian alone give
+the same words as each other, and the build with everything the same four samples on: any change of a
+module's length moves the patch's start against Clavia's clock (same_words.py's own note on the ClkGen).
+Every module's own check (35), `check_morph.py` with every parameter (51 modules, 369 parameters, the rack ROM
+and the 3.03b) and `check_live_add.py` (every module added live against uploaded whole: 0 words differ in each
+patch) on that build; and each patch with the knobs of our modules moved (60 moves a module) on the 3.03b as
+`os =` under HANGCHECK, poison a5a5a5a5 and 0: no HANG, the levels the build before's (a knob's word lands a
+sample apart on two builds, so not the same words while they move; a Circles patch is the same words again
+from the second after).
+
+**The table after it** (the stalls counted as above; "reordered" where a source changed, = where it did not):
+
+| Module | Rate | Plain | With stalls | Plain, reordered | With stalls, reordered | NME before any of this | NME now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| acid | audio | 153 | 180 | 148 | 168 | 22.5 | 21.5 |
+| bits | control | 138 | 151 | = | = | 5.1 | 4.8 |
+| byte | audio | 162 | 177 | 157 | 164 | 23.9 | 21.0 |
+| cartesian | control | 161 | 183 | 157 | 170 | 5.9 | 5.4 |
+| chip | audio | 104 | 127 | 98 | 113 | 15.3 | 14.5 |
+| chiparp | control | 231 | 244 | 229 | 234 | 8.5 | 7.5 |
+| circles | audio | 191 | 231 | 184 | 213 | 28.1 | 27.2 |
+| counter8 | control | 80 | 88 | = | = | 2.9 | 2.8 |
+| csaw | audio | 132 | 162 | 130 | 151 | 19.4 | 19.3 |
+| ctrl-send | control | 53 | 58 | = | = | 2.0 | 1.9 |
+| cz | audio | 143 | 172 | 137 | 157 | 21.1 | 20.1 |
+| dirtyspike | audio | 160 | 200 | 159 | 188 | 23.5 | 24.0 |
+| divider | control | 263 | 287 | 256 | 266 | 9.7 | 8.5 |
+| envelope | control | 103 | 107 | = | = | 3.8 | 3.4 |
+| flipflop | control | 60 | 65 | = | = | 2.2 | 2.1 |
+| fold | audio | 49 | 61 | = | = | 7.3 | 7.8 |
+| follow | control | 53 | 66 | 50 | 58 | 2.0 | 1.9 |
+| frame16 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| frame40 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| frame8 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| hat8 | audio | 87 | 98 | 84 | 91 | 12.9 | 11.6 |
+| hat9 | audio | 97 | 110 | 95 | 103 | 14.3 | 13.2 |
+| kick8 | audio | 110 | 131 | 105 | 121 | 16.2 | 15.5 |
+| kick9 | audio | 103 | 123 | 99 | 113 | 15.2 | 14.5 |
+| knobcv | control | 32 | 38 | 31 | 36 | 1.2 | 1.2 |
+| level | control | 46 | 49 | = | = | 1.7 | 1.6 |
+| lorenz | audio | 78 | 96 | 74 | 80 | 11.5 | 10.2 |
+| lpg | audio | 83 | 109 | 80 | 99 | 12.3 | 12.7 |
+| lucy | control | 88 | 101 | 86 | 97 | 3.3 | 3.1 |
+| monk | audio | 134 | 152 | 125 | 135 | 19.8 | 17.3 |
+| mux8 | control | 40 | 42 | = | = | 1.5 | 1.3 |
+| note-out | control | 61 | 67 | = | = | 2.3 | 2.1 |
+| op4 | audio | 133 | 167 | 125 | 151 | 19.6 | 19.3 |
+| organ | audio | 81 | 101 | 79 | 99 | 12.0 | 12.7 |
+| osc-string | audio | 231 | 267 | = | = | 34.0 | 34.1 |
+| pll | audio | 50 | 62 | 50 | 60 | 7.4 | 7.7 |
+| random | control | 169 | 182 | = | = | 6.2 | 5.8 |
+| reverb | audio | 161 | 190 | 155 | 170 | 23.8 | 21.7 |
+| rotary | audio | 161 | 209 | = | = | 23.8 | 26.7 |
+| scale-quantizer | control | 41 | 51 | = | = | 1.5 | 1.6 |
+| slope | control | 69 | 83 | 68 | 77 | 2.6 | 2.5 |
+| snare8 | audio | 112 | 130 | 110 | 122 | 16.5 | 15.6 |
+| snare9 | audio | 115 | 135 | 109 | 124 | 17.0 | 15.9 |
+| source | control | 349 | 393 | 339 | 353 | 12.9 | 11.3 |
+| speak | audio | 142 | 168 | 141 | 163 | 21.0 | 20.8 |
+| step-seq-5 | control | 77 | 84 | = | = | 2.8 | 2.7 |
+| strikefold | audio | 71 | 88 | 71 | 86 | 10.5 | 11.0 |
+| swarm | audio | 135 | 162 | 127 | 143 | 19.9 | 18.3 |
+| trio | audio | 155 | 186 | 144 | 167 | 22.9 | 21.4 |
+| triple | audio | 175 | 215 | 162 | 193 | 25.8 | 24.7 |
+| turing-machine | control | 105 | 120 | = | = | 3.9 | 3.8 |
+| tzfm | audio | 44 | 56 | 43 | 52 | 6.5 | 6.6 |
+| wave | audio | 154 | 182 | 145 | 155 | 22.8 | 19.8 |
+| all 53 | | 5940 | 6924 | 5781 | 6491 | | |

@@ -5,6 +5,19 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [modules] zombieFredrik, Claude: **the stalls won back where another order computes the same: 35 modules, the
+  entries below, a commit each.** Over all 53 modules the cycles on the chip go from 6,924 to 6,491 (5,940 to 5,781 as
+  G1-Emu counts: a line of moves alone that rode on a neighbour is a cycle less there too); what the OS is told and
+  NME's load figures follow. Nothing a module computes changed. Checked on the build with all of them: every module's
+  own check (35, each ok); `check_morph.py` with every parameter (51 modules, 369 parameters, the rack ROM and the
+  3.03b: OK); `check_live_add.py` (every module added live against uploaded whole, both targets: 0 words differ in
+  every patch); `check_nme_data.py` against the layer, `check_web_bundle.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`: ok; `tests/same_words.py` on 78 patches and the knobs moved on the 3.03b on as many (each
+  module's entry); G1-Emu's profile on three of them reordered (DirtySpike 159.0 cycles a sample and 29 stalls, the
+  TZFM 43.0 and 9: the count to the cycle; OP4's mean 128.5 -> 120.0). The Organ with a Rotary: five voices on DSP 0
+  and the Rotary on DSP 1, six the same, as before the reordering. Not reordered: Fold (its library is one chain: 8
+  stalls in 23 cycles, nothing to put between), the three frames, Animatek's fourteen (a proposal of its own) and the
+  Rotary (rewritten on a branch of its own). NOTES.md, "Pipeline stalls", has what is left and why, and the table.
 - [slope] zombieFredrik, Claude: **Slope: 83 -> 77 cycles on the chip's dearest way (69 -> 68 as G1-Emu counts), the
   same words out.** `tools/dspspace.py`: 5 changes (a reading move a line or two later, lines changing place, a line
   of moves alone riding on a neighbour). NME's load 2.7 -> 2.5. Checked: `dspsame.py` against the source before (the
