@@ -25,7 +25,7 @@ def advance(rate, n=PULSES):
 
 # Swing, 0..63: the pair's second step starts at SP (0: half way; 0.75: seven eighths)
 SWING = [v * 0.75 / 63 for v in range(64)]
-VALUE = 0x29                                     # a parameter's value in the module's record: +$24 + 8 a parameter, + 5
+VALUE = 0x27                                     # a parameter's value in use, the morph's included: +$24 + 8 a parameter, + 3
 #           Rate Wave Width Phase Swing Steps Fill Rot Prob Loop     (Steps is the knob + 1)
 DEFAULTS = (8, 0, 64, 0, 0, 15, 16, 0, 127, 0)
 SEED = 0x1F3A5                                  # the lane's own part of a looped round's first dice
@@ -93,9 +93,15 @@ def build(b, new_type):
         """The routine of one of a pattern's three knobs (which: steps, fill or rot), which writes what the three
         make together: Fill held at Steps, and where the count starts, (Rot * Fill) mod Steps; Steps' its own
         word as well. The knob turned is in d3; the other two are read from the module's record, which a value
-        routine is not given: its one caller, the OS's loop over the voices at $10DA00, has the place
-        (slot, section, voice, module, parameter) in a2 and the section's table of modules in a4 when it
-        calls, so the record is a4's entry for the place's module."""
+        routine is not given: the byte at +3 of a parameter's eight, the value in use with the morph's
+        included. Until 2026-12-15 it was +5, the knob's own value, which a morph leaves alone: with two of the
+        three in a morph group, each routine took the other's patch value and the pattern stayed as it was
+        (tests/check_morph.py, G1MODS_MORPH_ALL; NOTES.md, "Morphs on our types"). The request it is handed starts with the place (slot, section, voice, module,
+        parameter; $10C49E copies it there), so the record is found from that, as the OS finds it: the slot's
+        base ($110666), its section's table of modules ($11067E), the module's entry. Until 2026-12-15 it took
+        the table from the caller's a4, which only the OS's loop over the voices ($10DA00) leaves there; the
+        morph ($1144C4) calls it itself in two of its three ways, with other things in a4 (NOTES.md, "Morphs on our
+        types")."""
         p = 0
         take = lambda name, q, d: (f"2{'024'[d]}03" if which == name                    # move.l d3,dN
                                    else f"7{'024'[d]}00 1{'024'[d]}2c {value(q):04x}")   # moveq #0,dN / move.b (q,a4),dN
@@ -107,10 +113,16 @@ def build(b, new_type):
         write = lambda x_word: f"3f3c {x_word:04x} 2f00 2f0a 4eb9 0010d142 4fef 000a"
         return lambda bd: bd.put(m68k(
             "48e7 3038",              # movem.l d2-d3/a2-a4,-(sp)
+            "246f 0018",              # movea.l (24,sp),a2                  the request, the place first
+            "7000 1012 3f00",         # moveq #0,d0 / move.b (a2),d0 / move.w d0,-(sp): the slot
+            "4eb9 00110666 548f",     # jsr $110666 / addq.l #2,sp          its base
+            "7200 122a 0001 3f01",    # moveq #0,d1 / move.b (1,a2),d1 / move.w d1,-(sp): the section
+            "2f00",                   # move.l d0,-(sp)
+            "4eb9 0011067e 5c8f",     # jsr $11067E / addq.l #6,sp          its table of modules
+            "2840",                   # movea.l d0,a4
             "7000 102a 0003",         # moveq #0,d0 / move.b (3,a2),d0     the place's module
             "2874 0c00",              # movea.l (0,a4,d0.l*4),a4            its record
             "262f 001c",              # move.l (28,sp),d3                   the value
-            "246f 0018",              # movea.l (24,sp),a2                  the request the writer takes
             *[part for x_word, code in pairs for part in (code, write(x_word))],
             "4cdf 1c0c",              # movem.l (sp)+,d2-d3/a2-a4
             "4e75"))

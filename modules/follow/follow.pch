@@ -1,0 +1,81 @@
+[Header]
+Version=Nord Modular patch 3.0
+0 127 0 127 2 0 0 1 4000 2 1 1 0 0 0 0 1 1 1 1 1 1 1 
+[/Header]
+[ModuleDump]
+1 
+1 97 0 4 
+2 109 0 8 
+3 13 0 12 
+4 13 13 4 
+5 26 0 0 
+6 26 13 9 
+7 4 13 0 
+[/ModuleDump]
+[ModuleDump]
+0 
+[/ModuleDump]
+[CurrentNoteDump]
+64 0 0 64 0 0 
+[/CurrentNoteDump]
+[CableDump]
+1 
+0 1 0 0 5 0 1 
+0 2 0 0 1 0 1 
+0 3 0 0 2 0 1 
+0 4 0 0 1 0 1 
+0 2 1 0 6 0 1 
+0 7 0 0 3 0 1 
+0 7 1 0 4 0 1 
+[/CableDump]
+[CableDump]
+0 
+[/CableDump]
+[ParameterDump]
+1 
+1 97 5 64 64 1 70 0 
+2 109 8 64 0 0 0 0 0 0 0 
+3 13 4 71 64 0 0 
+4 13 4 64 64 0 0 
+5 26 6 60 1 4 0 1 0 
+6 26 6 40 1 0 0 1 0 
+7 4 3 127 0 0 
+[/ParameterDump]
+[ParameterDump]
+0 
+[/ParameterDump]
+[MorphMapDump]
+0 0 0 0 
+[/MorphMapDump]
+[KeyboardAssignment]
+0 0 0 0 
+[/KeyboardAssignment]
+[KnobMapDump]
+1 2 0 0 
+1 2 1 1 
+[/KnobMapDump]
+[CtrlMapDump]
+[/CtrlMapDump]
+[CustomDump]
+1 
+1 1 0 
+2 1 43 
+3 1 0 
+4 1 0 
+[/CustomDump]
+[CustomDump]
+0 
+[/CustomDump]
+[NameDump]
+1 
+1 Master
+2 Follow
+3 Trailing
+4 Direct
+5 Steps
+6 FollowCV
+7 2Output
+[/NameDump]
+[NameDump]
+0 
+[/NameDump]

@@ -1374,7 +1374,7 @@ the 13.
 **Not done**: NME's window itself has not been looked at (its model has, through its MCP bridge, against
 G1-Emu: a patch built there with both variants comes back from the synth as both); frames for control-rate
 modules (`control_type` is untouched: only `audio_type` knows frames, and Fold and TZFM are both audio);
-morphs and knobs on a variant; the panel's Edit mode; the
+morphs on a variant (done 2026-12-15: "Morphs on our types"); the panel's Edit mode; the
 Micro (none of these addresses are looked up in its OS); a real G1. And the room: with the frame and
 two variants the package is 7,990 bytes packed, 118 short of the update's 8,108.
 
@@ -1444,13 +1444,15 @@ common is paid for every time. A **library** is code they call instead. Tried in
 - **What a routine may use**: registers, and an instance's own words through a pointer it is handed
   (`r2`, set with `lua (r3+n),r2` before the call: the `jsr` between that and the routine's first use of
   `r2` is the instruction the DSP needs in between). Never anything at a fixed address of an instance.
+  Since 2026-12-15 the folders' library takes its words from the caller's r3 and r4 as they come, which is
+  cheaper than a pointer of its own ("Fold and StrikeFold at half their cycles").
 - One file, one library: `Build.library` knows it by its real path, however a module spells its way
   there (two spellings made two copies, 60 words, until a check counted what was up there).
 
 `lib/foldcore.asm`, `fold_core` (30 words): the fold, the rounded tips and the DC blocker. **Fold** calls it
 and is 35 words where it was 61; **StrikeFold** (frame8's variant 3: a VCA below the folds, a saturating
 top, a Strike input, after the DPO's Fold) calls it and is 79. In a DSP once: 30 words, whatever the
-number of instances and voices.
+number of instances and voices. (2026-12-15: the library 28 words, Fold 24, StrikeFold 46.)
 
 Checked: `check_fold.py` as before the move (the same peaks and harmonics); `check_strikefold.py` (silent
 at Fold 0; half and full level, unfolded, at 19 and 38; three times the zero crossings at 100; 0.39 of the
@@ -1573,7 +1575,7 @@ from the Clip's (`$135A94`...) and the OscSineBank's (its constructor at `$12C8E
 | `+$04` | (record, out) | fills a write request through `$10C4B0` (an X word), `$10C5DC` (a Y word) or `$10C546` (a P word) at the type's offset + the parameter, and answers the routine that sends it, `$10C248`: the address with host command `$BF`, the word with `$B5`. Run for every parameter when a patch is linked and at each change |
 | `+$08` | (record, value) | "this parameter changed, so work that one out again" (coarse and fine); 0: nothing |
 | `+$0C` | (flag.w, cable, dsp) | the connection routine: the cable's byte 5 is the connector (`$FF`: an output) and gives the code word to patch; inputs through `$124202`, master inputs through `$124228` (with a default), outputs through `$1243DA`; all end in `$12458C` |
-| `+$10` | | a parameter's knob and morph law (`$1153E0` plain, `$115602` with a table byte); the usual one answers `$1156B0` |
+| `+$10` | (place, range.w, base.w, state) | a parameter's morph law: answers the routine that gives the value at a morph's position (`$1153E0` through +$00's words, `$115602` plain values up to a maximum); `$1156B0` gives 0. Ours: "Morphs on our types" |
 | `+$14` | (record, out) | the parameter paired with this one on the panel (coarse and fine); 0: none |
 | `+$20` | (index.b, value.w, instance) | the value as the display shows it: `$118372` plain, `$118508` semitones... |
 
@@ -1876,3 +1878,719 @@ to the next DSP sooner. Where the six-voice patch lands, in G1-Emu's bench (work
 0.15 is the largest that still lets one DSP take what the real G1 played clean. It is one patch on one
 synth: a margin that fits the Organ and the Rotary, not a measure of every module. NME's load figure for a
 module is the declared one, so it grows with it.
+
+## Morphs on our types (2026-12-15, zombieFredrik)
+
+Fredrik, in G1-Emu's app with NME: two Lucys with Fill in a morph group on Knob 1, and the sound never
+changed; a Wave's parameter in a group went to a wrong scale. Only Clavia's modules followed a morph.
+Addresses are the rack ROM's (the 3.03b has every one of them `$20` up, checked line by line).
+
+**How a morph reaches a parameter.** A morphed parameter is not sent by `$10D8D8` but by `$1144C4`, at
+each change of its value or of the morph. It asks the type's `+$10` (place, range, base, state) for a
+routine that gives the value at a position of the morph, keeps it in the morph's state, and hands the
+value at the morph's position to the OS's loop over the voices (`$10DA00`), which sends it as any value:
+through `+$04`'s routine, our routine for our types. So whatever `+$10` gives is what our routine gets as
+the value. Clavia's laws are two: `$1153E0` runs `+$00` at the base and at the top and moves between the
+two DSP words; `$115602` moves between two plain values, held within 0 and a maximum it is given.
+`$1156B0` (`moveq #0,d0`) is the law of a parameter a type does not morph: 0 at every position.
+
+**What ours had.** `+$10` came with the donor's entry: ClkDiv's (`$136F02`) for a control-rate type, the
+Mixer (3)'s (`$131B70`) for an audio-rate one, frames and their variants included. ClkDiv's gives its
+first parameter `$115602` with ClkDiv's own maximum and every other one `$1156B0`: a morph on Lucy's
+Fill, Slope's Level, Level's Amount gave 0 at every position (and, while assigned, so did turning the
+parameter itself, which then goes the morph's way). The Mixer (3)'s gives `$115486` with its level
+curve's table: our routine got DSP words as a value, which is a wrong scale at best (a Wave's Pitch,
+a table read past its end).
+
+**The fix.** `morph_law` (`tools/g1rom.py`): every type `control_type` and `audio_type` build gets a
+`+$10` of its own, `move.l #(count << 24 | parameter table),d1` and a jump to one routine for all, which
+answers `$115602` with the parameter's own maximum (the last byte of its 12 in the type's parameter
+table) for each of the type's own parameters and `$1156B0` for a frame's padding. Our `+$00` hands the
+value over as it is, so a plain value is what the morph has to give: the routine then does the law, the
+same as for the knob. An alias's entry is the real type's, so it has it too. Not the Micro's OS (its
+morph addresses are not looked up): there `+$10` stays the donor's. Mix1-1A keeps the Mixer (3)'s for its Level, which
+is its own law; its Ch 1 a stepped one (below).
+
+**Lucy's pattern routine** found the module's record through the caller's `a4`, which only `$10DA00`
+leaves there; `$1144C4` calls the routine itself, with other things in `a4`, in two of its three ways (the morph
+group's first byte 1 or 2; the keyboard's velocity and note, it seems: not tried). It finds the record from the request now, whose first
+bytes are the place (`$10C49E` copies them there): `$110666` (the slot's base) and `$11067E` (the
+section's table of modules), as the OS does.
+
+**A parameter's value in use is at +3 of its eight bytes in the module's record** (+5 the knob's own,
++4 the last the editor was told, +6 the morph assignment it is in or `$FF`). A morph writes the value it
+gives there and leaves +5 alone; a hand writes all three. Lucy's Steps/Fill/Rot routine reads the other two
+knobs from the record, and read +5 until 2026-12-15: with two of the three in a morph group each took the
+others' patch values (Steps and Fill morphed to 31 and 32 left Fill's word at 16, by hand 32). It reads +3
+now. Seen in the bench's RAM (a dump after the morph moved: +3 31/32/31, +5 15/16/0).
+
+**Every parameter** (`G1MODS_MORPH_ALL=1 tests/check_morph.py`, 2026-12-15): all 47 modules of
+`modules/registry.json` but the bare frames, 323 parameters in 16 patches (at most 25 morph assignments
+each, packed by NME load), each moved by the morph to 48 and 127 and set by hand to what the law gives
+there; the measure is the words the 68k writes to the DSPs after the patch is in (G1_HPTRACE, read with
+the kernel's host commands, so a DSP's own state never enters), each word named by the parameter that moves
+it with ten coded runs. Two failed: Lucy (above, fixed) and Animatek's Mix1-1A, whose On keeps the Mixer
+(3)'s law: at the morph's 48 the plain law gives 0 (off) and the Mixer's gives its Y word `$00045B` (on);
+fixed the same day: `mixer3_morph_law` gives a Mixer-based type's switches `$11554C`, the OS's law that steps
+through a table of one word a value (`$115486` is its smooth twin, 32 words a step), over the Mixer's own words
+for 0..max (every 32nd of the curve at `$156A3C`, as its +$00 gives them); patch 1 then 0 differ. Everything else gives the hand's words at both positions, on the rack's 3.03 and on the
+3.03b flashed through the Key's boot ROM. Not seen alone (their words move only with another's): Lucy's
+Fill and Rot (with Steps at its base Fill is held at Steps and the count's start is 0), Mix1-1A's Level
+(checked alone by hand: as by hand at 48 and 127); they were compared all the same, in the words they move
+together.
+
+**Checked** (`tests/check_morph.py`): eight parameters, Clavia's two and six of ours (a frame8 control
+variant, a frame16 one, a type of its own, a frame8 audio variant with a ratio law and with a bank, the
+Scale Quantizer's table), each moved by the editor's morph value, by the morph's value in the patch and by
+Knob 1, against the same values set by hand, and back at the base when the morph is taken off (morph 4 in
+the editor's MorphAssignment). On the rack ROM, on the 3.03b as `os =`, and on the 3.03b flashed through
+the Key's boot ROM.
+
+**NME.** Taking a parameter out of its morph group sends nothing to the synth (`MorphAssignAction` in
+`undo/PatchActions.h` sends only for a group 0-3): the synth keeps the morph, so the parameter goes on
+following it. The OS takes it off at a MorphAssignment with morph 4 (and puts the parameter back at its
+base, as for Clavia's).
+
+## A patch built live (2026-12-15, zombieFredrik)
+
+A patch built one step at a time through NME's MCP bridge (create_patch, add_module twelve times: ClkGen,
+Cartesian, ScaleQuant, MasterOsc, TZFM twice, PLL, OnOff, Constant, GainControl, StrikeFold, 2Output;
+connect_cable; set_parameter) played otherwise than the same patch uploaded whole (`patches/complex/dpo-v1b.pch`
+in the work repo). The suspicion was the frames: a variant made as its bare frame on a live add and never
+rebuilt when its subtype came. It is not that.
+
+- **What NME sent.** G1-Emu's app keeps every byte it gets on the PC Port (`pcport-in.bin` beside its
+  flash). The session is in it: the empty patch, the twelve NewModules, the seventeen CableInserts, the
+  parameters, and later NME's upload of the same patch whole. Each NewModule carries its module's custom
+  values, so a variant's subtype arrives with it (section 91 in the same packet as section 48: the OS makes
+  the module as the variant at once). But 24 parameter changes, for eight of the twelve modules, came
+  **before** their module's NewModule: NME queues a NewModule or a cable until the synth ACKs the one
+  before, and sent a parameter change at once.
+- **What the OS did with it.** Replayed in G1-Emu with each acked message after its ACK, the slot as the
+  session left it against the slot after NME's whole upload: 18 words the 68k last wrote to the DSPs differ
+  (the OnOff on, `nop` where the upload has `move #0,x0`; Cartesian's sixteen values at 0; StrikeFold's,
+  the Master's and the oscillators' parameters at their defaults). The OS drops a $40 for a module it does
+  not have, and the NewModule made the module with the defaults it carries. The same stream with those
+  changes moved after the NewModules: **every program word and every word the 68k last wrote is the same**
+  as the whole upload, the cables to TZFM's Sync and from the PLL's Mst included.
+- **The fix is NME's** (branch `live-add`): an edit the synth does not ACK (a parameter, knob, controller
+  or morph assignment, the patch's name) waits behind the acked edits queued before it.
+- **The check** (`tests/check_live_add.py`): every module of the registry added live with the messages NME
+  sends and its parameters set after it, against the same patch uploaded whole, by the same words; and the
+  old order (a parameter before its module) must differ, or the check could not see this. All 48 modules, rack
+  ROM and 3.03b: the same words live and whole; the old order differs in every patch. The bench's
+  `--add-module-at` was not used for it: it encodes a NewModule without the widths NME takes from the data,
+  so a type of ours that is no frame's variant (FlipFlop, Mix1-1A...) gets 7-bit parameters there and the OS
+  makes nothing of the packet; that is the bench's, not NME's (NME sets the widths at startup).
+- On the way: G1-Emu's `G1_REPLAY` waits for an ACK only after a patch packet; a CableInsert sent on the
+  heels of the one before, while the OS still works on it, is lost (the OS resets the PC Port's receiver
+  before it ACKs). NME waits for the ACK of a cable; a replay with cables needs the same.
+
+## Cheap DSP code: where a module's cycles are (2026-12-15, zombieFredrik)
+
+TZFM (60 -> 44 cycles) and the PLL (91 -> 50) were rewritten without changing a sum: the same words out,
+compared with the build before on patches that follow no note. What a cycle goes on, as `cycles()` and
+G1-Emu count it (an instruction 1, a move by displacement 2, a `lua` 3, a branch 4):
+
+- **A move of its own is a cycle; a move in an instruction that computes is none.** Every `x:(r3)+` read
+  or write can be the parallel move of an `add`, `mpy`, `tfr`, `tst`... (not of an `ifcc`, a `tcc` or a shift
+  by several bits). An accumulator is written from *before* the instruction (`sub a,b  b,x:(r3)+` keeps the
+  b the sub is about to change), and a register the instruction reads can be loaded by its move
+  (`mpy y0,x0,b  x:(r3)+,x0`).
+- **An input is read that way too.** The OS puts a connector's address into bits 8-13 of the marked word
+  and keeps its low byte, the instruction (its relocation routine, `$12458C`; Clavia's Clip reads its
+  input as `cmp y0,a x:$d,b` in a DSP dump):
+  `add a,b  x:$0,y0  ; @in2`. Not word 0, which runs in the module before (no a or b).
+- **A constant of one byte needs no word**: `add x1,a  #$80,y0` (-1), `#$7f` ($7F0000), `#$10` (1/8).
+- **A word read and then written stays under its pointer meanwhile**: `(r3)` to read, `(r3)+` to write,
+  where `x:(r3)+` and then `x:(r3-$1)` was 3 cycles. Nothing else can come through that pointer in between,
+  so states that overlap in time lie by turns in X and in Y (an audio type's Y words, above), and
+  `(r3)-` steps back to one.
+- **X and Y in one instruction**: `and y0,a  x:(r3)+,x0 b,y:(r4)+` (X to or from x0, x1, a, b; Y to or
+  from y0, y1, a, b). Such words lie above `dspasm.py`'s index, which finds them by disassembling the
+  45,056 words above it that end in the instruction's byte (a fifth of a second).
+- **The dear way should fall through.** The PLL's sample with an edge is the one charged, so the way
+  without one takes the jump (`bra`, 4 cycles) and writes the NCO's words in its own instructions.
+- **A flag another instruction already left** needs no `tst`: a shift leaves the sign (`asl #$2,b,b` /
+  `clr b ifmi`), an `add` the comparison (`clr b iflt`), and an add of a positive step that goes past 1
+  sets the extension bit (`add x1,b ifes`: the PLL's wraps).
+- **A scale the 68k can give is not a shift here**: TZFM's Index and CV amt come halved, its Feedback
+  quartered, from their routines (exact: the value has sixteen zeros under it).
+
+What does not show in a comparison of words: a free oscillator's phase starts a few samples apart when its
+phase word moves from X to Y (the loader writes a module's X and Y words at different moments), and a
+knob's word lands a sample or so apart, so two builds differ for a few ms after a knob step.
+
+## Fold and StrikeFold at half their cycles (2026-12-15, zombieFredrik)
+
+Fold was 93 cycles on its dearest way and StrikeFold 143 (13.7 and 21.1 % of a DSP in NME's figure; Clavia's
+WaveWrap is 2.7). They are 49 and 71 (7.3 and 10.5 %), and put out the same words: nothing of what they
+compute changed, only how the code gets at it. What paid, in the order of what it gave:
+
+- **No branch.** A branch is 4 cycles whichever way it goes, and a module is charged its dearest way.
+  StrikeFold's strike (two tests, two branches, two displaced moves: 18 cycles) is five instructions
+  that run or do not (`clr b ifgt`, `tfr y0,a ifle`: a conditional instruction is 1 cycle and leaves the
+  flags alone, so two can hang on one test); its hold to -3..3 (13) four (`neg b iflt`, `cmpm b,a`,
+  `tfr b,a ifgt`, the flags of the add before them: no `tst`). "The CV, not below 0" is `abs` and an add
+  (CV + |CV| is twice the CV above 0) where it was a shift, a test and a conditional clear: the same count,
+  but every one of them takes a parallel move.
+- **Mode's word is the address it calls.** `tst` / `beq` / `jsr fold_core` / `bra` / `jsr wrap_core` is
+  `jsr (r1)`: the 68k writes the library's entry for the value (`entry_word` in their build.py: fold_core
+  + value * (wrap_core - fold_core)), the X data has fold_core's, and the code loads r1 in a parallel move
+  long before the call. `cycles()` reads the entries after `@to` on the line, as it does a `bra r1`'s
+  labels.
+- **Every word in a parallel move.** A move of its own is a cycle; beside an instruction that computes
+  it is none. Three things make room for that: the X words in the order the code meets them (as the
+  drums); **the states in Y** (`y_init`): the X stream cannot go on past a word that is read now and
+  written three instructions later, the Y stream can wait there (`y:(r4),y0` ... `a,y:(r4)+`) while r3
+  goes on, and one instruction takes a word of each (`x:(r3)+,a y:(r4),y0`); and the inputs, which are
+  `x:<cell>` moves like any other (`add y0,a x:$0,y0 ; @in2`: the OS's relocation keeps a template word's
+  low byte, the operation; read into x0, x1, y0 or y1 only, as an unconnected input becomes `#0` by a
+  change of two bits that is right for those four). Fold has one move of its own left (f's limit, which
+  the next instruction needs), StrikeFold four.
+- **The library walks r3 and r4 too.** It was handed r2 and read five words by displacement (2 cycles
+  each), after a `move r3,r2`, and the caller went on with a `lua` (3). Now it takes its words in the
+  order it meets them, keeps the caller's Out (b at the call; its Y word is the one before the library's)
+  and multiplies by it at the end, so the caller has nothing after the call but its nop slot and its
+  output word. The DC blocker's scratch word is gone (the sample waits in y0).
+- **A glide in two instructions.** s + (K - s) / 512 is s + K / 512 - s / 512: with the knob's word
+  already divided (Fold's `value << 7`, Symm's `value << 5`: both divide, so it is the same to the last
+  bit) and 1/512 in a register, an add and a mac. Out's scale (2^21 / 110) does not divide by 512: its
+  glide stays a sub, a shift and an add.
+- Small ones: `addl` and `addr` (2 a + b, a / 2 + b) for 2 |u| - 1 and for * 1.5; `move a1,a` for "the
+  middle 24 bits alone" where it went through x0; x (1 + 15 f) as f x, * 16, less f x by a second mac
+  (no copy in the other accumulator, which is then free for Symm); the DC blocker's new state by a mac
+  onto the old one.
+
+**What a glide in turns would cost** (the first idea: one knob a sample): a turn word, a `bra r1` (4)
+and a `bra` back for two of the three (4), against three glides of 2 or 3 cycles each beside instructions
+that were there anyway. Turns pay when the work they spread is long (the drums); a glide is not.
+
+**The count of a call** was 4 for the `jsr`, the routine with its `rts` as 1, and 4 more. G1-Emu's
+profile (`G1_CYCPROF=0 G1_JITBLOCK=1`) says 3 for a one-word `jsr`, 3 for `jsr (r1)` and 3 for the `rts`:
+`cycles()` counts that now (3 of the cycles each module lost are the count's, not the code's).
+
+**The assembler** (`tools/dspasm.py`) knew only the words of its index, which leaves out $600000 up and
+$300000-$3FFFFF: every double move and every memory move to an address register. Such an instruction is now
+looked up when a source has one, by dspdis like the index's, among the words with its operation's low
+byte (45,000 of them, two seconds). The cache in `out/` is what the web builder reads, as before.
+
+**How "the same words" was measured.** The build before and the build after, each playing the same
+patches in G1-Emu's bench, the recordings (24 bits) compared word for word:
+- sources that run in the chain (an OscA into In, two more into CV and Symm CV; for StrikeFold a slow
+  one into Strike, so the strikes come from the chain; the module before in the chain into the input
+  word 0 reads): the two builds give the same wave at some lag (a patch is compiled some samples sooner
+  in one; one that goes up in two packets, 77), and at that lag the same words. 48 recordings between
+  the two modules;
+- a constant at In and the knobs stepped by the editor's messages, a step each 120 ms: between two
+  steps the same words, each stretch at a lag of its own (-28 to +23 samples: a step reaches the DSP
+  sooner or later in one build than in the other; the 68k is not in step with the samples). That is the
+  glides of Fold and Symm and Mode's change of entry while it plays. One strike from the keyboard's gate,
+  the same way;
+- Out stepped 72 times while a sound plays: a step that reaches the DSP on the same sample in both builds
+  gives the same words all through its glide (2 of Fold's, 10 of StrikeFold's did); one that does not
+  differs for the 38 ms the glide takes to come to rest, and the words are the same again after.
+What is no measure: **an AudioIn** (`--input-raw`). Two builds of the very same DSP code (this one, and
+this one with `G1MODS_PARAMS=own`) gave different recordings of Fold through it. The input's words are
+taken by a fast interrupt of their own (P:$1E, twice a sample) beside the chain; how that makes two builds
+read them differently was not looked into. Fold's 17 settings came out the same words before and after
+all the same, StrikeFold's did in a first comparison and not in the last. And a **played note**: the oscillator's pitch changes when the
+68k says, so the wave is another one (levels and partials are the same: CHANGELOG.md).
+Figures in CHANGELOG.md.
+
+**Not on a real G1.** What the emulator cannot say: `move a1,a` (no stock module was seen to move an
+accumulator's middle into itself; the manual defines it), and a P address kept in an X word.
+
+## Pipeline stalls: what a module costs on the chip (2026-12-15, zombieFredrik)
+
+**G1-Emu counts no stalls, and neither did `cycles()`.** G1-Emu's DSP core takes an instruction's cycles from
+the DSP56300 Family Manual's table A-1 (`dsp56kEmu/opcodecycles.h`), whose T is for "no interlocks with
+previous instructions"; `cycles()` counted the same (a word 1, a displaced move 2, a branch 4...). The chip
+waits where the manual's sections 3.6 and A.2 say, and our code is full of what it waits for: an accumulator
+read by a move in the very instruction after the one that computed it. That is where the Organ's six voices
+and the Rotary went out of time on a real Key ("A margin on the cycles", above): told 81 and 161, they cost
+101 and 209.
+
+**The rules** (`tools/dspstall.py --rules`, the DSP56300FM Rev. 2.0's sections; each as far as the manual
+states it):
+
+| Stall | Cycles | When | Manual |
+| --- | --- | --- | --- |
+| arithmetic | +1 | a move portion reads A or B (or a part: A0, A1, A2, A10, AB) and the instruction before is a Data ALU instruction with that accumulator as destination (`mpy x0,y0,a` then `move a,x0`; `tfr x0,a a,y0` after any). The next Data ALU instruction taking it as an operand waits for nothing. cmp, cmpm and tst have no destination; a conditional instruction (`clr b iflt`, `tgt x0,a`, `max a,b`) has | 3.6.1, A.2.3 |
+| transfer | +1 | a move portion reads A or B (or a part) and the move portion of the instruction before wrote it or a part of it | 3.6.2.1, A.2.3 |
+| a logic instruction's own | +1 | and, or, eor or not with a move to the same accumulator's A0 or A2 in the same instruction | 3.6.2.1, the note |
+| status | +2, +1 | SR read (a move from SR, a bit instruction on it) one or two cycles after a Data ALU instruction. None in the modules | 3.6.2, A.2.3 |
+| address generation | +3, +2, +1 | an address formed from Rn while an instruction 0, 1 or 2 clock cycles before wrote Rn, Nn or Mn in its move portion. Clock cycles: a two-cycle instruction between counts two, and the cycles a stall put in count too | A.2.4, figure A-1, example A-2 |
+| conditional transfer | +1 | an instruction naming R0-R7 as a source right after a Tcc. None in the modules | A.2.4 |
+
+What the manual does not say, and what is counted (each a switch in `tools/dspstall.py`, for the day a
+measurement says otherwise):
+- **`lua` writes its address register as a move does** (`G1MODS_STALL_LUA=0` takes it out). A.2.4 says "in its
+  move portion"; an `lua` has none, and takes three cycles where a move to Rn takes one, which may be its own
+  wait. Taken as a writer, at the end of its three cycles: the worse of the two. 91 cycles of the modules' sum,
+  and 64 more at their ends (below).
+- **`bra Rn`, `jsr (Rn)` form an address from Rn** as a move does (`G1MODS_STALL_JUMP=0`): 46 cycles, the
+  turns' `move a1,r1` / `bra r1`.
+- Two stalls on one instruction: the larger, not the sum (the idle cycles put in before it serve both).
+- A reader that takes two cycles itself (`move a,x:(r3+$4)`) waits as any other: the manual has no exception.
+- **Not counted: A.2.6.3**, "a conditional change of flow whose condition is false delays the next
+  instruction's decoding by one cycle" (`G1MODS_STALL_FALSE_BRANCH=1` counts it: 2 % more). Clavia's own figures
+  are the table's 4 for a branch that falls through (below).
+
+**A module's ends.** The nop two words before a module's end is where the OS puts the next module's word 0.
+- A module's word 0 is taken to find nothing to wait for: no address register written in the three cycles
+  before the slot it lands in. That is so after every module of Clavia's (below), and a module of ours that
+  writes r3 or r4 later than that is charged for it itself: as if its slot's instruction formed an address from
+  both (3 less the distance). Clavia's modules' figures are in the ROM and cannot take it, and a word 0 of
+  Clavia's is as often `move x:(r3)+,...` as an input's read. 115 cycles of the sum: `move a1,r3` / nop (the
+  modules in turns) is 3, `lua (r3+$n),r3` / nop 3.
+- Word 1 follows the module before's last word, an output's move, which writes no accumulator and no address
+  register. Word 0 to word 1 is counted as written (the worst case: a slot that is its module's last word).
+- The nop is counted, 1, as it was. Clavia's figures leave it out.
+
+**Clavia's modules have no stalls at all, and their figures are exact.** Read from a RAM dump of the 3.03
+after boot (the type table at `$1C3B00`, each type's code and the cycles its descriptor tells the OS, the
+audio part's and the control part's: 125 pieces of code, 5,566 instructions), disassembled with G1-Emu's
+dspdis and put through the same rules, every instruction after the one before it:
+- **0 arithmetic stalls, 0 transfer stalls, 0 address interlocks.** Of the 523 nops in that code, 403 stand
+  exactly between a Data ALU instruction and a move that reads its accumulator (`asl b` / `nop` / `move b,x0`),
+  and the chain's slot is one of them wherever it can be (the last computation, the slot, the output's move:
+  ours have that too). An address register is written three instructions before its first use, never fewer
+  (`move a,r2`, three others, `x:(r2)+n2`), and three before the slot (`move x:(r3)+,r4`, three others, the
+  slot). An `lua` is never within three cycles of a use either, which says nothing about the open question.
+- The only thing the rules find is the conditional transfer interlock, five times (`tgt y1,a` / `move r2,b`
+  in the NoteSeqs and the KeyQuant), and Clavia's figures do not count it.
+- **The figure a type tells the OS is our plain count less one** (the slot, which the next module's word 0
+  takes) in 112 of the 125: displaced moves 2, two-word instructions 2, a branch 4 taken or not (the KeybSplit
+  tells 25, and its dearest way is 26 with its two branches falling through at 4 each: so A.2.6.3 is not in
+  Clavia's count). The 13
+  others are the ones with jumps through a register and loops, which this counter's path search does not follow
+  in a disassembly; not looked into.
+So Clavia wrote for the pipeline and told the OS the truth, and the OS's budget (787 of a sample's 864 cycles)
+is in cycles of the chip. A module of ours has to tell it the same.
+
+**Checked against G1-Emu's profile.** `G1_JITBLOCK=1 G1_CYCPROF=0` lists every instruction that ran with its
+count; the work repo's `tools/dsp_stalls.py` puts the stalls on it (the first tool with these rules, another
+session's). Each module's own patch, two seconds, the module's block found by its words; "on the profile" is
+per sample, of what ran:
+
+| Module | G1-Emu, cycles a sample | `cycles(stalls=False)` | Stalls, static | `dsp_stalls.py` on the profile | These rules on the profile |
+| --- | --- | --- | --- | --- | --- |
+| DirtySpike | 160.0 | 160 | +40 | +40.0 | +40.0 |
+| Fold (without its library) | 26.0 | 26 | +4 | +4.0 | +4.0 |
+| StrikeFold (without) | 48.0 | 48 | +9 | +9.0 | +9.0 |
+| TZFM | 44.0 | 44 | +12 | +12.0 | +12.0 |
+| PLL | 32.0 | 50 | +12 | +5.0 | +5.0 |
+| LPG | 76.4 | 83 | +26 | +17.8 | +21.8 |
+| Organ | 77.2 | 81 | +20 | +20.8 | +19.5 |
+| OP4 | 128.5 | 133 | +34 | +34.9 | +32.2 |
+| Speak | 85.5 | 142 | +26 | +10.2 | +13.0 |
+| Triple | 73.8 | 175 | +40 | +12.2 | +13.7 |
+
+Code without a branch (the first four) agrees to the cycle. Where they differ:
+- a module with ways through is charged its dearest (the PLL's sample with an edge, a turn module's dearest
+  turn), and the profile is the mean of what ran;
+- `dsp_stalls.py` does not see a `bra r1` after `move a1,r1` as an address formed (+3 here, each turn module's
+  dispatch) nor the slot's charge;
+- it counts the address interlock's distance in instructions and goes on counting after a stall (`move ...,r3`,
+  then three reads through r3: 3 + 2 + 1), where the manual's example A-2 has the cycles a stall put in count
+  (3, and the next two wait for nothing): it is the higher of the two there.
+
+**Every module** (`tools/dspstall.py`): the plain count, the count with stalls, what the OS is told now (the
+plain count and 15 %) and what it should be told, and NME's load figure (per cent of a DSP) for both:
+
+| Module | Rate | Plain | With stalls | Told now (plain + 15 %) | Told then (with stalls) | NME now | NME then |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| acid | audio | 153 | 180 (+27) | 176 | 180 | 22.5 | 23.0 |
+| bits | control | 138 | 151 (+13) | 159 | 151 | 5.1 | 4.8 |
+| byte | audio | 162 | 177 (+15) | 187 | 177 | 23.9 | 22.6 |
+| cartesian | control | 161 | 183 (+22) | 186 | 183 | 5.9 | 5.9 |
+| chip | audio | 104 | 127 (+23) | 120 | 127 | 15.3 | 16.2 |
+| chiparp | control | 231 | 244 (+13) | 266 | 244 | 8.5 | 7.8 |
+| circles | audio | 191 | 231 (+40) | 220 | 231 | 28.1 | 29.5 |
+| counter8 | control | 80 | 88 (+8) | 92 | 88 | 2.9 | 2.8 |
+| csaw | audio | 132 | 162 (+30) | 152 | 162 | 19.4 | 20.7 |
+| ctrl-send | control | 53 | 58 (+5) | 61 | 58 | 2.0 | 1.9 |
+| cz | audio | 143 | 172 (+29) | 165 | 172 | 21.1 | 22.0 |
+| dirtyspike | audio | 160 | 200 (+40) | 184 | 200 | 23.5 | 25.6 |
+| divider | control | 263 | 287 (+24) | 303 | 287 | 9.7 | 9.2 |
+| envelope | control | 103 | 107 (+4) | 119 | 107 | 3.8 | 3.4 |
+| flipflop | control | 60 | 65 (+5) | 69 | 65 | 2.2 | 2.1 |
+| fold | audio | 49 | 61 (+12) | 57 | 61 | 7.3 | 7.8 |
+| follow | control | 53 | 66 (+13) | 61 | 66 | 2.0 | 2.1 |
+| frame16 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| frame40 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| frame8 | audio | 5 | 6 (+1) | 6 | 6 | 0.8 | 0.8 |
+| hat8 | audio | 87 | 98 (+11) | 101 | 98 | 12.9 | 12.5 |
+| hat9 | audio | 97 | 110 (+13) | 112 | 110 | 14.3 | 14.1 |
+| kick8 | audio | 110 | 131 (+21) | 127 | 131 | 16.2 | 16.8 |
+| kick9 | audio | 103 | 123 (+20) | 119 | 123 | 15.2 | 15.7 |
+| knobcv | control | 32 | 38 (+6) | 37 | 38 | 1.2 | 1.2 |
+| level | control | 46 | 49 (+3) | 53 | 49 | 1.7 | 1.6 |
+| lorenz | audio | 78 | 96 (+18) | 90 | 96 | 11.5 | 12.3 |
+| lpg | audio | 83 | 109 (+26) | 96 | 109 | 12.3 | 13.9 |
+| lucy | control | 88 | 101 (+13) | 102 | 101 | 3.3 | 3.2 |
+| monk | audio | 134 | 152 (+18) | 155 | 152 | 19.8 | 19.4 |
+| mux8 | control | 40 | 42 (+2) | 46 | 42 | 1.5 | 1.3 |
+| note-out | control | 61 | 67 (+6) | 71 | 67 | 2.3 | 2.1 |
+| op4 | audio | 133 | 167 (+34) | 153 | 167 | 19.6 | 21.4 |
+| organ | audio | 81 | 101 (+20) | 94 | 101 | 12.0 | 12.9 |
+| osc-string | audio | 231 | 267 (+36) | 266 | 267 | 34.0 | 34.1 |
+| pll | audio | 50 | 62 (+12) | 58 | 62 | 7.4 | 7.9 |
+| random | control | 169 | 182 (+13) | 195 | 182 | 6.2 | 5.8 |
+| reverb | audio | 161 | 190 (+29) | 186 | 190 | 23.8 | 24.3 |
+| rotary | audio | 161 | 209 (+48) | 186 | 209 | 23.8 | 26.7 |
+| scale-quantizer | control | 41 | 51 (+10) | 48 | 51 | 1.5 | 1.6 |
+| slope | control | 69 | 83 (+14) | 80 | 83 | 2.6 | 2.7 |
+| snare8 | audio | 112 | 130 (+18) | 129 | 130 | 16.5 | 16.6 |
+| snare9 | audio | 115 | 135 (+20) | 133 | 135 | 17.0 | 17.3 |
+| source | control | 349 | 393 (+44) | 402 | 393 | 12.9 | 12.6 |
+| speak | audio | 142 | 168 (+26) | 164 | 168 | 21.0 | 21.5 |
+| step-seq-5 | control | 77 | 84 (+7) | 89 | 84 | 2.8 | 2.7 |
+| strikefold | audio | 71 | 88 (+17) | 82 | 88 | 10.5 | 11.3 |
+| swarm | audio | 135 | 162 (+27) | 156 | 162 | 19.9 | 20.7 |
+| trio | audio | 155 | 186 (+31) | 179 | 186 | 22.9 | 23.8 |
+| triple | audio | 175 | 215 (+40) | 202 | 215 | 25.8 | 27.5 |
+| turing-machine | control | 105 | 120 (+15) | 121 | 120 | 3.9 | 3.8 |
+| tzfm | audio | 44 | 56 (+12) | 51 | 56 | 6.5 | 7.2 |
+| wave | audio | 154 | 182 (+28) | 178 | 182 | 22.8 | 23.3 |
+| all 53 | | 5940 | 6924 (+984) | 6856 | 6924 | | |
+
+The 15 % was right for the sum (6,856 against 6,924) and wrong for each module: from 12 % short of what the
+chip takes (the LPG, the Rotary) to 11 % over it (the Envelope).
+
+The tool lists a module's dearest way with each stall where it falls (`tools/dspstall.py modules/fold/fold.asm`):
+what to reorder.
+
+**What the OS is told is now the count with stalls, and no margin** (`declared()`; `G1MODS_CYCLE_STALLS=0
+G1MODS_CYCLE_MARGIN=0.15` gives the images of before byte for byte, checked). The margin stood for the stalls
+it did not know of; with them counted it would be 15 % on top of what the chip takes, which Clavia's own
+modules do not have. NME's load figures (`make_nme_data.py`, from the same number) follow: the "NME then"
+column above. How it places a patch, in G1-Emu's bench (`G1_CYCPROF` on each DSP, the copies of each
+module's code that ran there):
+
+| Patch | Told as before | Told the count with stalls |
+| --- | --- | --- |
+| the Organ, five voices, a Rotary in the common area (clean on the real Key) | all on DSP 0 | the voices on DSP 0, the Rotary on DSP 1 |
+| the same, six voices (out of time on the real Key at the plain count) | the voices on DSP 0, the Rotary on DSP 1 | the same |
+| 105 others: every module's own patches (64) and the work repo's session patches (the heavy ones: OP4 four voices, Monk four, Swarm four, the Organ six, the drums, the complex-oscillator patches) | | DSP 0 has the same copies of the same modules in every one |
+
+So one patch moves (five Organ voices and the Rotary were 867 of a sample's 864 cycles on DSP 0 by the
+profile with stalls: at the edge), none loses a voice, and none of them asks for more than a DSP. What
+changes for a patch that fills its DSPs is how many of an audio module one DSP takes: CSaw 5 -> 4, DirtySpike
+4 -> 3, Fold 13 -> 12, the LPG 8 -> 7, OP4 5 -> 4, the Organ 8 -> 7, the PLL 13 -> 12, the Rotary 4 -> 3,
+StrikeFold 9 -> 8, Swarm 5 -> 4, TZFM 15 -> 14, Hat8 7 -> 8 (a
+module alone, 787 cycles; the rest take as many as before).
+
+**The stalls won back where another order computes the same (2026-12-16).** Nothing a module computes
+changed: instructions and their moves changed place.
+- **`tools/dspsame.py old.asm new.asm`**: both sources run on symbols, every way through; the same when each
+  leaves the same expression in every memory word it writes, every output, r3 and r4 (a move reads before
+  its instruction writes; a word read through a computed pointer depends on every write before it, an input
+  on the outputs before it, the carry on every computation since the last). A proof for a reordering; it
+  fails anything that is another sum.
+- **`tools/dspspace.py module.asm`**: at each instruction that waits it tries the reading move one to three
+  lines later, the address register's write earlier, what a line computes on a neighbouring line of moves
+  alone, two lines exchanging what they compute, a line (or two or three together) from up to twelve away
+  brought between; then every line of moves alone tries to ride on a neighbour and go. A try is kept when it
+  assembles, `dspsame` says the same and it costs less (the dearest way, then all the lines). Word 0, the
+  nop, the last word and what a `rep` repeats stay; an input's or output's word keeps its move alone (the OS
+  rewrites that word).
+- By hand, in the five oscillators with a turn's jump at their start (Chip, Circles, CSaw, CZ, Swarm) and
+  Triple: the turn's word goes straight into r1 (`move x:(r3),r1`, as the LPG has it) where it went through a
+  (`move x:(r3),a` / `move a1,r1`: a cycle and a transfer stall).
+
+**What the proof cannot see: a distance typed as a number.** Organ, OP4, Monk and the Reverb (and the Rotary)
+keep "the next turn's code is n words past the jump" as immediates in the source (`move #$66,x1`), and a
+line taken out between the jump and a label made every one of them wrong: `dspsame` said the same (it follows
+`bra r1` to its labels by name), G1-Emu played silence or noise. `tests/same_words.py` caught it. So the
+assembler now writes such a number itself, **`#(there-here)`** (and `#(there-here)/2`, the Reverb's, which
+must come out whole: `dspspace` keeps it even): the four sources have their distances as labels (the same
+words as before, word for word), and `dspspace` stops at a source that jumps by a register and has none,
+until it is told the module's build.py works them out (`--distances-elsewhere`: Chip, Circles, CSaw, CZ, LPG,
+Lucy, Speak, Swarm, Trio, Triple).
+
+**What is left is the serial chains.** A value computed, moved to a multiplier's input, multiplied, moved
+again: each move waits a cycle unless another instruction stands between, and with four input registers
+there is seldom a second chain to put there (Clavia's code has a nop in each such place: 403 of them). Fold's
+library is one chain (8 stalls in 23 cycles), TZFM's sine another, the Organ's three partials each use all
+four registers. The streams add to it: words read through `(r3)+` come in the order they lie, so a chain
+cannot start before the words before it are read. More would take the two chains of a module laid out side
+by side in X and Y from the start, a rewrite a module (DirtySpike's two spikes are written that way).
+The ends are left too: a module in turns sets r3 by `move a1,r3` right before its slot (3 cycles charged for
+the next module's word 0, and no instruction left to put between). Animatek's fourteen modules are counted
+and told as they cost, and not reordered here (a change to them is a proposal of its own); the Rotary is
+being rewritten on a branch of its own.
+
+**Checked.** Each of the 35 sources against its source before by `dspsame.py` (the same on every way through);
+the build before against the build with all of them, in G1-Emu's bench: `tests/same_words.py` on every patch
+of the 35 modules (44) and 34 of the work repo's session patches: the same words, from the first sample or
+after a shift of some samples, or (a patch that follows the note it is played: a turn module, a sequencer)
+with no note; the patches that only sound with a note are level for level (within 0.01 dB), which is no proof
+of words. One patch differs and it is not the modules: `complex-v2` (a ClkGen, a Cartesian, two TZFMs) plays
+other words on the new build, but a build with the TZFM alone reordered and one with the Cartesian alone give
+the same words as each other, and the build with everything the same four samples on: any change of a
+module's length moves the patch's start against Clavia's clock (same_words.py's own note on the ClkGen).
+Every module's own check (35), `check_morph.py` with every parameter (51 modules, 369 parameters, the rack ROM
+and the 3.03b) and `check_live_add.py` (every module added live against uploaded whole: 0 words differ in each
+patch) on that build; and each patch with the knobs of our modules moved (60 moves a module) on the 3.03b as
+`os =` under HANGCHECK, poison a5a5a5a5 and 0: no HANG, the levels the build before's (a knob's word lands a
+sample apart on two builds, so not the same words while they move; a Circles patch is the same words again
+from the second after).
+
+**The table after it** (the stalls counted as above; "reordered" where a source changed, = where it did not):
+
+| Module | Rate | Plain | With stalls | Plain, reordered | With stalls, reordered | NME before any of this | NME now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| acid | audio | 153 | 180 | 148 | 168 | 22.5 | 21.5 |
+| bits | control | 138 | 151 | = | = | 5.1 | 4.8 |
+| byte | audio | 162 | 177 | 157 | 164 | 23.9 | 21.0 |
+| cartesian | control | 161 | 183 | 157 | 170 | 5.9 | 5.4 |
+| chip | audio | 104 | 127 | 98 | 113 | 15.3 | 14.5 |
+| chiparp | control | 231 | 244 | 229 | 234 | 8.5 | 7.5 |
+| circles | audio | 191 | 231 | 184 | 213 | 28.1 | 27.2 |
+| counter8 | control | 80 | 88 | = | = | 2.9 | 2.8 |
+| csaw | audio | 132 | 162 | 130 | 151 | 19.4 | 19.3 |
+| ctrl-send | control | 53 | 58 | = | = | 2.0 | 1.9 |
+| cz | audio | 143 | 172 | 137 | 157 | 21.1 | 20.1 |
+| dirtyspike | audio | 160 | 200 | 159 | 188 | 23.5 | 24.0 |
+| divider | control | 263 | 287 | 256 | 266 | 9.7 | 8.5 |
+| envelope | control | 103 | 107 | = | = | 3.8 | 3.4 |
+| flipflop | control | 60 | 65 | = | = | 2.2 | 2.1 |
+| fold | audio | 49 | 61 | = | = | 7.3 | 7.8 |
+| follow | control | 53 | 66 | 50 | 58 | 2.0 | 1.9 |
+| frame16 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| frame40 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| frame8 | audio | 5 | 6 | = | = | 0.8 | 0.8 |
+| hat8 | audio | 87 | 98 | 84 | 91 | 12.9 | 11.6 |
+| hat9 | audio | 97 | 110 | 95 | 103 | 14.3 | 13.2 |
+| kick8 | audio | 110 | 131 | 105 | 121 | 16.2 | 15.5 |
+| kick9 | audio | 103 | 123 | 99 | 113 | 15.2 | 14.5 |
+| knobcv | control | 32 | 38 | 31 | 36 | 1.2 | 1.2 |
+| level | control | 46 | 49 | = | = | 1.7 | 1.6 |
+| lorenz | audio | 78 | 96 | 74 | 80 | 11.5 | 10.2 |
+| lpg | audio | 83 | 109 | 80 | 99 | 12.3 | 12.7 |
+| lucy | control | 88 | 101 | 86 | 97 | 3.3 | 3.1 |
+| monk | audio | 134 | 152 | 125 | 135 | 19.8 | 17.3 |
+| mux8 | control | 40 | 42 | = | = | 1.5 | 1.3 |
+| note-out | control | 61 | 67 | = | = | 2.3 | 2.1 |
+| op4 | audio | 133 | 167 | 125 | 151 | 19.6 | 19.3 |
+| organ | audio | 81 | 101 | 79 | 99 | 12.0 | 12.7 |
+| osc-string | audio | 231 | 267 | = | = | 34.0 | 34.1 |
+| pll | audio | 50 | 62 | 50 | 60 | 7.4 | 7.7 |
+| random | control | 169 | 182 | = | = | 6.2 | 5.8 |
+| reverb | audio | 161 | 190 | 155 | 170 | 23.8 | 21.7 |
+| rotary | audio | 161 | 209 | = | = | 23.8 | 26.7 |
+| scale-quantizer | control | 41 | 51 | = | = | 1.5 | 1.6 |
+| slope | control | 69 | 83 | 68 | 77 | 2.6 | 2.5 |
+| snare8 | audio | 112 | 130 | 110 | 122 | 16.5 | 15.6 |
+| snare9 | audio | 115 | 135 | 109 | 124 | 17.0 | 15.9 |
+| source | control | 349 | 393 | 339 | 353 | 12.9 | 11.3 |
+| speak | audio | 142 | 168 | 141 | 163 | 21.0 | 20.8 |
+| step-seq-5 | control | 77 | 84 | = | = | 2.8 | 2.7 |
+| strikefold | audio | 71 | 88 | 71 | 86 | 10.5 | 11.0 |
+| swarm | audio | 135 | 162 | 127 | 143 | 19.9 | 18.3 |
+| trio | audio | 155 | 186 | 144 | 167 | 22.9 | 21.4 |
+| triple | audio | 175 | 215 | 162 | 193 | 25.8 | 24.7 |
+| turing-machine | control | 105 | 120 | = | = | 3.9 | 3.8 |
+| tzfm | audio | 44 | 56 | 43 | 52 | 6.5 | 6.6 |
+| wave | audio | 154 | 182 | 145 | 155 | 22.8 | 19.8 |
+| all 53 | | 5940 | 6924 | 5781 | 6491 | | |
+## The Rotary at half its cycles (2026-12-16, zombieFredrik)
+
+The Rotary was 161 cycles on its dearest way as G1-Emu counts and 209 on the chip, with the pipeline's stalls
+("Pipeline stalls", above: 31 of them a move reading an accumulator the line before had computed or loaded, 14
+an address made from a register just written, 3 at its end). It is **106, and none of them a stall** (107 for a day, with its lines in Y: "The lines back in X", at the end), and puts out the same
+words. Nothing it computes changed: the same sums in the same order of rounding and limiting, each knob's word
+read by the same slow job on the same sample of the round. NME's load figure goes from 26.7 to 13.6 % of a DSP;
+a DSP alone takes seven (it took three).
+
+| | Before | Now |
+| --- | --- | --- |
+| Cycles, the dearest way, as G1-Emu counts | 161 | 106 |
+| With the pipeline's stalls (what the OS is told) | 209 | 106 |
+| Words of code | 275 | 206 |
+| X words | 297 | 308 (52 with names, and the lines' 256) |
+| Y words | 0 | 4 |
+
+**Where the cycles were, and are** (the dearest way, with stalls):
+
+| Part | Before | Now | What changed |
+| --- | --- | --- | --- |
+| Which slow job, and the jump to it | 12 | 4 | the job's distance comes from memory straight into r1, three lines before `bra r1` (it was a word shifted in an accumulator, moved to r1 and used by the next line: 4 of the 12 were waits); finding it is three of the head's lines |
+| The dearest job | 34 | 23 | its own words in a row through r2; the last job runs into the readers |
+| The split | 20 | 16 | the head, which does three things at once: the split in `a`, and beside it in `b` the job's place (it was in the row above) and the lines' place (it was in the row below) |
+| The lines' cells and their four writes | 39 | 12 | two address registers and two writes 63 on (`x:(r1+$3f)`), where it was four registers each used by the line after it was loaded (two waits of three cycles and seven of one); r4 and r3 are taken to their ends here too |
+| Three readers | 93 | 42 | below (the 93 with their levels' multiplications) |
+| The outputs and the end | 11 | 9 | the three levels' multiplications are here now; r3 and r4 are at their ends long before the slot (4 of the 11 were waits) |
+
+What paid, in the order of what it gave:
+
+- **Two chains that take turns.** A value computed in an accumulator cannot be moved by the next line without
+  a cycle's wait, and the old source was one chain: compute, move, compute. Now the split runs in `a` while
+  `b` finds the job and steps the lines' place, and a reader's interpolation runs in one accumulator while the
+  next reader's delay glides in the other. Every move of a computed value has another chain's line before it.
+- **The slow job's words in a row.** `X[JP]` is where the job's own words are; the head turns it into r2 and
+  takes two words there: the job's distance from the jump (to r1) and the next job's place (kept in `JP`). The
+  job reads its words as `x:(r2)+`, most of them beside a computation. A word two jobs share, or a job and the
+  readers, is read by its distance from r3 (`x:(r3+$n)`, 2 cycles), which stands still while a job runs. The
+  distances are no numbers in the source: `build.py` works them out from the marks `@jump` and `@job0`..`@job7`
+  and puts them into the X data, and it checks every `x:(r3+$n)` against the name in its comment (`[=NAME]`).
+- **The longest job last.** A job ends with a branch to the readers (4 cycles) but for the last, which runs into
+  them: the drum's cosine and level, 23 cycles, as the horn's delays are with their branch (19 and 4).
+- **The readers' first line in each job's last free line.** A job ends "compute, a line, store": the line
+  between is the readers' first instruction (a move of two words), so the readers are a line shorter on every
+  way.
+- **The three delays in Y.** A delay and where it is to go come in one move (`x:(r2)+,a y:(r4),y1`; the
+  first reader's in two, in a line that waits for an address register anyway), and r4 ends past its four Y
+  words by itself.
+- **A reader in eight computations** (it was eleven): the delay glides (three); `mac d,#$11,acc` on an
+  accumulator that holds the line's cell gives the reader's cell in its upper half and the part of a sample in
+  its lower (it was a shift, an add, a copy, two shifts); the step between the two samples, limited as before,
+  times that part is `mpysu` (signed by unsigned: the part is the lower half as it lies, where the signed
+  multiplication needed it shifted right first), the product halved and the earlier sample added.
+- **r3 past the X words early.** The readers' X words are read through r2. The lines' place is worked out
+  from r3 (they lie behind the words with names), and where the X words end with it: r3 is there seven lines
+  into the readers.
+- Small ones: `subl` for "twice this less that"; `mac x0,#$9,a` for a rotor's step; the lines' place stepped
+  with `add #$3f` / `and #$3f` (as -1 it left the accumulator's upper byte set, which a whole-accumulator
+  store would have limited); the drum between its samples waits in an X word, the left horn too.
+
+**The registers.** r1, r2 and r5 are used as Clavia's own audio modules use them (loaded and used inside the
+module; in the 3.03's audio code r1 is in 15 instructions, r2 in 130, r5 in 129), each written three
+instructions or more before an address is made from it. No n or m register, no r0, r6 or r7. A job keeps y0
+and y1 (the two halves of the split) and works in a, b, x0, x1.
+
+**How "the same words" was measured.**
+- *The DSP code alone, on G1-Emu's DSP core* (a scratch harness: the old source and the new, each as the chain
+  runs it, word 0 in the slot before; every register but r3 and r4 set to noise before each sample, r3 and r4
+  checked after it, every other X and Y word checked untouched): random sound (sines, squares up to the rails,
+  noise, silence), a random Fast, and a knob's words changed on the same sample in both, about one step in 670
+  samples. 6 million samples with 8,900 knob steps on the source as it is here (and as many on the way to it),
+  interpreter and JIT: every output word the same.
+- *In G1-Emu's bench*, the build before against this one (`tests/same_words.py`): the demo, and every case of
+  `check_rotary.py` (its 19 that sound: stopped, each half alone, Tremolo, Doppler, Rate 0 and 127, a Constant at
+  Fast, Speed from slow to fast at 1 s with Accel 0, 64 and 127; 1 to 10 s each) with no note sent: **the same
+  words from the first sample**, 14.3 million words in all, the four with a Speed step too. With the check's
+  own note (60 at 0.05 s) the low-tone cases differ from the note on, and so does the old build against itself
+  with 37 X words more (the same DSP code): the 68k hands the note to the MasterOsc a sample apart from build to
+  build, and the rotors do not follow it.
+- *Knobs moved while it plays* (the demo on the rack's ROM and on the 3.03b as `os =`, where the patch starts
+  12 samples later in the new build and the words are the same at that lag): after a step of Doppler, Horn or
+  Drum the same words within 5 ms; after Tremolo within 31 ms (its four words reach the DSP over several
+  rounds, and the levels glide); after Rate, Accel or Speed only if the word reaches the DSP at the same moment
+  in both builds, and the 68k takes the editor's message at another point of its loop in each (G1_HPTRACE: 2 to
+  70 microseconds apart): of fourteen Rate steps six were the same words to the end (the word at the DSP within 15
+  microseconds in both), the eight others (28 to 282 microseconds apart: three to thirty samples) differ from the
+  step on at the same levels, as two rotors that took their new speed some rounds apart do; of seven Speed steps
+  six the same and one (95 microseconds apart) not; Accel alone, the rotors at their speed, moves nothing. The
+  old build against itself with 37 X words more, the same DSP code: five Rate steps of five differ.
+- *The delays in Y.* The words are the same from the first sample of every one of those runs: the Y data is
+  there when the module's first sample runs, as the X data is.
+
+**Six voices of the Organ and the Rotary** (the patch that was out of time on a real Key, "A margin on the
+cycles"; `organ-rotary-session.pch` on the 3.03b with every module and the panel as `os =`, one note, 2 s, in
+the bench that counts the stalls and a DSP's missed sample clocks, `ext/build-stalls`):
+
+| Build | Voices | Where the OS puts it | DSP 0, cycles of 864 | of them waited | DSP 1 | Clocks missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| before, told the plain count (161: as the image that was noisy on the Key) | 5 | all on DSP 0 | 856.2 | 135.5 | 62.5 (empty) | 0 |
+| | 6 | all on DSP 0 | 863.8 | 142.8 | 62.5 | 16,492 on DSP 0 in 2 s |
+| before, told with stalls (209) | 5 | voices DSP 0, Rotary DSP 1 | 628.7 | 94.0 | 293.1 | 0 |
+| | 6 | voices DSP 0, Rotary DSP 1 | 737.7 | 112.7 | 293.1 | 0 |
+| the rewrite (107, the lines in Y) | 5 | all on DSP 0 | 761.0 | 94.0 | 62.5 | 0 |
+| | 6 | voices DSP 0, Rotary DSP 1 | 737.7 | 112.7 | 197.8 (0 waited) | 0 |
+
+Five voices and the Rotary are on one DSP again, with 103 cycles to spare where the old Rotary left 8. Six
+voices still send the Rotary to DSP 1, and rightly: six voices take 738 cycles with the kernel, the Rotary with
+the PolyAreaIn and the 2Output 135 more, 873 of 864. What is in the way now is the Organ (19 cycles waited a
+voice: the stalls agent's reordering takes them out), not the Rotary: on DSP 1 it is 135 cycles a sample with
+its neighbours where it was 231. With knobs moving (every Rotary knob stepped in 4 s), registers poisoned
+`a5a5a5a5` and 0, G1_HANGCHECK: no stop, no clock missed, five and six voices and the demo. This patch is no
+measure of the words: it needs a played note, and the old build against itself with 37 X words more has no
+stretch of the same words in it either (the Organ's wheels and the rotors run free of the note); old and new
+play it at the same level to four digits (rms 0.0203 and 0.0202 of full scale, left and right).
+
+**Not on a real G1.** Forms Clavia's modules do not have, or have elsewhere: `mpysu` with y1 as the unsigned
+operand (Clavia has `mpysu x0,y0,b` and `mpysu x1,y0,b`, in control-rate code); `mac S,#n` with n = 17 and 9
+(Clavia: `mac x1,#$2,a`, audio rate); a displaced write through r1 and r5 (`x:(r1+$3f)`; Clavia's
+displacements are on r3 and r4); `move a,x1 a,y:(r4)+` (one accumulator to a register and to Y in one move:
+the manual's R:Y move, not seen in the 3.03); `bra r1` stays (Clavia has none; the Rotary has had it on the Key
+since it was made), with r1 now loaded from memory (`move x:(r2)+,r1`) three lines before. The emulator runs
+them all as the manual says, interpreter and JIT alike.
+
+**Left on the table.** The interpolation as two products of the samples themselves (no step between them,
+so no limit on it) would be two or three cycles less a reader, and another sum when two neighbouring samples
+are more than full scale apart: not the same words, not done. A slow job's work spread more evenly over the
+round would take a cycle or two off the dearest, and move the sample on which a knob's word is read: not done.
+The readers are 41 cycles for 24 computations: what is left is moves that have no computation to ride on (an
+address register's load, the two halves of a product).
+
+**A word the 68k reads, and a check that read another message's first byte (2026-12-16).** After the merge
+`check_cartesian.py` said "Step LEDs: the meter carried cells [0 ... 15, 240]". No cell was 240, and none can be:
+the value routine (`value_routine`) answers the word as it is up to its maximum and 16 above it. The PC Port's
+log has it: `f0 33 50 06 01 3a 00` `f0 33 58 06 01 7f 01 f7` `f0 33 50 06 01 3a 00 01 00 ...`: the OS broke a
+meter message off after two bytes to send another first (its answer to a patch packet), then sent the meter
+message again from its start, and the check took the byte after `3a 00`, the other message's $F0 = 240, for the
+cell. When the two fall together is a matter of when the patch is compiled, which every change of a module's
+length moves. Nine checks read meter and light messages this way; six asked for a whole message already
+(`pc[at + 18] == $F7`), Cartesian's, the 5-Step Seq's and the FlipFlop's did not, nor `tests/check_leds.py`
+for a Lights message: they do now.
+What was asked on the way, and looked at: could reordering make the 68k read a word half done (a light's, a
+meter's, a poll's: it reads through the host port at a moment of its own)? `dspsame.py` now compares, for every
+memory word, each value it held on the way and their order, not only the last: the 35 reordered sources against
+the sources before give every word the same values in the same order on every way through (Organ, OP4, Monk and
+the Reverb with their distances put back as the numbers they were). So no word is a scratch word now that was
+not, none is written more often, and none holds a value it did not hold before; the instruction that writes it
+may stand some lines from where it stood, in the same pass, which a reader at a moment of its own cannot tell
+from the pass having started those cycles later. The 24 types with a word the 68k shows (`led`, `steps`, `bits`)
+write it at most once a pass, the Divider's bits and the FlipFlop's LED twice on some ways, as before.
+**The lines back in X (the same day).** With the lines in Y the Rotary took 52 X words and 260 Y words, and the
+patch it is made for stopped loading: an Organ's voices, the Rotary and the Reverb in the common area got no
+voice at all (`check_reverb.py`'s last case: "the OS grants 0 voices"). The common area has to fit one DSP, with
+a voice beside it, in every resource, and the Reverb's own lines are 895 words of X and 1,295 of Y. What the
+types tell the OS, for that patch (a voice: Keyboard, MasterOsc, Organ, ADSR-Env, 2Output; the common area:
+PolyAreaIn, Rotary, Reverb, two 2Outputs; a DSP has 787 cycles, 1,472 words of X, 1,472 of Y, 3,668 of P):
+
+| | Cycles | X | Y | P |
+| --- | --- | --- | --- | --- |
+| A voice | 128.8 | 84 | 6 | 374 |
+| The common area, before the rewrite (Rotary 209 cycles, 297 X, 0 Y) | 439 | 1,196 | 1,298 | 732 |
+| ... with the lines in Y (107, 52 X, 260 Y) | 317 | 951 | **1,558** | 640 |
+| ... with the lines back in X (106, 308 X, 4 Y) | 316 | 1,207 | 1,302 | 641 |
+| The last, and two voices (what the OS puts on that DSP) | 573.5 | 1,375 | 1,314 | 1,389 |
+
+So it was Y, and Y alone: 1,558 words where a DSP has 1,472, before any voice. Nothing else was near (cycles
+317 of 787). The lines are in X again, behind the words with names, and Y keeps four words (where the lines are
+written, the three delays). The code is the same but for the lines' space and how their place is found: from
+r3 with one more addition (`add #$30,b`: the lines begin 48 words past the readers' second word; `build.py`
+checks the number), and the same sum gives where the X words end, so the `lua` that took r3 there is gone: 106
+cycles, still none of them a stall. A DSP alone still takes seven; in X they are 308 words each, so four of them
+fill a DSP's X (it was 297 before the rewrite).
+
+Measured on the 3.03b with every module and the panel as `os =`, in the bench that counts stalls
+(`ext/build-stalls`), the Reverb check's patch with eight voices, one note, 2 s:
+
+| Build | Voices granted | DSP 0 (six voices), cycles of 864 | DSP 1 (the common area and two voices) | Clocks missed |
+| --- | --- | --- | --- | --- |
+| before the rewrite | 8 | 814.2 | 684.0 | 0 |
+| the lines in Y | 0 (silence) | | | |
+| the lines back in X | 8 | 795.1 | 562.7 | 0 |
+
+In both builds that load it the OS puts six voices on DSP 0 and the common area with two voices on DSP 1 (the
+Organ's code runs six times on the one, twice on the other); DSP 1 has 301 cycles a sample to spare where it had
+180. `organ-rotary-session.pch` there, with the Organ as it is now (99 cycles): five voices and the Rotary on DSP
+0 at 744 of 864 cycles; six voices on DSP 0 at 719 and the Rotary on DSP 1 at 197; no clock missed. With knobs
+moving (every Rotary knob; in the eight-voice patch the Reverb's Size and Mix too), registers poisoned `a5a5a5a5`
+and 0, G1_HANGCHECK: no stop and no clock missed in five, six and eight voices and the demo.
+
+The same words again: the DSP code alone on G1-Emu's DSP core against the Rotary of before the rewrite, 4.5
+million samples with 6,700 knob steps, every output word the same; in the bench against the build with the
+lines in Y, the demo the same words from the first sample on the rack's ROM and on the 3.03b, and 17 of the
+check's 19 cases the same from the first sample (12.6 million words). The two others are the drum's Speed step
+at 1 s: there the step's two words reach the DSP 67 microseconds later in this build than in that one
+(G1_HPTRACE), and with the step at 0.6, 0.7, 1.1 or 1.2 s (within 20 microseconds in both) those cases are the
+same words to the end too.
+
+The rule for the next module with a line: X and Y are a DSP's two halves, and a patch's common area is one
+DSP's. A Reverb leaves 577 words of X and 177 of Y there before any voice, so what goes beside it lives in X.

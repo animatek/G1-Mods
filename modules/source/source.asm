@@ -24,6 +24,11 @@
 ; r3 stays at the data's start. Word 0 runs in the previous module's nop slot (no a or b); no branch
 ; lands on the nop slot or after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 393 -> 353 cycles on the chip's dearest way (349 ->
+; 339 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  Clk
     move x:$0,x1            ; @in1  Rst
     move x:$0,y0            ; @in2  Data
@@ -35,28 +40,28 @@
     tst a
     bne rng
     move x:(r3+$1),x0
-    move x0,x:(r3+$12)
     move r3,a
     lsl #$4,a
     move x:(r3+$11),x1
     eor x1,a
+    move x0,x:(r3+$12)
     move a1,x:(r3+$11)
 rng:
     move x:(r3+$11),a
+    move x:(r3),y0           ;       y0 = the threshold
     move a1,x1
     lsl #$3,a
     eor x1,a
+    move x:(r3+$1),y1           ;       y1 = high
     move a1,x1
     lsr #$7,a
     eor x1,a
+    clr b
     move a1,x1
+; Rst: a rising edge loads 16 random bits
     lsl #$9,a
     eor x1,a
     move a1,x:(r3+$11)
-; Rst: a rising edge loads 16 random bits
-    move x:(r3),y0           ;       y0 = the threshold
-    move x:(r3+$1),y1           ;       y1 = high
-    clr b
     move x:(r3+$20),a
     cmp y0,a
     tfr y1,b ifgt
@@ -84,8 +89,8 @@ clk:
     move x:(r3+$21),a
     cmp y0,a
     tfr y1,b ifgt
-    move b1,x:(r3+$22)           ;       the data bit
     move x:$0,x0            ; @in3  Prob CV
+    move b1,x:(r3+$22)           ;       the data bit
     tfr x0,a
     asl #$2,a,a
     move x:(r3+$a),x1
@@ -96,28 +101,27 @@ clk:
     tst a
     clr a ifmi              ;       0 .. 127 << 16
     lsr #$10,a
+    move x:(r3+$2),x1
     move a1,x0
     lsl #$9,a
     tfr x0,b
     lsl #$3,b
     add b,a                 ;       the threshold, 520 p: 127 is always over a 16-bit draw
     move x:(r3+$11),b
-    move x:(r3+$2),x1
     and x1,b
-    move b1,x1              ;       the draw, 16 bits
-    clr b
+    move x:(r3+$b),x0           ;       16 - Length
+    clr b b1,x1             ;       the draw, 16 bits
     sub x1,a
     tfr y1,b ifgt           ;       b = flip
-    move b1,x:(r3+$24)
-    move x:(r3+$b),x0           ;       16 - Length
     move x:(r3+$15),a
     lsr x0,a
     and y1,a                ;       the bit leaving the loop
+    move b1,x:(r3+$24)
     move a1,x:(r3+$23)
     move x:(r3+$22),x1
     eor x1,a
-    move a1,y0              ;       y0 = it XOR the data bit
     move x:(r3+$23),x0
+    move a1,y0              ;       y0 = it XOR the data bit
     move x:(r3+$f),a
     cmp #<$1,a
     move x:(r3+$22),b            ;       Mode 1: the data bit
@@ -128,32 +132,31 @@ clk:
     eor x1,a                ;       the new bit
     lsl #$f,a
     move x:(r3+$15),b
-    lsr b
-    move a1,x1
+    lsr b a1,x1
     or x1,b
     move b1,x:(r3+$15)
 ; the register's two bytes, the LEDs, the gate
 upd:
     move x:(r3+$15),a
     lsr #$8,a
-    move a1,x:(r3+$1e)          ;       the newest 8 bits, all of them
     move x:(r3+$10),x1
+    move a1,x:(r3+$1e)          ;       the newest 8 bits, all of them
     and x1,a
-    move a1,x:(r3+$16)
     move x:(r3+$15),b
+    move a1,x:(r3+$16)
     move x:(r3+$5),x0
     and x0,b
     and x1,b
-    move b1,x:(r3+$17)
     move x:(r3+$1),x0
+    move b1,x:(r3+$17)
     clr b
     move x:(r3+$1e),a
     lsr #$7,a
     tst a
     tfr x0,b ifne           ;       the newest bit as a gate
-    move b1,x:(r3+$1c)
-; Bias with its CV, as a fraction -1 .. 1
     move x:$0,y1            ; @in4  Bias CV
+; Bias with its CV, as a fraction -1 .. 1
+    move b1,x:(r3+$1c)
     tfr y1,a
     asl #$2,a,a
     move x:(r3+$d),x1
@@ -165,38 +168,35 @@ upd:
     cmp x1,a
     tfr x1,a iflt
     asl a
-    move a1,x:(r3+$1d)
+    move x:(r3+$3),b
 ; X1: u' = u + k u (1 - u), then around the centre by Spread, clamped, full = high
+    move a1,x:(r3+$1d)
     move x:(r3+$16),a
     lsl #$f,a               ;       u, the byte as a fraction
-    move a1,x0
-    move x:(r3+$3),b
     sub a,b                 ;       1 - u
+    move a1,x0
     move b,y0
     mpy y0,x0,b             ;       u (1 - u)
-    move b,y0
     move x:(r3+$1d),y1
+    move b,y0
     mpy y1,y0,b             ;       k u (1 - u)
     add x0,b                ;       u'
     move x:(r3+$4),x1
     sub x1,b                ;       d = u' - 1/2
-    move b,x0
     move x:(r3+$c),a
-    sub x1,a                ;       Spread - 64
+    sub x1,a b,x0           ;       Spread - 64
     bgt wide1
     neg a                   ;       narrow: t = (64 - Spread) / 64
     move x:(r3+$7),x1
     cmp x1,a
     tfr x1,a ifgt
     asl a
-    move a,y1               ;       t
-    tfr b,a
+    tfr b,a a,y1            ;       t
     abs a
     move a,y0
     mpy y0,x0,a
     asl a                   ;       c = 2 d |d|
-    move a,x1
-    abs a
+    abs a a,x1
     move a,y0
     mpy x1,y0,a
     asl a                   ;       2 c |c|
@@ -219,38 +219,34 @@ join1:
     cmp x1,b
     tfr x1,b ifgt
     asr #$2,b,b             ;       1 is the logic high
-    move b,x:(r3+$18)
-; X2: u' = u + k u (1 - u), then around the centre by Spread, clamped, full = high
     move x:(r3+$17),a
+; X2: u' = u + k u (1 - u), then around the centre by Spread, clamped, full = high
     lsl #$f,a               ;       u, the byte as a fraction
-    move a1,x0
+    move b,x:(r3+$18)
     move x:(r3+$3),b
-    sub a,b                 ;       1 - u
+    sub a,b a1,x0           ;       1 - u
+    move x:(r3+$1d),y1
     move b,y0
     mpy y0,x0,b             ;       u (1 - u)
+    move x:(r3+$4),x1
     move b,y0
-    move x:(r3+$1d),y1
     mpy y1,y0,b             ;       k u (1 - u)
     add x0,b                ;       u'
-    move x:(r3+$4),x1
     sub x1,b                ;       d = u' - 1/2
-    move b,x0
     move x:(r3+$c),a
-    sub x1,a                ;       Spread - 64
+    sub x1,a b,x0           ;       Spread - 64
     bgt wide2
     neg a                   ;       narrow: t = (64 - Spread) / 64
     move x:(r3+$7),x1
     cmp x1,a
     tfr x1,a ifgt
     asl a
-    move a,y1               ;       t
-    tfr b,a
+    tfr b,a a,y1            ;       t
     abs a
     move a,y0
     mpy y0,x0,a
     asl a                   ;       c = 2 d |d|
-    move a,x1
-    abs a
+    abs a a,x1
     move a,y0
     mpy x1,y0,a
     asl a                   ;       2 c |c|
@@ -283,19 +279,18 @@ outs:
     sub a,b                 ;       X1 - Smooth, 48 bits
     asr x0,b,b
     add b,a
+    move x:(r3+$13),b
     move a1,x:(r3+$1a)
     move a0,x:(r3+$1b)
     move x:(r3+$18),a
+    move x:(r3+$1c),x0
     move a,x:$0             ; @out0 X1
     move x:(r3+$19),a
     move a,x:$0             ; @out1 X2
     move x:(r3+$1a),a
-    move a,x:$0             ; @out2 Smooth
-    move x:(r3+$13),b
-    move x:(r3+$1c),x0
-    clr a
+    lua (r3+$25),r3      ;       r3 -> past the data
+    clr a a,x:$0            ; @out2  Smooth
     tst b
     tfr x0,a ifne           ;       the gate, while Clk is high
-    lua (r3+$25),r3      ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move a,x:$0             ; @out3 Gate

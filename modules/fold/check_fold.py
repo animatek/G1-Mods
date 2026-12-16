@@ -11,7 +11,11 @@ the last half second, the harmonics against the sine's own frequency:
 - Fold 127: more folds: the fifth and seventh harmonics above Fold 64's.
 - Out 127, 64 and 0: 6 dB less at 64 (a fraction, value / 128), silence at 0.
 - Symm 100 at Fold 96: a second harmonic that Symm 0 does not have, and no DC at the output
-  (the DC blocker).
+  (the DC blocker). Symm's range is a whole period of the fold (an offset of 0 to 4): Symm 64 is the wave
+  of Symm 0 turned over, sample for sample.
+- Symm CV (a Constant into it, Symm amt 127): +1/32 gives Symm 16's offset and -1/32 Symm 112's (an eighth
+  of a period below 0 is seven eighths above it), second harmonic within 1 dB and peak within 2 %; Symm amt 0
+  lets none through.
 - Mode 1 (wrap) at Fold 64: what passes the top comes back from the bottom, so the wave jumps (a
   step of more than half its peak from one sample to the next), where folded at Fold 64 it never
   does; at Fold 0 the sine comes through clean, about 3.4 dB below the folded one (the fold's rounded
@@ -117,6 +121,29 @@ def main():
                f"second harmonic {db(e[1]):.1f} dB (Symm 0: {db(e[0]):.1f} dB)")
         mean = sum(yb) / len(yb)
         report("DC blocker", abs(mean) < peak(yb) / 100, f"mean {mean:+.6f} of a peak of {peak(yb):.4f}")
+        # Symm's range is a whole period of the fold: at 64 (half of it) the wave is the one at 0 turned over
+        yh = play(96, symm=64)
+        turned = max(abs(a + b) for a, b in zip(ya, yh))
+        report("Symm 64", turned < peak(ya) / 50, f"Symm 0 and Symm 64 added: at most {turned:.5f} of a peak of {peak(ya):.4f}")
+
+        # Symm CV: a Constant (type 43, bipolar: 72 is +1/32, 56 -1/32) into it, Symm amt 127: the offset of
+        # Symm 16 up and of Symm 112 (an eighth of a period below 0, the same as seven above) down; Symm amt 0:
+        # none. Compared by the second harmonic against the peak (where the fundamental all but goes, at Symm 32,
+        # a ratio to it says little)
+        def cv(value, amt, symm=0):
+            p = (base.replace("2 109 0 19 \n", "2 109 0 19 \n4 43 0 27 \n")
+                 .replace("0 3 0 0 2 0 1 \n", "0 2 2 0 4 0 1 \n0 3 0 0 2 0 1 \n")
+                 .replace("2 109 8 80 40 0 110 0 0 0 0 \n", f"2 109 8 96 {symm} 0 127 0 {amt} 0 0 \n4 43 2 {value} 0 \n")
+                 .replace("2 Fold\n", "2 Fold\n4 Constant\n"))
+            assert p.count("4 43") == 2, "fold.pch's layout changed"
+            return record(rom, xml, p, tmp)
+        h2 = lambda y: db(harmonic(y, f0, 2) / peak(y))
+        up, down, none = cv(72, 127), cv(56, 127), cv(127, 0)
+        y16, y112 = play(96, symm=16), play(96, symm=112)
+        report("Symm CV", abs(h2(up) - h2(y16)) < 1 and abs(peak(up) / peak(y16) - 1) < 0.02
+               and abs(h2(down) - h2(y112)) < 1 and abs(peak(down) / peak(y112) - 1) < 0.02 and h2(none) < -60,
+               f"second harmonic against the peak: CV +1/32 {h2(up):.1f} dB (Symm 16: {h2(y16):.1f}), CV -1/32 "
+               f"{h2(down):.1f} dB (Symm 112: {h2(y112):.1f}), Symm amt 0 {h2(none):.1f} dB")
 
         jumps = lambda y: sum(1 for i in range(1, len(y)) if abs(y[i] - y[i - 1]) > peak(y) / 2)
         yw0, yw64, yws = play(0, mode=1), play(64, mode=1), play(96, symm=100, mode=1)

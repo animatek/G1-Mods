@@ -45,12 +45,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 131 -> 121 cycles on the chip's dearest way (110 ->
+; 105 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt phf
     beq phr
     cmp #<$2,a
@@ -62,10 +67,9 @@
     tst a
     beq pdecay
     sub #<$1,a
-    move a1,x:(r3+$1)
     move x:(r3+$2b),b             ;       the height / 16
-    move #$8,x0             ;       1/16
-    tst a
+    move a1,x:(r3+$1)
+    tst a #$8,x0            ;       1/16
     sub x0,b ifeq
 pdone:
     move b,x:(r2)+ b,y1    ;       y1 = the pulse
@@ -84,14 +88,13 @@ pdone:
     abs a                   ;       below 0 the diode: 0.7 * 2 v / (1 + 2 |v|) in the model's units; here
     move a,x0               ;       -0.0875 Q, Q = (|v| / 2) / (1/32 + |v|), a division of 12 steps
     tfr x0,b
-    asr b                   ;       b = |v| / 2
-    move #$4,y0             ;       1/32
+    asr b #$4,y0            ;       b = |v| / 2; 1/32
     add y0,a                ;       (and the carry is clear for the division)
     move a,y0
     rep #<$c
     div y0,b
-    move b0,x0              ;       Q * 2^11, an integer
     move x:(r3+$2d),y0
+    move b0,x0              ;       Q * 2^11, an integer
     mpy -y0,x0,a
     asl #$9,a,a
 dpos:
@@ -112,45 +115,41 @@ phf:
     tst a
     beq fdecay
     sub #<$1,a
+    clr b #$7f,y0           ;       y0 = the FM pulse
     move a1,x:(r3+$6)
-    move #$7f,y0            ;       y0 = the FM pulse
-    clr b
     move x:(r3+$2e),x0
     tst a
     teq x0,b                ;       its last step: the retrigger pulse
 fdone:
-    move b,x:(r3+$27)
     move x:(r2)+,x1
-    move x:(r2),a           ;       the FM pulse's low-pass (0.1 ms)
-    tfr y0,b
+    move b,x:(r3+$27)
+    tfr y0,b x:(r2),a       ;       the FM pulse's low-pass (0.1 ms)
     sub a,b
     move b,x0
     mac x1,x0,a
     move a,x:(r2)+ a,y1
     move x:(r2)+,x0
     mpy x0,y1,a x:(r2)+,x1
+    move x:(r3+$2a),x0
     move a,y1
     mpy y1,x1,a             ;       times Punch
-    move a,x1               ;       x1 = the attack's FM / 4
 ; --- Q43 and R170's leak: punch = 0.7 + diode(10 lp - 1), from the last step's low-pass
-    move x:(r3+$2a),x0
     move #$50,y1            ;       10/16
-    mpy x0,y1,a
+    mpy x0,y1,a a,x1        ;       x1 = the attack's FM / 4
     asl #$4,a,a             ;       10 lp / 16
     move #$8,x0
     sub x0,a                ;       (10 lp - 1) / 16
     bge qpos
     abs a                   ;       below 0 the diode: 0.7 * 2 v / (1 + 2 |v|) in the model's units; here
     move a,x0               ;       -0.0875 Q, Q = (|v| / 2) / (1/32 + |v|), a division of 12 steps
-    tfr x0,b
+    tfr x0,b #$4,y0         ;       1/32
     asr b                   ;       b = |v| / 2
-    move #$4,y0             ;       1/32
     add y0,a                ;       (and the carry is clear for the division)
     move a,y0
     rep #<$c
     div y0,b
-    move b0,x0              ;       Q * 2^11, an integer
     move x:(r3+$2d),y0
+    move b0,x0              ;       Q * 2^11, an integer
     mpy -y0,x0,a
     asl #$9,a,a
 qpos:
@@ -164,10 +163,9 @@ qpos:
     move a,x:(r3+$1e)             ;       m / 4
     bra join
 fdecay:
-    move #$0,y0             ;       y0 = no FM pulse
     move x:(r3+$27),x0
     move x:(r3+$2f),y1
-    tfr x0,b
+    tfr x0,b #$0,y0         ;       y0 = no FM pulse
     mac -x0,y1,b
     bra fdone
 ; === P: Tone and the output's next value, then a strike or the pitch
@@ -178,12 +176,10 @@ php:
     move x:(r2)+,y1
     mpy x0,y1,a x:(r2)+,y0
     asl #$8,a,a
-    move a,y1               ;       its factor, at most 1
     move x:(r3+$25),x0
-    mpy y0,x0,b             ;       the pulse's leak
+    mpy y0,x0,b x:(r2),a a,y1 ;       its factor, at most 1; the pulse's leak
     move x:(r3+$29),x0
     add x0,b                ;       and bp
-    move x:(r2),a
     sub a,b
     move b,x0
     mac x0,y1,a
@@ -192,20 +188,19 @@ php:
     asl #$2,a,a
     move x:(r2)+,x0 a,y1
     mpy x0,y1,a
-    move a,x:(r2)+
-; --- a rising edge at Trig: both pulses start, the strike's height from the Accent input
     move x:$0,y1            ; @in0  y1 = Trig
+; --- a rising edge at Trig: both pulses start, the strike's height from the Accent input
+    move a,x:(r2)+
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
     ble nohit               ;       Trig is low
     clr a
     add #<$18,a             ;       24 steps: 1 ms of pulse
-    move a1,x:(r3+$1)
     move x:(r3+$30),x0           ;       6 ms of FM pulse
+    move a1,x:(r3+$1)
     move x0,x:(r3+$6)
     move x:$0,x0            ; @in1  Accent, as it is now
     tfr x0,b
@@ -215,8 +210,8 @@ php:
     move x:(r3+$31),x0
     cmp x0,b
     tgt x0,b                ;       at most 1
-    move b,x0
     move x:(r3+$32),y0             ;       the knob: what an accented strike adds
+    move b,x0
     mpy y0,x0,b
     move x:(r3+$33),y0           ;       the plain strike's height
     add y0,b
@@ -237,10 +232,11 @@ nohit:
     asr #$10,b,b            ;       b1 = the whole octaves
     and y0,a
     asl #$7,a,a
-    move a1,x0              ;       x0 = the fraction of an octave
     move x:(r2)+,y1
+    move a1,x0              ;       x0 = the fraction of an octave
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
+    add #<$5,b
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
@@ -248,11 +244,9 @@ nohit:
     mpy x0,y1,a x:(r2)+,y1
     add y1,a x:(r2)+,x0       ;       2^fraction / 2
     move a,y1
-    mpy x0,y1,a
+    mpy x0,y1,a x:(r2)+,x0
     asr #$4,a,a
-    add #<$5,b
     asl b1,a,a              ;       times 2^(octaves + 1)
-    move x:(r2)+,x0
     cmp x0,a
     tgt x0,a                ;       at most 840 Hz
     move a,x:(r3+$1f)
@@ -269,12 +263,10 @@ phr:
     move a,y1               ;       y1 = F
     mpy y1,x1,a
     asr a
-    move a,y0               ;       y0 = g
-    mpy x0,y1,a x:(r2)+,x0
+    mpy x0,y1,a x:(r2)+,x0 a,y0 ;       y0 = g
     asl #$2,a,a
     add x0,a                ;       (1 + q f) / 4096 (and the carry is clear for the division)
-    move a,x1
-    tfr x0,a
+    tfr x0,a a,x1
     rep #<$14
     div x1,a
     move a0,x1              ;       x1 = r * 2^-4
@@ -283,27 +275,25 @@ phr:
     mac y0,y0,a
     move a,x0               ;       e
     mac -x0,x0,a
-    move a,y1               ;       y1 = 1 - h
 ; --- the filter: hp = (in - (r + g) s1 - s2) h, bp = s1 + g hp, s1 = bp + g hp,
 ;     lp = s2 + g bp, s2 = lp + g bp. g hp is made of two parts: the states', and the input's,
 ;     g in h = 1.2 pi / 500 (1 + m) (the pulse - 0.2 retrigger) h
     move x:(r2)+,x0
-    mpy -x1,x0,a
+    mpy -x1,x0,a a,y1       ;       y1 = 1 - h
     asl #$4,a,a             ;       - r s1
     mac -y0,x0,a x:(r2)+,b    ;       - g s1
     sub b,a                 ;       - s2
+    move x:(r2)+,b
     move a,x0
     mac -x0,y1,a            ;       times h
     move a,x0
-    mpy y0,x0,a             ;       the states' part of g hp
-    move x:(r2)+,b
-    move x:(r2)+,x0
+    mpy y0,x0,a x:(r2)+,x0  ;       the states' part of g hp
     move x:(r2)+,x1
     mac -x1,x0,b x:(r2)+,x0   ;       the pulse - 0.2 retrigger
     move b,x1
     mpy x1,x0,b
-    move b,x0
     move x:(r3+$1e),x1
+    move b,x0
     mpy x1,x0,b
     asl #$2,b,b
     add x0,b                ;       times 1 + m
@@ -314,13 +304,12 @@ phr:
     move x:(r3+$23),b
     add a,b                 ;       b = bp
     add b,a
-    move a,x:(r3+$23)
     move b,x:(r2)+ b,y1      ;       bp, kept for Tone
+    move a,x:(r3+$23)
     mpy y1,y0,a             ;       g bp
     move x:(r3+$24),b
     add a,b                 ;       lp
-    move b,x:(r2)+
-    add a,b                 ;       s2 = lp + g bp
+    add a,b b,x:(r2)+       ;       s2 = lp + g bp
     move b,x:(r3+$24)
 join:
 ; --- every sample: the output as the model left it

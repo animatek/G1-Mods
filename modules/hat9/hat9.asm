@@ -48,12 +48,16 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 110 -> 103 cycles on the chip's dearest way (97 ->
+; 95 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$1,a
-    move a1,x:(r3)
-    tst a
+    tst a a1,x:(r3)
     beq turne
 ; === T: a strike, its recording a turn later, or the level and the envelope
     lua (r3+$18),r2
@@ -62,8 +66,7 @@
     bne load                ;       a strike's recording waits
     move x:$0,y1            ; @in0  y1 = Trig
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
@@ -84,46 +87,43 @@ nohit:
     move x:(r3+$2b),a       ;       the samples a word
     move y:(r1)+,x0
     move x0,x:(r3+$20)
-    move a1,x:(r3+$1f)
     move r1,b
     move x:(r3+$2c),x0      ;       past the stored words: back by the loop's
     cmp x0,b
     move x:(r3+$2d),x0
     sub x0,b ifeq
+    move a1,x:(r3+$1f)
     move b1,x:(r3+$9)
     bra join
 level:
     move x:(r2)+,a
     tst a
     beq smooth
-    clr a
-    move a,x:(r3+$1a)
     move x:(r3+$b),a
-    move a1,r1
+    clr a a1,r1
+    move a,x:(r3+$1a)
     move y:(r1)+,x0
-    move x0,x:(r3+$1b)
     move r1,b
+    move x0,x:(r3+$1b)
     move b1,x:(r3+$b)
     bra join
 smooth:
     move x:(r2)+,a
     move x:(r3+$22),b
-    sub b,a
+    sub b,a x:(r2)+,y0
     asr #$9,a,a
     add a,b
-    move b,x:(r3+$22)
-    move x:(r2)+,y0
     move x:(r3+$23),x0
     tfr x0,a
     mac -y0,x0,a
+    move b,x:(r3+$22)
     move a,x:(r3+$23)
     bra join
 ; --- the recording a strike picked: its samples, its levels, its rate by Tune, its loop
 load:
-    move a1,r2
-    clr b
-    move b,x:(r3+$18)
+    clr b a1,r2
     move r4,a
+    move b,x:(r3+$18)
     move x:(r2)+,x0         ;       where its samples are, from r4
     add x0,a
     move a1,x:(r3+$9)
@@ -131,11 +131,9 @@ load:
     move x0,x:(r3+$a)
     move r4,a
     move x:(r2)+,x0         ;       where its levels are
-    add x0,a
-    move a1,r1
-    move x:(r2)+,y0         ;       its rate
+    add x0,a x:(r2)+,y0     ;       its rate
     move x:(r3+$4),x0
-    mpy y0,x0,a
+    mpy y0,x0,a a1,r1
     asl #$2,a,a
     move #$3f,x0            ;       at most 0.49: a sample a turn
     cmp x0,a
@@ -144,8 +142,8 @@ load:
     move x0,x:(r3+$1e)         ;       the first sample at the next turn
     move y:(r1)+,x0         ;       the first level, at once
     move x0,x:(r3+$22)
-    move x0,x:(r3+$1b)
     move r1,a
+    move x0,x:(r3+$1b)
     move a1,x:(r3+$b)
     move r4,a
     move x:(r2)+,x0         ;       where its stored words end
@@ -163,8 +161,7 @@ turne:
     lua (r3+$1d),r2
     move x:(r2)+,x0
     move x:(r2),a
-    add x0,a
-    move #$40,y0
+    add x0,a #$40,y0
     cmp y0,a
     sub y0,a ifge
     move a,x:(r2)+
@@ -173,16 +170,16 @@ turne:
     tst a
     beq stop                ;       no sample: the end, or a turn before the first word
     sub #<$1,a
+    move x:(r3+$28),x0
     move a1,x:(r2)+
     move x:(r2),b            ;       the sample: the word's top bits, plus half a step
     tfr b,a
-    move x:(r3+$28),x0
     and x0,a
     move x:(r3+$29),x0
     add x0,a
-    move a,x1               ;       x1 = (c + 0.5) / 2^(b - 1)
     move x:(r3+$2a),x0
     asl x0,b,b
+    move a,x1               ;       x1 = (c + 0.5) / 2^(b - 1)
     move b1,x:(r2)+           ;       and the word moves up
     move x:(r2),a          ;       a level every 256 samples: turn T fetches it
     sub #<$1,a
@@ -216,13 +213,13 @@ strike:
     move x:(r3+$1),x0
     cmp x0,b
     tgt x0,b                ;       at most 1
-    move b,x0
     move x:(r3+$2),y0             ;       the knob: what an accented strike adds
+    move b,x0
     mpy y0,x0,b
     move x:(r3+$3),y0           ;       the plain strike
     add y0,b
-    move b,x:(r3+$23)
     move x:$0,x0            ; @in2  Open
+    move b,x:(r3+$23)
     tfr x0,a
     lua (r3+$c),r2          ;       the closed recording
     move x:(r3+$5),x0
@@ -231,8 +228,8 @@ strike:
     lua (r3+$12),r2          ;       the open one if the Open input is high
     move x:(r3+$6),x0
 sset:
-    move x0,x:(r3+$1c)
     move r2,a
+    move x0,x:(r3+$1c)
     move a1,x:(r3+$18)
     clr a
     move a,x:(r3+$a)
@@ -242,13 +239,13 @@ join:
     move x:(r3+$26),b
     move x:(r3+$27),a
     sub #<$1,a
-    clr b iflt
     clr a iflt
+    clr b iflt
     move a1,x:(r3+$27)
     move r4,a
     move x:(r3+$8),x0
     add x0,a
-    move a1,r4
     lua (r3+$2e),r3
+    move a1,r4
     nop                     ;       the next module's word 0 goes here
     move b,x:$0             ; @out0 Out

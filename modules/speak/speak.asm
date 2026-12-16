@@ -42,6 +42,11 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 168 -> 163 cycles on the chip's dearest way (142 ->
+; 141 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = Trig
     move x:(r3+$17),x1
     tfr x0,a
@@ -56,8 +61,8 @@
     move x1,x:(r3+$9)            ;       the frame's phase at 1: the next tick takes a frame,
     clr a
     sub #<$1,a
-    move a1,x:(r3+$a)           ;       the one after -1
     move x:(r3+$26),x1
+    move a1,x:(r3+$a)           ;       the one after -1
     move x1,x:(r3+$d)          ;       the noise from its beginning: a Trig sounds the same each time
     move x:(r3+$2c),x1
     move x1,x:(r3)            ;       and that tick is now
@@ -73,8 +78,8 @@ jump:
 ; --- the frame: its phase moves by Speed / 160; at 1 the next frame's place, or the phrase's end
 frame:
     clr a
-    move a,x:(r3+$13)
     move x:(r3+$1),x0
+    move a,x:(r3+$13)
     move x:(r3+$1a),y0
     mpy y0,x0,a
     move x:(r3+$9),b
@@ -84,8 +89,8 @@ frame:
     blt fkeep
     move x:(r3+$18),x1
     sub x1,b
-    move b,x:(r3+$9)
     move x:(r3+$b),a
+    move b,x:(r3+$9)
     tst a
     beq fend                ;       no phrase runs
     move x:(r3+$a),a
@@ -98,12 +103,12 @@ frame:
     beq fstop
     clr a                   ;       Loop: the first frame again
 ftake:
-    move a1,x:(r3+$a)
     tfr a,b
     asl #$2,b,b
     add a,b                 ;       five words a frame
     move x:(r3+$2b),x1
     add x1,b
+    move a1,x:(r3+$a)
     move b1,x:(r3+$13)
     bra fend
 fstop:
@@ -126,40 +131,37 @@ par1:
     beq move1
     move r3,b
     add a,b
+    move x:(r3+$29),x1
     move b1,r1              ;       r1 -> the frame's words
     move r3,b
-    move x:(r3+$29),x1
     add x1,b
-    move b1,r2              ;       r2 -> the coefficients to go to
-    move x:(r1)+,a          ;       the gain, a byte, and the pitch above it
-    tfr a,b
     move x:(r3+$24),x1
+    move x:(r1)+,a          ;       the gain, a byte, and the pitch above it
+    tfr a,b b1,r2           ;       r2 -> the coefficients to go to
     and x1,b
     lsl #$f,b               ;       the gain / 256
-    move b1,x:(r3+$e)
     lsr #$8,a
     lsl #$7,a               ;       the pitch / 65536
+    move b1,x:(r3+$e)
     move a1,x:(r3+$f)
-    move x:(r3+$25),x1
     move x:(r1)+,a
     tfr a,b
     lsl #$10,b
-    move b1,x:(r2)+
-    tfr a,b
+    move x:(r3+$25),x1
+    tfr a,b b1,x:(r2)+
     lsl #$8,b
     and x1,b
-    move b1,x:(r2)+
     and x1,a
+    move b1,x:(r2)+
     move a1,x:(r2)+
     move x:(r1)+,a
     tfr a,b
     lsl #$10,b
-    move b1,x:(r2)+
-    tfr a,b
+    tfr a,b b1,x:(r2)+
     lsl #$8,b
     and x1,b
-    move b1,x:(r2)+
     and x1,a
+    move b1,x:(r2)+
     move a1,x:(r2)+
     bra p1end
 move1:
@@ -167,12 +169,12 @@ move1:
     move x:(r3+$e),a
     move x:(r3+$10),b
     sub b,a
+    move x:(r3+$29),x0
     move a,y0
     mpy x1,y0,a
     add a,b
     move b,x:(r3+$10)
     move r3,b
-    move x:(r3+$29),x0
     add x0,b
     move b1,r1              ;       r1 -> the coefficients to go to
     add #<$a,b
@@ -224,33 +226,31 @@ par2:
     add #<$3,a
     move r3,b
     add a,b
+    move x:(r3+$29),x1
     move b1,r1
     move r3,b
-    move x:(r3+$29),x1
     add x1,b
     add #<$6,b
-    move b1,r2
-    move x:(r3+$25),x1
     move x:(r1)+,a
-    tfr a,b
+    tfr a,b b1,r2
     lsl #$10,b
-    move b1,x:(r2)+
-    tfr a,b
+    move x:(r3+$25),x1
+    tfr a,b b1,x:(r2)+
     lsl #$8,b
     and x1,b
-    move b1,x:(r2)+
     and x1,a
+    move b1,x:(r2)+
     move a1,x:(r2)+
     move x:(r1)+,a
     lsl #$10,a
     move a1,x:(r2)+
     bra p2end
 move2:
-    move x:(r3+$1b),x1
     move r3,b
     move x:(r3+$29),x0
     add x0,b
     add #<$5,b
+    move x:(r3+$1b),x1
     move b1,r1
     add #<$a,b
     move b1,r2
@@ -303,8 +303,8 @@ pitch:
     move x:(r3+$2),y0
     mpy y0,x0,a
     asl #$7,a,a
-    move a,x:(r3+$15)
     move x:$0,y1            ; @in1  y1 = Pitch CV
+    move a,x:(r3+$15)
     move x:(r3+$22),x1
     mpy y1,x1,a
     asl #$2,a,a             ;       octaves / 8
@@ -316,30 +316,30 @@ pitch:
     tgt x1,a
     neg a                   ;       and down
     add x1,a                ;       (octaves + 4) / 8, in 0..1
+    move x:(r3+$21),x1
     move a,x0
     asr #$14,a,a            ;       the whole octaves, 0..8
     add #<$1,a
+    move x:(r3+$20),y1
     move a1,x:(r3+$16)
     move x0,a
-    move x:(r3+$21),x1
     and x1,a
     lsl #$3,a               ;       f, the rest of an octave
-    move a1,x0
-    move x:(r3+$20),y1
-    mpy x0,y1,b
     move x:(r3+$1f),x1
+    move a1,x0
+    mpy x0,y1,b
     add x1,b
+    move x:(r3+$1e),x1
     move b,y1
     mpy x0,y1,b
-    move x:(r3+$1e),x1
     add x1,b
+    move x:(r3+$1d),x1
     move b,y1
     mpy x0,y1,b
     asr b
-    move x:(r3+$1d),x1
     add x1,b                ;       2^(f - 1)
-    move b,y0
     move x:(r3+$15),x0
+    move b,y0
     mpy y0,x0,a
     move x:(r3+$16),x1
     asl x1,a,a
@@ -360,8 +360,8 @@ excite:
     move x:(r3+$18),x1
     cmp x1,b
     blt same
-    sub x1,b
     clr a
+    sub x1,b
     move a,x:(r3+$8)             ;       a new period: the pulse starts
 same:
     move b,x:(r3+$7)
@@ -370,10 +370,10 @@ same:
     bge quiet
     tfr a,b
     add #<$1,b
+    move x:(r3+$2a),x1
     move b1,x:(r3+$8)
     move r3,b
     add a,b
-    move x:(r3+$2a),x1
     add x1,b
     move b1,r1
     move x:(r3+$10),y0
@@ -381,27 +381,27 @@ same:
     bra drive
 quiet:
     clr a
-    move a,x0
     move x:(r3+$10),y0
+    move a,x0
     bra drive
 noise:
     move x:(r3+$d),a
     lsr a
     move x:(r3+$26),x1
     eor x1,a ifcs
-    move a1,x:(r3+$d)
     move x:(r3+$1d),x0
+    move a1,x:(r3+$d)
     tfr x0,b
     neg b
     lsr a                   ;       the new low bit: + or - a half
     tfr x0,b ifcs
-    move b,x0
     move x:(r3+$10),y0
+    move b,x0
 drive:
     mpy y0,x0,a
     asr a
-    move a,x:(r3+$12)
     move x:(r3+$31),x1
+    move a,x:(r3+$12)
     move x1,x:(r3)
     bra audio
 ; --- the lattice, stages 10 to 6
@@ -414,8 +414,7 @@ lat1:
     add #<$b,b
     move b1,r2              ;       r2 -> the tenth stage's memory
     move x:(r3+$12),a
-    asl a
-    move x:(r1)-,x1         ;       the coefficient
+    asl a x:(r1)-,x1        ;       the coefficient
     move x:(r2-$1),y1       ;       the memory before it
     mpy y1,x1,b
     sub b,a
@@ -454,8 +453,8 @@ lat1:
     move a,x0
     mpy x1,x0,b
     add y1,b
-    move b,x:(r2)-
     asr a
+    move b,x:(r2)-
     move a,x:(r3+$12)
     move x:(r3+$32),x1
     move x1,x:(r3)
@@ -470,8 +469,7 @@ lat2:
     add #<$b,b
     move b1,r2              ;       r2 -> the fifth stage's memory
     move x:(r3+$12),a
-    asl a
-    move x:(r1)-,x1         ;       the coefficient
+    asl a x:(r1)-,x1        ;       the coefficient
     move x:(r2-$1),y1       ;       the memory before it
     mpy y1,x1,b
     sub b,a
@@ -510,13 +508,12 @@ lat2:
     move a,x0
     mpy x1,x0,b
     add y1,b
-    move b,x:(r2)-
+    clr b b,x:(r2)-
     move a,x:(r2)           ;       the first memory is the value itself
     move a,x:(r3+$5)
-    clr b
     add #<$5,b
-    move b1,x:(r3+$14)
     move x:(r3+$33),x1
+    move b1,x:(r3+$14)
     move x1,x:(r3)
     bra audio
 ; --- five samples of nothing
@@ -536,14 +533,13 @@ audio:
     move x:(r3+$1c),x1
     mpy x1,y0,a
     add a,b
+    move x:(r3+$4),y0
     move b,x:(r3+$6)
     move b,x0
-    move x:(r3+$4),y0
-    mpy y0,x0,a
-    asr #$2,a,a             ;       a quarter of the word
-    move r3,b
+    mpy y0,x0,a r3,b
     move x:(r3+$28),x0
     add x0,b
+    asr #$2,a,a             ;       a quarter of the word
     move b1,r3              ;       r3 -> past the data
     nop                     ;       the next module's word 0 goes here
     move a,x:$0             ; @out0 Out

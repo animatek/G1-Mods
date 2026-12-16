@@ -7,7 +7,7 @@
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "nme_after": 117,
   "micro": false,
   "tests": [
@@ -39,7 +39,7 @@
   "outputs": {
     "out": "The gated sound: In through the lowpass and the VCA, or the filter's own ringing when it is pinged."
   },
-  "notes": "From NM 3.03 Dirty's LPG (type 109 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions. Since 2026-12-11 only the filter, the top that passes by and the VCA run every sample; the ping, the gate's amount, both vactrols, the cutoff's factor and the VCA's gain are four turns, one a sample, so each is done 24,000 times a second, the G1's control rate (a trigger of one control step at Ping is always seen), and a vactrol's step is four samples' worth. 96 cycles on its dearest sample where it was 251; 180 words of code, 39 of X. Since 2026-12-14 Level glides (5 ms), so turning it no longer zippers (heard on the Key). Fully open (Level 127) it passes In at the level it came in: a stock OscA's sine -54.3 dBFS through it, -54.1 alone.",
+  "notes": "From NM 3.03 Dirty's LPG (type 109 there), rewritten to this repository's conventions: everything in X behind r3, one-word instructions. Since 2026-12-11 only the filter, the top that passes by and the VCA run every sample; the ping, the gate's amount, both vactrols, the cutoff's factor and the VCA's gain are four turns, one a sample, so each is done 24,000 times a second, the G1's control rate (a trigger of one control step at Ping is always seen), and a vactrol's step is four samples' worth. 83 cycles on its dearest sample (251 at first, then 96 in turns; 83 with each turn's words in the order it meets them, the same words out); 164 words of code, 38 of X. Since 2026-12-14 Level glides (5 ms), so turning it no longer zippers (heard on the Key). Fully open (Level 127) it passes In at the level it came in: a stock OscA's sine -54.3 dBFS through it, -54.1 alone.",
   "patch_notes": {
     "lpg.pch": "A Keyboard's gate into Ping, an OscA into In, Out to both outputs."
   }

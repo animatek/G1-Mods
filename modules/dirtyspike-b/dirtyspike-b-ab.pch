@@ -1,0 +1,71 @@
+[Header]
+Version=Nord Modular patch 3.0
+0 127 0 127 2 0 0 1 4000 2 1 1 0 0 0 0 1 1 1 1 1 1 1 
+[/Header]
+[ModuleDump]
+1 
+4 24 0 0 
+1 7 0 7 
+2 109 0 13 
+3 4 0 19 
+6 109 1 13 
+[/ModuleDump]
+[ModuleDump]
+0 
+[/ModuleDump]
+[CurrentNoteDump]
+64 0 0 64 0 0 
+[/CurrentNoteDump]
+[CableDump]
+1 
+0 2 0 0 1 0 1 
+0 2 2 0 4 1 1 
+0 6 0 0 1 0 1 
+0 6 2 0 4 1 1 
+0 3 0 0 2 0 1 
+0 3 1 0 6 0 1 
+[/CableDump]
+[CableDump]
+0 
+[/CableDump]
+[ParameterDump]
+1 
+1 7 10 65 64 64 64 0 0 0 0 0 0 
+2 109 8 64 0 110 64 64 0 0 0 
+3 4 3 127 0 0 
+4 24 8 60 1 0 0 0 0 64 0 
+6 109 8 64 0 110 64 64 0 0 0 
+[/ParameterDump]
+[ParameterDump]
+0 
+[/ParameterDump]
+[MorphMapDump]
+0 0 0 0 
+[/MorphMapDump]
+[KeyboardAssignment]
+0 0 0 0 
+[/KeyboardAssignment]
+[KnobMapDump]
+[/KnobMapDump]
+[CtrlMapDump]
+[/CtrlMapDump]
+[CustomDump]
+1 
+1 1 0 
+2 1 44 
+6 1 42 
+[/CustomDump]
+[CustomDump]
+0 
+[/CustomDump]
+[NameDump]
+1 
+1 OscA
+2 DirtySpkB
+3 2Output
+4 LFOA
+6 DirtySpike
+[/NameDump]
+[NameDump]
+0 
+[/NameDump]

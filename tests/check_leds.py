@@ -11,7 +11,7 @@ its index, every module taking as many LEDs as its theme has `led` lights (Clavi
 classic-theme.xml: an LFO in the patch has one). The patch is played twice: with a note held, the LED
 has to be seen lit; with no note, it has to be seen dark and never lit (a trigger or a gate that comes
 from the keyboard), unless the patch clocks the module by itself (an LFO into its trigger: CLOCKED), when
-the LED has to be seen both lit and dark with the note.
+the LED has to be seen both lit and dark with the note; the PLL's (locked) is dark with its In unplugged.
 Exit code 0 when all hold.
 """
 import json
@@ -27,11 +27,15 @@ EMU = os.path.join(ROOT, "..", "G1-Emu")
 BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 FRAMES = {"frame8": 109, "frame16": 116, "frame40": 119}
 CLOCKED = {"lucy", "flipflop", "lorenz"}     # their patches clock them (an LFO or a ClkGen), or they run by themselves
+# the PLL's LED says it is locked to its In, which its patch feeds from a free-running OscA: dark is that
+# patch without the cable into In (note or none)
+UNPLUGGED = {"pll": "0 2 0 0 1 0 1 \n"}
 # the patch each module plays (its own test's), and how long
 PATCH = {"lucy": "lucy.pch", "organ": "organ.pch",
          "hat8": "hat8.pch", "hat9": "hat9.pch", "kick8": "kick8.pch", "kick9": "kick9.pch", "snare8": "snare8.pch",
          "snare9": "snare9.pch", "speak": "speak.pch", "strikefold": "strikefold.pch",
-         "lpg": "lpg.pch", "flipflop": "flipflop-lfo.pch", "lorenz": "lorenz.pch"}
+         "lpg": "lpg.pch", "flipflop": "flipflop-lfo.pch", "lorenz": "lorenz.pch", "slope": "slope.pch",
+         "pll": "pll.pch"}
 
 
 def led_index(name, patch):
@@ -68,6 +72,8 @@ def leds(pc):
         at += 1
         if len(msg) < 8 or msg[3] != 0x06 or msg[4] != 0x01 or msg[5] != 0x39:
             continue
+        if b"\xf0" in msg[1:]:      # broken off by another message (the OS sends it again whole): not a Lights message
+            continue
         first = msg[6]
         for k, byte in enumerate(msg[7:-1]):        # the last byte is the checksum
             for j in range(3):
@@ -101,6 +107,9 @@ def main():
             held = play(rom, xml, patch, tmp, name).get(mine, set())
             if name in CLOCKED:
                 good, quiet = {0, 1} <= held, None
+            elif name in UNPLUGGED:
+                quiet = play(rom, xml, patch.replace(UNPLUGGED[name], ""), tmp, name + "-quiet").get(mine, set())
+                good = 1 in held and 1 not in quiet
             else:
                 quiet = play(rom, xml, patch, tmp, name + "-quiet", note="-1").get(mine, set())
                 good = 1 in held and 1 not in quiet

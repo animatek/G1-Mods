@@ -57,9 +57,13 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it. r1 goes through the table, and through the band-limited shapes' words.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 215 -> 193 cycles on the chip's dearest way (175 ->
+; 162 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = the master's increment, four times
-    move x:(r3),a
-    move a1,r1
+    move x:(r3),r1          ;       the turn's word, the way to its code: straight into r1
 jumpt:
     bra r1                  ;       @to t0 t1 t2 t3 t4 t5 t6 t7
 ; === turn 0: e/16 = (Pitch - 64) / 12 + (Fine - 64) / 1200 octaves, and the first oscillator's increment
@@ -74,19 +78,19 @@ t0:
     move a,x0
     mpy x0,y1,a x:(r2)+,b
     sub x1,b x:(r2)+,y1
+    move x:(r2)+,x1
     move b,x0
     mac x0,y1,a
     move a,x:(r3+$3)
     move a,x0
     asr #$13,a,a            ;       floor(e) = o
-    move x:(r2)+,x1
     add x1,a
     move a1,y0              ;       y0 = o + 8: the shift
     tfr x0,a x:(r2)+,x1
     and x1,a
     lsl #$4,a               ;       f
-    move a1,x0
     move x:(r2)+,y1
+    move a1,x0
     mpy x0,y1,b x:(r2)+,x1
     add x1,b
     move x:(r2)+,x1 b,y1
@@ -96,8 +100,8 @@ t0:
     mpy x0,y1,b             ;       2^f - 1
     asr b
     add x1,b
-    move b,y1               ;       r = 2^(f - 1)
     move x:(r3+$2),x0
+    move b,y1               ;       r = 2^(f - 1)
     mpy x0,y1,a
     asl y0,a,a
     asr #$8,a,a
@@ -106,10 +110,10 @@ t0:
 ; === turn 1: oscillator 1's four increments as a shift and their inverse, for the band-limited shapes
 t1:
     lua (r3+$1a),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$29),a
     asl #$2,a,a             ;       4 inc
+    move x:(r2)+,x1
+    move x1,x:(r3)
     clb a,b
     normf b1,a              ;       1/2 .. 1
     move b1,x:(r3+$3d)
@@ -118,16 +122,16 @@ t1:
     andi #$fe,ccr
     rep #<$10               ;       rep #16 (not in the assembler's table)
     div x0,a                ;       1/4 over it, 16 bits in a0 (the first is the sign's)
+    move r3,b
     move a0,a               ;       a0 = 8 bits left of the dividend, 16 of the quotient
     lsl #$8,a               ;       a1 = the quotient (the leftover bits fall off): 1/4 .. 1/2
     move a1,x1
-    move x1,x:(r3+$3e)
 ; --- and the shape's path: its distance from the table, at 2 Shape + Clean
+    move x1,x:(r3+$3e)
     move x:(r3+$6),a
     lsl #$1,a
     move x:(r3+$7),x1
     add x1,a
-    move r3,b
     add a,b
     move x:(r3+$8),x1
     add x1,b
@@ -139,13 +143,12 @@ t1:
 ; === turn 2: oscillator 2's interval: w = clamp(Int + 4 cv), the table at w >> 17, a straight line to the next
 t2:
     lua (r3+$1b),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:$0,y1            ; @in1  y1 = Int2 CV
-    move x:(r2)+,x1
     tfr y1,b
     asl #$2,b,b
-    tst b
+    move x:(r2)+,x1
+    move x1,x:(r3)
+    tst b x:(r2)+,x1
     tmi x1,b
     move x:(r2)+,a
     add b,a x:(r2)+,x1
@@ -156,9 +159,8 @@ t2:
     move r3,b
     add a,b x:(r2)+,x1
     add x1,b
-    move b1,r1              ;       r1 at the table's entry
     tfr x0,a x:(r2)+,x1
-    and x1,a
+    and x1,a b1,r1          ;       r1 at the table's entry
     lsl #$6,a
     move a1,y0              ;       how far to the next entry
     move x:(r1)+,a
@@ -174,34 +176,33 @@ t2:
 ; === turn 3: the second oscillator's increment
 t3:
     lua (r3+$21),r2
+    move x:(r3+$4),a
+    move x:(r3+$16),y1
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:(r3+$4),a
     move a,x0
     asr #$13,a,a            ;       floor(e) = o
     move x:(r3+$14),x1
     add x1,a
-    move a1,y0              ;       y0 = o + 8: the shift
-    tfr x0,a
     move x:(r3+$15),x1
+    tfr x0,a a1,y0          ;       y0 = o + 8: the shift
     and x1,a
     lsl #$4,a               ;       f
-    move a1,x0
-    move x:(r3+$16),y1
-    mpy x0,y1,b
     move x:(r3+$17),x1
-    add x1,b
-    move b,y1
-    move x:(r3+$18),x1
+    move a1,x0
     mpy x0,y1,b
     add x1,b
+    move x:(r3+$18),x1
     move b,y1
+    mpy x0,y1,b
+    add x1,b
     move x:(r3+$19),x1
+    move b,y1
     mpy x0,y1,b             ;       2^f - 1
     asr b
     add x1,b
-    move b,y1               ;       r = 2^(f - 1)
     move x:(r3+$2),x0
+    move b,y1               ;       r = 2^(f - 1)
     mpy x0,y1,a
     asl y0,a,a
     asr #$8,a,a
@@ -210,10 +211,10 @@ t3:
 ; === turn 4: oscillator 2's four increments as a shift and their inverse, for the band-limited shapes
 t4:
     lua (r3+$22),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$27),a
     asl #$2,a,a             ;       4 inc
+    move x:(r2)+,x1
+    move x1,x:(r3)
     clb a,b
     normf b1,a              ;       1/2 .. 1
     move b1,x:(r3+$35)
@@ -222,14 +223,14 @@ t4:
     andi #$fe,ccr
     rep #<$10               ;       rep #16 (not in the assembler's table)
     div x0,a                ;       1/4 over it, 16 bits in a0 (the first is the sign's)
+    move r3,b
     move a0,a               ;       a0 = 8 bits left of the dividend, 16 of the quotient
     lsl #$8,a               ;       a1 = the quotient (the leftover bits fall off): 1/4 .. 1/2
     move a1,x1
-    move x1,x:(r3+$36)
 ; --- and the mix's two weights for the shape
+    move x1,x:(r3+$36)
     move x:(r3+$6),a
     lsl #$1,a
-    move r3,b
     add a,b
     move x:(r3+$9),x1
     add x1,b
@@ -243,15 +244,14 @@ t4:
 ; === turn 5: oscillator 3's interval: w = clamp(Int + 4 cv), the table at w >> 17, a straight line to the next
 t5:
     lua (r3+$23),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:$0,y1            ; @in2  y1 = Int3 CV
-    move x:(r3+$1c),x1
     tfr y1,b
     asl #$2,b,b
-    tst b
+    move x:(r2)+,x1
+    move x1,x:(r3)
+    move x:(r3+$1c),x1
+    tst b x:(r2)+,a
     tmi x1,b
-    move x:(r2)+,a
     add b,a
     move x:(r3+$1e),x1
     cmp x1,a
@@ -262,10 +262,9 @@ t5:
     add a,b
     move x:(r3+$1f),x1
     add x1,b
-    move b1,r1              ;       r1 at the table's entry
     tfr x0,a
     move x:(r3+$20),x1
-    and x1,a
+    and x1,a b1,r1          ;       r1 at the table's entry
     lsl #$6,a
     move a1,y0              ;       how far to the next entry
     move x:(r1)+,a
@@ -281,34 +280,33 @@ t5:
 ; === turn 6: the third oscillator's increment
 t6:
     lua (r3+$25),r2
+    move x:(r3+$5),a
+    move x:(r3+$16),y1
     move x:(r2)+,x1
     move x1,x:(r3)
-    move x:(r3+$5),a
     move a,x0
     asr #$13,a,a            ;       floor(e) = o
     move x:(r3+$14),x1
     add x1,a
-    move a1,y0              ;       y0 = o + 8: the shift
-    tfr x0,a
     move x:(r3+$15),x1
+    tfr x0,a a1,y0          ;       y0 = o + 8: the shift
     and x1,a
     lsl #$4,a               ;       f
-    move a1,x0
-    move x:(r3+$16),y1
-    mpy x0,y1,b
     move x:(r3+$17),x1
-    add x1,b
-    move b,y1
-    move x:(r3+$18),x1
+    move a1,x0
     mpy x0,y1,b
     add x1,b
+    move x:(r3+$18),x1
     move b,y1
+    mpy x0,y1,b
+    add x1,b
     move x:(r3+$19),x1
+    move b,y1
     mpy x0,y1,b             ;       2^f - 1
     asr b
     add x1,b
-    move b,y1               ;       r = 2^(f - 1)
     move x:(r3+$2),x0
+    move b,y1               ;       r = 2^(f - 1)
     mpy x0,y1,a
     asl y0,a,a
     asr #$8,a,a
@@ -317,10 +315,10 @@ t6:
 ; === turn 7: oscillator 3's four increments as a shift and their inverse, for the band-limited shapes
 t7:
     lua (r3+$26),r2
-    move x:(r2)+,x1
-    move x1,x:(r3)
     move x:(r3+$28),a
     asl #$2,a,a             ;       4 inc
+    move x:(r2)+,x1
+    move x1,x:(r3)
     clb a,b
     normf b1,a              ;       1/2 .. 1
     move b1,x:(r3+$39)
@@ -329,14 +327,14 @@ t7:
     andi #$fe,ccr
     rep #<$10               ;       rep #16 (not in the assembler's table)
     div x0,a                ;       1/4 over it, 16 bits in a0 (the first is the sign's)
-    move a0,a               ;       a0 = 8 bits left of the dividend, 16 of the quotient
-    lsl #$8,a               ;       a1 = the quotient (the leftover bits fall off): 1/4 .. 1/2
-    move a1,x1
-    move x1,x:(r3+$3a)
-; --- and the three increments are taken, all in this one sample: the oscillators stay where they are against
-;     each other however the pitch moves
     move x:(r2)+,x1
     move x1,x:(r3+$2a)
+    move a0,a               ;       a0 = 8 bits left of the dividend, 16 of the quotient
+    lsl #$8,a               ;       a1 = the quotient (the leftover bits fall off): 1/4 .. 1/2
+; --- and the three increments are taken, all in this one sample: the oscillators stay where they are against
+;     each other however the pitch moves
+    move a1,x1
+    move x1,x:(r3+$3a)
     move x:(r2)+,x1
     move x1,x:(r3+$2c)
     move x:(r2)+,x1
@@ -354,55 +352,45 @@ sawc:
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b             ;       p = u^2
+    mpy x0,x0,b a1,x:(r2)+  ;       p = u^2
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
-    move x:(r1)+,x1
-    mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
-    asl #$2,b,b             ;       is D / (4 inc): half of the value
-    move b,y0
     move x:(r2)+,x1
     move x:(r2),a
-    add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
+    add x1,a b,x0           ;       phase += inc (wraps in a1)
+    move x:(r1)+,x1
+    mpy x1,x0,b a1,x:(r2)+  ;       times a quarter over four increments made 1/2 .. 1,
+    asl #$2,b,b             ;       is D / (4 inc): half of the value
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b             ;       p = u^2
+    mpy x0,x0,b b,y0        ;       p = u^2
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
+    move x:(r2)+,x1
+    move x:(r2),a
+    add x1,a b,x0           ;       phase += inc (wraps in a1)
     move x:(r1)+,x1
-    mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
+    mpy x1,x0,b a1,x:(r2)+  ;       times a quarter over four increments made 1/2 .. 1,
     asl #$2,b,b             ;       is D / (4 inc): half of the value
     add y0,b
-    move b,y0               ;       half of the second and third together
-    move x:(r2)+,x1
-    move x:(r2),a
-    add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b             ;       p = u^2
+    mpy x0,x0,b b,y0        ;       half of the second and third together; p = u^2
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
     move x:(r1)+,x1
+    move b,x0
     mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
     asl #$2,b,b             ;       is D / (4 inc): half of the value
     move b,x0               ;       half of the first
@@ -415,9 +403,8 @@ sqc:
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b
+    mpy x0,x0,b a1,x:(r2)+
     tfr x0,a
     add y1,a
     move a1,x0              ;       u + 1 (mod 2)
@@ -425,21 +412,17 @@ sqc:
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
-    move x:(r1)+,x1
-    mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
-    asl #$2,b,b             ;       is D / (4 inc): half of the value
-    move b,y0
     move x:(r2)+,x1
     move x:(r2),a
-    add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
+    add x1,a b,x0           ;       phase += inc (wraps in a1)
+    move x:(r1)+,x1
+    mpy x1,x0,b a1,x:(r2)+  ;       times a quarter over four increments made 1/2 .. 1,
+    asl #$2,b,b             ;       is D / (4 inc): half of the value
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b
+    mpy x0,x0,b b,y0
     tfr x0,a
     add y1,a
     move a1,x0              ;       u + 1 (mod 2)
@@ -447,22 +430,18 @@ sqc:
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
+    move x:(r2)+,x1
+    move x:(r2),a
+    add x1,a b,x0           ;       phase += inc (wraps in a1)
     move x:(r1)+,x1
-    mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
+    mpy x1,x0,b a1,x:(r2)+  ;       times a quarter over four increments made 1/2 .. 1,
     asl #$2,b,b             ;       is D / (4 inc): half of the value
     add y0,b
-    move b,y0               ;       half of the second and third together
-    move x:(r2)+,x1
-    move x:(r2),a
-    add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    mpy x0,x0,b
+    mpy x0,x0,b b,y0        ;       half of the second and third together
     tfr x0,a
     add y1,a
     move a1,x0              ;       u + 1 (mod 2)
@@ -470,12 +449,11 @@ sqc:
     move x:(r1),a           ;       the p before (48 bits; a square's is negative half the time)
     move b1,x:(r1)+
     move x:(r1),a0
-    move b0,x:(r1)+
-    sub a,b                 ;       D = p - p'
+    sub a,b b0,x:(r1)+      ;       D = p - p'
     move x:(r1)+,x1
     normf x1,b              ;       by the shift,
-    move b,x0
     move x:(r1)+,x1
+    move b,x0
     mpy x1,x0,b             ;       times a quarter over four increments made 1/2 .. 1,
     asl #$2,b,b             ;       is D / (4 inc): half of the value
     move b,x0               ;       half of the first
@@ -486,26 +464,21 @@ sawr:
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     asr b                   ;       half of u
-    move b,y0
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     asr b                   ;       half of u
     add y0,b
-    move b,y0               ;       half of the second and third together
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0      ;       half of the second and third together
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     asr b                   ;       half of u
     move b,x0               ;       half of the first
     bra mix
@@ -516,32 +489,27 @@ sqr:
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     tst b
     tfr y1,b
     move x:(r3+$b),x1
     tmi x1,b                ;       half of the phase's sign
-    move b,y0
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     tst b
     tfr y1,b
     move x:(r3+$b),x1
     tmi x1,b                ;       half of the phase's sign
     add y0,b
-    move b,y0               ;       half of the second and third together
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0      ;       half of the second and third together
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     tst b
     tfr y1,b
     move x:(r3+$b),x1
@@ -555,28 +523,23 @@ tri:
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     abs b
     sub y1,b                ;       |u| - 1/2: half of 2|u| - 1
-    move b,y0
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     abs b
     sub y1,b                ;       |u| - 1/2: half of 2|u| - 1
     add y0,b
-    move b,y0               ;       half of the second and third together
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0      ;       half of the second and third together
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,b
+    tfr x0,b a1,x:(r2)+
     abs b
     sub y1,b                ;       |u| - 1/2: half of 2|u| - 1
     move b,x0               ;       half of the first
@@ -585,47 +548,40 @@ tri:
 sine:
     lua (r3+$2a),r2
     move x:(r3+$c),y1
+    move x:(r3+$1e),b
     move x:(r2)+,x1
     move x:(r2),a
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,a
+    tfr x0,a a1,x:(r2)+
     abs a
-    move x:(r3+$1e),b
     sub a,b
     move b,x1               ;       1 - |u|
     mpy x1,x0,a
     asl #$2,a,a
-    move a,x0               ;       s = 4 u (1 - |u|)
-    abs a
-    move a,x1
+    abs a a,x0              ;       s = 4 u (1 - |u|)
+    tfr x0,b a,x1
     mpy x1,x0,a             ;       s|s|
-    tfr x0,b
     sub b,a
     move a,x1
     mpy y1,x1,a             ;       0.225 (s|s| - s)
     add x0,a
     asr a
     tfr a,b
-    move b,y0
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,a
+    tfr x0,a a1,x:(r2)+
     abs a
     move x:(r3+$1e),b
     sub a,b
     move b,x1               ;       1 - |u|
     mpy x1,x0,a
     asl #$2,a,a
-    move a,x0               ;       s = 4 u (1 - |u|)
-    abs a
-    move a,x1
+    abs a a,x0              ;       s = 4 u (1 - |u|)
+    tfr x0,b a,x1
     mpy x1,x0,a             ;       s|s|
-    tfr x0,b
     sub b,a
     move a,x1
     mpy y1,x1,a             ;       0.225 (s|s| - s)
@@ -633,24 +589,20 @@ sine:
     asr a
     tfr a,b
     add y0,b
-    move b,y0               ;       half of the second and third together
     move x:(r2)+,x1
-    move x:(r2),a
+    move x:(r2),a b,y0      ;       half of the second and third together
     add x1,a                ;       phase += inc (wraps in a1)
-    move a1,x:(r2)+
     move a1,x0              ;       u, the signed phase
-    tfr x0,a
+    tfr x0,a a1,x:(r2)+
     abs a
     move x:(r3+$1e),b
     sub a,b
     move b,x1               ;       1 - |u|
     mpy x1,x0,a
     asl #$2,a,a
-    move a,x0               ;       s = 4 u (1 - |u|)
-    abs a
-    move a,x1
+    abs a a,x0              ;       s = 4 u (1 - |u|)
+    tfr x0,b a,x1
     mpy x1,x0,a             ;       s|s|
-    tfr x0,b
     sub b,a
     move a,x1
     mpy y1,x1,a             ;       0.225 (s|s| - s)
@@ -664,12 +616,11 @@ mix:
     mpy x0,y1,a x:(r2)+,x1
     mac x1,y0,a
     asl a                   ;       up to +-1.75 in the 56-bit a
-    move a,x0               ;       clipped to +-1
     move x:(r2)+,y1
+    move a,x0               ;       clipped to +-1
     mpy x0,y1,a
     asr #$2,a,a             ;       an oscillator's level: a quarter of the word
-    tfr a,b
-    move r3,a
+    tfr a,b r3,a
     move x:(r3+$d),x0
     add x0,a
     move a1,r3

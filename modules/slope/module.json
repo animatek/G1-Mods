@@ -1,0 +1,49 @@
+{
+  "frame": "frame8",
+  "sub": 40,
+  "name": "Slope",
+  "fullname": "Slope generator",
+  "summary": "A slope that rises and falls at speeds of its own: once on a trigger, held while a gate is high, or round and round. A slew, an envelope and an LFO in one. In, Trig, Both in; Out, EOR, EOC; Rise, Fall, Shape, Mode, Level.",
+  "kind": "control",
+  "author": "zombieFredrik",
+  "licence": "MIT",
+  "version": "0.1.0",
+  "nme_after": 118,
+  "micro": false,
+  "tests": [
+    "check_slope.py"
+  ],
+  "about": [
+    "A slope generator, after Serge's slope generator and Buchla's 281: one voltage that goes up at one speed and down at another. Left alone it follows In, slowed down: a slew, a portamento, a lag. A trigger sends it up to the top and back down: an envelope. In Cycle it starts again each time it gets down: an LFO whose rise and fall are set apart.",
+    "Shape bends both slopes the same way. In the middle they are straight; towards 0 they start fast and slow down as they arrive, the way a capacitor charges; towards 127 they start slowly and speed up. The time from bottom to top stays the same at any shape, so Shape changes the feel, not the length.",
+    "Two logic outputs tell where it is: EOR goes high when the rise is over and stays high until the next rise; EOC is high while it rests at the bottom (in Cycle, a short pulse each round). Patched into the Trig of another Slope, or of this one, they chain and loop envelopes."
+  ],
+  "usage": [
+    "A keyboard's gate into Trig, Mode Once: an attack and a decay, the decay shaped by Shape (towards 127 it falls fast first, as an analog envelope does). Mode Hold for an attack, a sustain and a release.",
+    "Mode Cycle, Rise short and Fall long: a ramp down that repeats, from one every 40 seconds to 480 a second. Rise and Fall the same with Shape at 64 for a triangle.",
+    "A sequencer's pitch into In, Out to the oscillator: a glide with its own speed up and down. An LFO into Both: the envelope's times breathe.",
+    "EOC into a second Slope's Trig, its EOC back into this one's Trig: two slopes that take turns."
+  ],
+  "controls": {
+    "rise": "The time from the bottom to the top: 1 ms at 0, doubling about every 9 steps (12 ms at 32, 0.15 s at 64, 1.8 s at 96) up to 20 s at 127.",
+    "fall": "The time from the top to the bottom, on the same scale as Rise.",
+    "shape": "Bends both slopes. 64 (shown as 0): straight. Lower, they start fast and slow down as they arrive; at 0 a rise is 89 % of the way up halfway through its time. Higher, they start slowly and speed up; at 127 it is 11 % of the way up halfway. A fall is its rise backwards. The times do not change.",
+    "mode": "Once: a rising edge on Trig sends it up to the top, and it falls back by itself, however long the gate. Hold: it rises while Trig is high, stays at the top as long as Trig stays high, and falls when Trig goes low, from wherever it got to. Cycle: as Once, and each time it gets down it rises again, with nothing on Trig as well.",
+    "level": "How high Out goes: 127 is the full height of a logic high (64 units), 64 half of it."
+  },
+  "inputs": {
+    "in": "What it follows when not triggered: it goes towards In at Rise's speed going up and at Fall's going down. Below 0 counts as 0, above the top as the top. With nothing patched it rests at 0.",
+    "trig": "A rising edge starts a rise from wherever it is (Once and Cycle); in Hold it rises while Trig is high. A trigger while it rises changes nothing; one while it falls turns it back up.",
+    "both": "Shortens or lengthens Rise and Fall together: 8 units an octave, so +8 halves both times and -8 doubles them; +64 is 256 times faster. No slope is shorter than about a fifth of a millisecond."
+  },
+  "outputs": {
+    "out": "The slope, from 0 to the height Level sets: a control signal, never below 0. The LED by it is lit while the slope is above half way up: through an envelope's loud part, half of each round in Cycle.",
+    "eor": "End of rise: low while it rises, high from the moment it gets to the top (or to In) until the next rise starts.",
+    "eoc": "End of cycle: high while it rests where it was going and is not rising, low while it moves or holds at the top. In Cycle a pulse of a twenty-fourth of a millisecond each round, enough for any trigger input."
+  },
+  "notes": "New, a prototype. Control rate (24,000 times a second): the value moves towards its target by a step that depends on where it is (the shape) and on the time, kept in two words so that 20 s still moves; the times are a table in the 68k, and Both is added to them as a logarithm, so between whole octaves it can be up to 6 % off (the knobs are exact). At the shortest times the steps are few (24 at 1 ms) and the shape's ends are up to 12 % off in time. EOC shows the last tick, so it comes a tick (a twenty-fourth of a millisecond) after the slope arrives. 69 cycles a tick (Both costs 4 of them), 64 words of code, 14 of X.",
+  "patch_notes": {
+    "slope.pch": "A keyboard's gate into Trig, Mode Once, Rise 32 (12 ms), Fall 72 (0.27 s); Out, EOR and EOC on outputs 1-3."
+  },
+  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+}

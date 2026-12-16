@@ -3,7 +3,7 @@
   "sub": 1,
   "name": "Fold",
   "fullname": "Wavefolder",
-  "summary": "A Serge-style wavefolder, or a wrapper: Fold, Symm, a CV input for the fold, Out, and Mode.",
+  "summary": "A Serge-style wavefolder, or a wrapper: Fold, Symm, a CV input for each, Out, and Mode.",
   "kind": "audio",
   "author": "zombieFredrik",
   "licence": "MIT",
@@ -14,29 +14,32 @@
   ],
   "about": [
     "A wavefolder, after the Serge's: the input is driven up to 16 times and what goes past the top is folded back, so a sine grows new harmonics as Fold rises. The G1's WaveWrap folds too, with sharp tips and no offset; this one adds Symm for even harmonics, rounded tips and a DC blocker, and a Wrap mode the G1 has nowhere else.",
-    "Symm adds an offset before the fold, for even harmonics; a DC blocker takes that offset out again. The tips of the fold are rounded, so it sings and does not buzz."
+    "Symm adds an offset before the fold, and its range is a whole turn of the fold: from even harmonics, a hollower colour, round to the wave turned upside down at 64 and back. A DC blocker takes the offset out again. The tips of the fold are rounded, so it sings and does not buzz.",
+    "Fold or StrikeFold: Fold is the plain one, cheap and deep (five folds at 127). StrikeFold is the west-coast one: about Fold moved 30 steps up its knob, with a level range under it and a Strike input, three folds and then a flattened top; pick it to play notes, Fold to colour a sound."
   ],
   "usage": [
     "Put a sine or a triangle into In and raise Fold: the sound opens as a filter would, from the other side.",
     "Send an envelope or an LFO to CV and turn CV amt up: the fold follows it.",
-    "Turn Symm for a hollower, more nasal colour.",
+    "Turn Symm for a hollower, more nasal colour; an LFO into Symm CV, Symm amt up, turns the wave through the fold and back, a sound that breathes like pulse width modulation.",
     "Switch Mode to Wrap for a harsher, buzzing sound, and to hear what the G1's WaveWrap is not."
   ],
   "controls": {
     "fold": "How hard the input is driven into the fold, up to 16 times: a sine grows new harmonics as it rises. At 0 it passes clean; with an oscillator's sine the tops start to fold at 32 and have folded back once on each side at 64.",
-    "symm": "Adds an offset before the fold, which brings in even harmonics: a hollower, more nasal colour as it rises. At 0 there is none.",
+    "symm": "Adds an offset before the fold. From 0 (none) it brings in even harmonics, a hollower, more nasal colour; at 64 the offset is half a turn of the fold and the wave is the one at 0 upside down; towards 127 it comes round to where it began.",
     "cv amount": "How much the CV input adds to Fold. At 0 the CV does nothing; turned up, an envelope or an LFO makes the fold follow it.",
     "out": "Output level: silent at 0, and 64 is 6 dB below 127. At 110, its default, a folded wave peaks as Clavia's own oscillators do.",
-    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it."
+    "mode": "Fold (the triangle) or Wrap (the saw): folded, what passes the top turns back down; wrapped, it comes back from the bottom, so the wave jumps and buzzes, brighter and harsher. The display shows a sine through it as the knobs set it. The G1's WaveWrap folds; this is the only wrap in it.",
+    "symm amount": "How much Symm CV moves Symm: nothing at 0; at 127 an LFO's full swing turns the offset twice round the fold each way."
   },
   "inputs": {
     "cv": "An envelope or an LFO for the fold: a rising signal folds more, by as much as CV amt lets through. A signal below zero counts as zero.",
-    "in": "The sound to fold: a sine or a triangle to begin with."
+    "in": "The sound to fold: a sine or a triangle to begin with.",
+    "symm cv": "A control signal added to Symm by Symm amt, both ways: an LFO here moves the wave through the fold, like a deep pulse width modulation."
   },
   "outputs": {
     "out": "The folded sound, with the offset that Symm adds taken out again, at the level the Out knob sets."
   },
-  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 43 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick (2026-12-14). 89 cycles on its dearest way.",
+  "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 43 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick (2026-12-14). Symm CV and Symm's whole turn (2026-12-15): 93 cycles on its dearest way. Cycles (2026-12-15): 49, the same words out (24 words of code now, 28 of the library): its words read in parallel moves, its states in Y, Mode's word the library's entry.",
   "patch_notes": {
     "fold.pch": "An OscA through the Fold to both outputs."
   },

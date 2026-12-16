@@ -185,7 +185,9 @@ MICRO_ADDR = {
 # same code there; so are the type table ($1C3B20, 31 of 31 uses), the slots ($1AB9A8, 94 of 94) and the MIDI
 # OUT queue ($15E2F2, 4 of 4), with the same offsets inside them (NOTES.md, "The 3.03b update as the base").
 RACK303B_SHIFT = 0x20
-RACK303B_ADDR = set(MICRO_ADDR) | {0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
+RACK303B_ADDR = set(MICRO_ADDR) | {0x115602, 0x1156B0, 0x110666, 0x11067E,   # the morph's law (morph_law), a slot's modules
+                                   0x11554C, 0x131B70, 0x156A3C,   # mixer3_morph_law: a table's stepped law, the Mixer (3)'s +$10 and its table
+                                   0x100E6E, 0x1156BE, 0x124228, 0x160CB0, 0x10B6AE, 0x102CA2,   # (the last: HELLO_SITE)
                                    0x1C57E0,                                                # TICK (RAM: $20 up too)
                                    0x15BD68,                                                # READ_X_PORTS
                                    0x102C7E,                                                # LABEL_SITE
@@ -315,7 +317,10 @@ SLOTS = {"rack": 0x1AB988, "rack303b": 0x1AB9A8}       # the slots; a slot's mod
 # the words with $B4. The allocator checks a DSP's program words against 3668 in two places; the libraries'
 # size is taken off both, so the OS's own accounting keeps the chain out of them.
 # A library's routines hold nothing of an instance: values in registers, an instance's words through a
-# pointer it is handed (r2). An entry is a mark on its first word: `move x:(r2),x1 ; @fold_core`.
+# pointer it is handed (r2) or, cheaper, from the caller's own r3 and r4 as the routine comes to them (the
+# folders': lib/foldcore.asm). An entry is a mark on its first word: `add y1,a ; @fold_core`. A call may be
+# `jsr (r1)` too, the entry's address in an X word of the instance (`Build.library` gives it; the entries
+# named after "@to" on the line, for cycles()).
 P_BUDGET_SITES, P_BUDGET, P_END = (0x12349A, 0x1237B6), 3668, 0x1000
 DSP_PORTS = {"rack": 0x15BD68, "rack303b": 0x15BD88}    # the DSPs' host ports, a pointer each
 DSP_COUNT = {"rack": 0x1AB91C, "rack303b": 0x1AB93C}    # how many DSPs (a byte)
@@ -512,7 +517,7 @@ class Build:
         self.variants = {}      # a frame's type: its highest subtype built
         self.fields = {}        # type: the fields add_type gave it (alias)
         self.laws = {}          # (audio, a transform): its one routine (SHARED_PARAMS)
-        self.shared00 = self.shared04 = None
+        self.shared00 = self.shared04 = self.shared10 = None
         self.flash_at = DATA_FLASH
         self.flash_blocks = []  # (flash address, bytes): data left in the flash (PACKOS)
         self.stored = None      # finish: [(flash address, bytes)] to store after the packed OS (PACKOS)
@@ -891,8 +896,40 @@ def mixer3_variant(b, new_type, code=None, code_patch=None, x_words=None, y_word
     if io:
         fields[0x18] = (io[0] << 24) | (io[1] << 16) | (io[2] << 8)   # parameters, inputs, outputs
     io = io or (3, 3, 1)
+    if params and TARGET != "micro" and any(m < 127 for _, m in params):
+        fields[0x10] = mixer3_morph_law(b, [i for i, (_, m) in enumerate(params) if m < 127],
+                                        max(m for _, m in params if m < 127))
     b.specs[new_type] = ([m for _, m in params] if params else [127] * io[0], io[1], io[2])
     b.add_type(new_type, 19, fields)
+
+
+def mixer3_morph_law(b, switches, top):
+    """The +$10 of a type built on the Mixer (3) with switches among its parameters (Mix1-1A's Ch 1). The
+    Mixer's +$10 ($131B70) gives its level curve's law, $115486: a table of 32 words a step, moved through
+    smoothly, right for a level and wrong for a switch, which it turned on a third of the way through a
+    morph from 0 to 1 (the morph check, 2026-12-15: Y word $00045B at 48 where the hand gives 0). A
+    parameter in `switches` gets $11554C, the OS's law that steps through a table of one word a value,
+    with a table of the Mixer's own words for the values 0..top (every 32nd of its curve, which is what
+    the Mixer's +$00 gives a value); the others keep the Mixer's law."""
+    mask = sum(1 << i for i in switches)
+    assert switches and max(switches) < 32
+    table = b.put(b"".join(b.rom_bytes(osa(0x156A3C) + 4 * 32 * v, 4) for v in range(top + 1)))
+    code, _ = _asm68k([
+        "206f 0004",                         # movea.l (4,sp),a0      the place
+        "7000 1028 0004",                    # moveq #0,d0 / move.b (4,a0),d0: which parameter
+        f"223c {mask:08x}",                  # move.l #switches,d1
+        "0101",                              # btst d0,d1
+        ("bcc.s", 0x67, "level"),            # beq.s level
+        "4e56 0000",                         # link a6,#0
+        "102e 000d 3f00",                    # move.b (13,a6),d0 / move.w d0,-(sp)   the range
+        "102e 000f 3f00",                    # move.b (15,a6),d0 / move.w d0,-(sp)   the base
+        "2f2e 0010",                         # move.l (16,a6),-(sp)                   the state
+        f"4879 {table:08x}",                 # pea table
+        f"4eb9 {osa(0x11554C):08x}",         # jsr $11554C
+        "4e5e 4e75",                         # unlk a6 / rts
+        ("label", "level"),
+        f"4ef9 {osa(0x131B70):08x}"])        # jmp the Mixer's +$10
+    return b.put(code)
 
 
 def register_routine():
@@ -957,7 +994,7 @@ def m68k(*parts):
     return bytes.fromhex("".join(out))
 
 
-def led_routine(x_word, on_when_set=True, audio=False):
+def led_routine(x_word, on_when_set=True, audio=False, above=0, zero=False):
     """A plain LED's value routine, for $116832: reads the module's X word through the DSP's host
     port ($10C32E, address = the X bases of its two records, word at +8 of each, + x_word) and
     returns 1 when it is above 0 (or when it is not), as a G1 logic signal is high: a gate's raw value
@@ -965,7 +1002,10 @@ def led_routine(x_word, on_when_set=True, audio=False):
     audio: an audio type's (registered with $116874 and part 0): the X base is the voice area's start, the
     word at +4 of the first record, plus the module's place in it, the word at +6 of the second (measured in
     G1-Emu's X dumps: a StrikeFold after an OscA at $6C, the records' +4 $60 and +6 $0C; a Kick8 alone at
-    $60, its +6 0)."""
+    $60, its +6 0).
+    above: the LED is lit when the word is above this (24 bits, signed) instead of above 0.
+    zero: the LED is lit when the word is 0 and dark for any other value (the PLL's: the word is how far the
+    count of its oscillator's wraps is from one)."""
     fields = ("0004", "0006") if audio else ("0008", "0008")
     return m68k("48e7 2030",          # movem.l d2/a2-a3,-(sp)
                 "246f 0010",          # movea.l (16,sp),a2
@@ -978,8 +1018,9 @@ def led_routine(x_word, on_when_set=True, audio=False):
                 "7000 1012 3f00",     # moveq #0,d0 / move.b (a2),d0 / move.w d0,-(sp)   the DSP (d0 held the address)
                 "4eb9 0010c32e",      # jsr $10C32E           read X
                 "5c8f",               # addq.l #6,sp
-                "e188 4a80",          # lsl.l #8,d0 / tst.l d0   the 24-bit word, its sign at the top
-                "5ec0" if on_when_set else "5fc0",   # sgt d0 / sle d0
+                "e188",               # lsl.l #8,d0             the 24-bit word, its sign at the top
+                f"0c80 {(above << 8) & 0xFFFFFFFF:08x}" if above else "4a80",   # cmpi.l #above,d0 / tst.l d0
+                "57c0" if zero else "5ec0" if on_when_set else "5fc0",   # seq d0 / sgt d0 / sle d0
                 "0280 00000001",      # andi.l #1,d0
                 "4cdf 0c04",          # movem.l (sp)+,d2/a2-a3
                 "4e75")               # rts
@@ -1045,7 +1086,8 @@ def connection_routine(inputs, outputs, part=1, led=None, meter=None, masters=()
         if i in masters:
             return m68k("3f3c", f"{w:04x}",      # move.w #word,-(sp)
                         "2f0b 2f0a",             # move.l a3,-(sp) / move.l a2,-(sp)
-                        "4267 3f3c 00ff",        # clr.w -(sp) / move.w #$FF,-(sp)
+                        "4267" if part == 0 else f"3f3c {part:04x}",   # clr.w -(sp), or move.w #part,-(sp)
+                        "3f3c 00ff",             # move.w #$FF,-(sp)
                         "4eb9 00124228",         # jsr $124228
                         "4fef 000e")             # lea (14,sp),sp
         return m68k("3f3c", f"{w:04x}",          # move.w #word,-(sp)
@@ -1241,6 +1283,41 @@ def param_routines(b, callbacks):
     return p00, b.put(head + tests + default + bodies)
 
 
+def morph_law(b, table_at, count):
+    """A type's +$10 for parameters handled by routines of ours: the law a morph moves a parameter by. The
+    OS's morph ($1144C4, a morphed parameter's every change) asks +$10(place, range, base, state) for a
+    routine that gives the value at each position of the morph, and sends that value where a parameter's
+    value goes, through +$04's routine. Our +$00 hands the value over as it is and our routines do the
+    law, so the morph has to give plain values too: $115602(maximum, state, base, range), the OS's law for
+    a parameter of a few steps (ClkDiv's), between base and base + range, held within 0 and the maximum.
+    The maximum is the parameter's own, from the type's parameter table (12 bytes a parameter, the
+    maximum last); a parameter past `count` (a frame's padding) answers $1156B0, a morph that gives 0, as
+    ClkDiv's does for its others. A donor's +$10 knew only the donor's parameters: ClkDiv's gave a morph on
+    any parameter but the first a 0 at every position, the Mixer (3)'s its level curve's DSP words, which a
+    routine of ours took as a value (NOTES.md, "Morphs on our types").
+    One routine for every type: a type's +$10 is `move.l #(count << 24 | table),d1 / jmp` to it."""
+    if b.shared10 is None:
+        code, _ = _asm68k([
+            "206f 0004",                 # movea.l (4,sp),a0          the place
+            "7000 1028 0004",            # moveq #0,d0 / move.b (4,a0),d0: which parameter
+            "e199 b001",                 # rol.l #8,d1 / cmp.b d1,d0  against the count
+            ("bcc.s", 0x64, "none"),     # bcc.s none
+            "4201 e099 2241",            # clr.b d1 / ror.l #8,d1 / movea.l d1,a1: the parameter table
+            "c0fc 000c 7200",            # mulu.w #12,d0 / moveq #0,d1
+            "1231 000b",                 # move.b (11,a1,d0.w),d1    its maximum
+            "3f2f 0008",                 # move.w (8,sp),-(sp)        the range
+            "3f2f 000c",                 # move.w (12,sp),-(sp)       the base
+            "2f2f 0010",                 # move.l (16,sp),-(sp)       the state
+            "3f01",                      # move.w d1,-(sp)            the maximum
+            "4eb9 00115602",             # jsr $115602
+            "4fef 000a 4e75",            # lea (10,sp),sp / rts
+            ("label", "none"),
+            "203c 001156b0 4e75"])       # move.l #$1156B0,d0 / rts
+        b.shared10 = b.put(m68k(code.hex()))
+    assert 0 <= count < 256 and table_at < 1 << 24
+    return b.put(bytes.fromhex(f"223c{count:02x}{table_at:06x}4ef9{b.shared10:08x}"))   # move.l #,d1 / jmp
+
+
 def write_table_routine(x_word, table_at, width):
     """A parameter's value routine for $10C49E that writes a row of a table: for the value v it
     writes the `width` signed bytes at table_at + v * width to the module's X words x_word,
@@ -1351,82 +1428,49 @@ class Param:
         return b.put(write_table_routine(self.x_word, at, width))
 
 
-BRANCH = re.compile(r"^\s+(b|j)(cc|cs|ec|eq|es|ge|gt|lc|le|ls|lt|mi|ne|nn|nr|pl|ra|sr)\b", re.M)
-_DISPLACED = re.compile(r"\(r\d[+-]\$[0-9a-f]+\)")
-
-
-# What the OS is told a module costs is more than G1-Emu counts for it. On a real G1 (a Key, 2026-12-10)
-# six Organ voices and a Rotary on one DSP ran out of time (a bright digital noise) where five were clean;
-# G1-Emu counts 811 of a sample's 864 cycles used with six and 718 with five and plays both clean, and the
-# OS, told 81 and 161, put all six on that DSP with three others idle. So the count gets a margin before the
-# OS hears it, and the OS moves a voice to the next DSP sooner. NOTES.md, "A margin on the cycles".
-CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0.15"))
+# What the OS is told a module costs is what it costs on the chip: the costliest way through its code with
+# the pipeline's stalls (cycles(); tools/dspstall.py), as Clavia's own modules tell it (theirs have no stalls,
+# and their figures are their cycles). Until 2026-12-15 it was G1-Emu's count, which has no stalls, and 15 %
+# more: a margin found on one patch (six Organ voices and a Rotary out of time on a real Key, NOTES.md, "A
+# margin on the cycles"), right for the sum of the modules and up to 12 % out for one. G1MODS_CYCLE_STALLS=0
+# with G1MODS_CYCLE_MARGIN=0.15 gives the images of before, byte for byte.
+CYCLE_STALLS = os.environ.get("G1MODS_CYCLE_STALLS", "1") != "0"
+CYCLE_MARGIN = float(os.environ.get("G1MODS_CYCLE_MARGIN", "0"))
 
 
 def declared(path, library=None):
-    """The cycles a sample the OS is told for a module: cycles(), and CYCLE_MARGIN of it more."""
-    return -(-cycles(path, library) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
+    """The cycles a sample the OS is told for a module: cycles(), the stalls in it (and CYCLE_MARGIN of it more)."""
+    return -(-cycles(path, library, stalls=CYCLE_STALLS) * round(1000 * (1 + CYCLE_MARGIN)) // 1000)
 
 
-def cycles(path, library=None, entry=None):
+def cycles(path, library=None, entry=None, stalls=True):
     """The cycles a sample of a module's code on its costliest way through, as the OS is to be told.
     One a word is not it: measured in G1-Emu (G1_CYCPROF), a move through a displacement, x:(r3+$n), is 2,
     a lua 3, a branch 4, andi or ori to the ccr 3, a rep 5 and what it repeats once a time; the rest are 1. With
     everything in X behind r3 a third of a module's words are such moves. The costliest way: from each
     instruction on it is its own cost and the dearer of what can follow (the next one, or a branch's
     target; after a bra only its target); the code has no loop (a branch may go back to a shared piece, not
-    to where it came from). A jsr is 4, the library's routine and its rts. A rep by a register is taken as
+    to where it came from). A jsr is 3, then the library's routine, its rts 3 (measured as the rest, 2026-12-15:
+    until then a call was counted 4, the rts 1 and 4 more). A rep by a register is taken as
     24 times (a shift). A branch by a register ("bra r2") goes to one of the labels its line's comment
     names after "@to". A library is counted from the entry a jsr names (its mark, "@name") to an rts, which
-    ends a way through."""
-    code = [(c.strip(), note) for c, _, note in (line.partition(";") for line in open(path)) if c.strip()]
-    labels, cost, target, falls, entries = {}, [], [], [], {}
-    repeat = None
-    for c, note in code:
-        if c.endswith(":"):
-            labels[c[:-1]] = len(cost)
-            continue
-        for name in re.findall(r"@(\w+)", note):
-            entries.setdefault(name, len(cost))
-        op, rest = (c.split(None, 1) + [""])[:2]
-        branch = bool(BRANCH.match(" " + op + " "))
-        n = 4 if branch else 3 if op in ("andi", "ori", "lua") else 2 if _DISPLACED.search(c) else 1
-        if op in ("jsr", "bsr") and library:
-            n += cycles(library, entry=rest.strip()) + 4
-        if repeat is not None:
-            n, repeat = n * repeat, None
-        if op == "rep":
-            count = re.search(r"#<?\$([0-9a-f]+)", c)
-            repeat, n = int(count[1], 16) if count else 24, 5
-        cost.append(n)
-        to = [rest.strip()] if branch and op not in ("jsr", "bsr") else []
-        if to and re.fullmatch(r"r\d", to[0]):
-            to = note.partition("@to")[2].split()
-            assert to, f"{path}: '{c}' names no labels (@to)"
-        target.append(to)
-        falls.append(op not in ("bra", "rts"))
-    best, on_the_way = {len(cost): 0}, set()
-    start = entries[entry] if entry is not None else 0
-
-    def from_here(i):
-        if i not in best:
-            assert i not in on_the_way, f"{path}: a loop through word {i}"
-            on_the_way.add(i)
-            after = [from_here(i + 1)] if falls[i] else []
-            after += [from_here(labels[t]) for t in target[i]]
-            best[i] = cost[i] + max(after, default=0)   # an rts: the way ends
-            on_the_way.discard(i)
-        return best[i]
-
-    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(cost) + 100))
-    return from_here(start)
+    ends a way through; a `jsr (r1)` (the entry's address in a register) names its entries after "@to".
+    That is the count G1-Emu makes (stalls=False). A DSP56300 takes more: its pipeline waits a cycle when a
+    move reads an accumulator the instruction before computed or loaded, and up to three when an address is
+    formed from a register just written. Those are counted too, on each way through (the dearest way with
+    them may be another): tools/dspstall.py has the rules and the counting; NOTES.md, "Pipeline stalls"."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import dspstall
+    return dspstall.count(path, library, entry, stalls)
 
 
-def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None):
+def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits=None, masters=()):
     """A control-rate type, described once: its DSP code (dsp/<asm>, its inputs and outputs from
     the @inN/@outN marks), the initial values of its X words, its parameters and maybe one LED
     (the X word it shows) or a row of step LEDs (steps: the X word with the step, the last step)
     or of bit LEDs (bits: the X word, the mask of the bits shown, up to 14).
+    masters: the inputs that are master inputs (connection_routine), as a MasterOsc's output feeds a
+    slave's: unplugged, the word reads E4's increment (Follow, a control-rate type with one).
     Everything the OS reads about the type is derived from that: the counts
     at +$18, the parameter table, the parameter routines (+$00, +$04, and ClkDiv's +$08, which
     answers 0: the value goes through our routine), the connection routine, and the descriptor
@@ -1464,11 +1508,14 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
         fields[0x00], fields[0x04] = param_routines(
             b, [p.routine(b) for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
-    led_at = b.put(led_routine(led)) if led is not None else None
+        if TARGET != "micro":        # (the Micro's OS: its morph routines are not looked up)
+            fields[0x10] = morph_law(b, fields[0x1C], len(params))
+    # led: the X word, or a dict of led_routine's arguments
+    led_at = b.put(led_routine(**led) if isinstance(led, dict) else led_routine(led)) if led is not None else None
     meter_at = (b.put(value_routine(*steps)) if steps is not None
                 else b.put(bits_routine(*bits)) if bits is not None else None)
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
-                                            led=led_at, meter=meter_at))
+                                            led=led_at, meter=meter_at, masters=masters))
     x_at = b.put_flash(words(*x_init))
     p_at = b.put_flash(words(*code))
     # the descriptor: ClkDiv's (control part only), with every field we know of set here, and
@@ -1504,8 +1551,8 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
     words"): the loader copies y_words words from the Y data, and the code finds them at r4 as it comes
     to it and has to leave r4 that many words on, as it leaves r3 past its X words. With y_words and no
     y_init the Y data is the X data's place: whatever lies there is copied, and the code clears it.
-    led: the X word its one LED shows (lit when the word is not 0), as control_type's: a drum's trigger,
-    a voice's gate."""
+    led: the X word its one LED shows (lit when the word is above 0), as control_type's: a drum's trigger,
+    a voice's gate; or a dict of led_routine's arguments."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import dspasm
     path = asm if os.path.isabs(asm) else os.path.join(
@@ -1544,9 +1591,12 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
                 else b.put(write_audio_x_routine(p.x_word, p.transform))
                 for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
+        if TARGET != "micro":
+            fields[0x10] = morph_law(b, fields[0x1C], len(params))
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
                                             part=0, masters=masters,
-                                            led=b.put(led_routine(led, audio=True)) if led is not None else None))
+                                            led=b.put(led_routine(**dict(led, audio=True)) if isinstance(led, dict)
+                                                      else led_routine(led, audio=True)) if led is not None else None))
     x_at = b.put_flash(words(*x_init))
     y_at = b.put_flash(words(*y_init)) if y_init else x_at
     p_at = b.put_flash(words(*code))

@@ -14,6 +14,971 @@ line here, in the same commit (see `CLAUDE.md`).
   maintainers agree, numbered R1, R2… by the project (following Fredrik's Key images) and tagged `R<n>`, with
   `G1-Mods R<n>` on the start screen, and only after the full suite with `G1_REGPOISON`/`G1_HANGCHECK` and a
   real G1. The same rule is in the project board's README. Documentation only.
+- [Tests] zombieFredrik, Claude: **check_dirtyspike's first-DirtySpike case looks 600 samples each way for the lag** (was 64): with the other modules' code reordered the two ROMs start the demo further apart, and its LFO needs the one lag that fits both oscillators (the demo read 74,584 samples different on the merged tree, 0 with the wider search; the six Shape runs were 0 both times).
+- [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
+  light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off
+  for another gave the Cartesian's check a cell of 240; these three read the same way and had not failed). Two of
+  them are Animatek's modules' checks: a commit of its own, to take or leave. Checked: `check_step_seq_5.py`,
+  `check_flipflop.py`, `tests/check_leds.py` (15 modules): OK.
+- [tests] zombieFredrik, Claude: **`check_cartesian.py`'s "the meter carried cells [0 ... 15, 240]" was the check,
+  not the Cartesian**: the OS breaks a meter message off to send another first (its answer to a patch packet) and
+  sends it again whole, and the check read the byte after `3a 00`, the other message's $F0, as the cell (the PC
+  Port's log: `f0 33 50 06 01 3a 00 | f0 33 58 06 01 7f 01 f7 | f0 33 50 06 01 3a 00 01 ...`; the value routine
+  cannot answer more than 16). It reads whole messages now, as six of the nine such checks did; so do the 5-Step
+  Seq's and the FlipFlop's checks and `tests/check_leds.py` (the same reading, not failed yet). No module's code
+  changes: the ROM is the one of before. Asked with it, and audited: `tools/dspsame.py` now compares every value a
+  memory word held on the way and their order, not only the last, so a word the 68k reads at a moment of its own (a
+  light, a meter, a poll) can hold nothing in a reordered source that it did not hold before: the 35 reordered
+  sources against their sources before are the same on every way through by that too; the 24 types with an `led`,
+  `steps` or `bits` word write it as often a pass as before. Checked: `check_cartesian.py`, `tests/check_leds.py`,
+  `check_step_seq_5.py`, `check_flipflop.py` (below). NOTES.md, "A word the 68k reads".
+- [rotary] zombieFredrik, Claude: **the Rotary's lines back in X: an Organ, the Rotary and the Reverb load again**
+  (`check_reverb.py`'s last case granted 0 voices on `next`). The cause was Y, and Y alone: the common area has
+  to fit one DSP, the Reverb's lines are 1,295 of a DSP's 1,472 Y words, and the Rotary's 260 beside them made 1,558
+  (X 951, cycles 317 of 787, P 640: nothing else near). Now the two lines are in X behind the words with names (308
+  X words, it was 297 before the rewrite) and Y keeps four (where the lines are written, the three delays): the
+  common area is X 1,207, Y 1,302, and with the two voices the OS puts beside it X 1,375, Y 1,314 (before the
+  rewrite: X 1,364, Y 1,310). The code is the same but for the lines' space and their place, found from r3 with
+  one more addition whose sum also gives the X words' end (the `lua` is gone): **106 cycles** on the dearest way
+  (107), none of them a stall, 206 words of code. `nme-modules.xml`: x-mem 20.9, y-mem 0.3. NOTES.md, "The Rotary
+  at half its cycles", "The lines back in X". Checked: the DSP code alone on G1-Emu's DSP core against the Rotary
+  of before the rewrite, 4.5 million samples with 6,700 knob steps: every output word the same (and against
+  `next`'s); `check_reverb.py` every case ok, the last with 8 voices granted; `check_rotary.py`, `check_organ.py`,
+  `check_morph.py` (every parameter of its patch, rack and 3.03b), `check_live_add.py` for its patch,
+  `check_panel_frames.py`, `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against the layer
+  written from this tree: ok. In the bench against the build with the lines in Y: the demo the same words from the first sample (rack ROM
+  and 3.03b), 17 of the check's 19 cases the same from the first sample (12.6 million words), the two others (the
+  drum's Speed step at 1 s) the same to the end with the step at a moment when its words reach the DSP at the
+  same time in both builds (at 1 s they are 67 microseconds apart). In the bench that counts stalls
+  (`ext/build-stalls`), 3.03b with every module and the panel: the eight-voice patch of the Reverb's check gets
+  its 8 voices, six on DSP 0 (795 of 864 cycles) and the common area with two on DSP 1 (563; 684 before the
+  rewrite); `organ-rotary-session.pch` five voices and the Rotary on DSP 0 at 744, six voices at 719 with the
+  Rotary on DSP 1 at 197; no sample clock missed in any, nor with knobs moving and the registers poisoned
+  `a5a5a5a5` or 0 under G1_HANGCHECK. Not on a real G1.
+- [modules] zombieFredrik, Claude: **the stalls won back where another order computes the same: 35 modules, the
+  entries below, a commit each.** Over all 53 modules the cycles on the chip go from 6,924 to 6,491 (5,940 to 5,781 as
+  G1-Emu counts: a line of moves alone that rode on a neighbour is a cycle less there too); what the OS is told and
+  NME's load figures follow. Nothing a module computes changed. Checked on the build with all of them: every module's
+  own check (35, each ok); `check_morph.py` with every parameter (51 modules, 369 parameters, the rack ROM and the
+  3.03b: OK); `check_live_add.py` (every module added live against uploaded whole, both targets: 0 words differ in
+  every patch); `check_nme_data.py` against the layer, `check_web_bundle.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`: ok; `tests/same_words.py` on 78 patches and the knobs moved on the 3.03b on as many (each
+  module's entry); G1-Emu's profile on three of them reordered (DirtySpike 159.0 cycles a sample and 29 stalls, the
+  TZFM 43.0 and 9: the count to the cycle; OP4's mean 128.5 -> 120.0). The Organ with a Rotary: five voices on DSP 0
+  and the Rotary on DSP 1, six the same, as before the reordering. Not reordered: Fold (its library is one chain: 8
+  stalls in 23 cycles, nothing to put between), the three frames, Animatek's fourteen (a proposal of its own) and the
+  Rotary (rewritten on a branch of its own). NOTES.md, "Pipeline stalls", has what is left and why, and the table.
+- [slope] zombieFredrik, Claude: **Slope: 83 -> 77 cycles on the chip's dearest way (69 -> 68 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 5 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.7 -> 2.5. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on slope.pch;
+  `check_slope.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [lucy] zombieFredrik, Claude: **Lucy: 101 -> 97 cycles on the chip's dearest way (88 -> 86 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py` --distances-elsewhere: 41 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 3.2 -> 3.1. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on lucy.pch; the same words with no note on lucy-chaos.pch (it follows the note, which lands a sample
+  apart on two builds); lucy-talks.pch with the knobs moved: +1.1 dB, its dice falling otherwise when a knob lands a
+  sample apart; `check_lucy.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [lorenz] zombieFredrik, Claude: **Lorenz: 96 -> 80 cycles on the chip's dearest way (78 -> 74 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 11 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 12.3 -> 10.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on lorenz.pch;
+  `check_lorenz.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [knobcv] zombieFredrik, Claude: **KnobCV: 38 -> 36 cycles on the chip's dearest way (32 -> 31 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 1.2 -> 1.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on knobcv.pch;
+  the same words with no note on lucy-talks.pch (it follows the note, which lands a sample apart on two builds); lucy-
+  talks.pch with the knobs of its eight modules moved: +1.1 dB (Lucy's dice fall otherwise when a knob lands a sample
+  apart); `check_knobcv.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [snare9] zombieFredrik, Claude: **Snare9: 135 -> 124 cycles on the chip's dearest way (115 -> 109 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 61 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 17.3 -> 15.9. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  snare9.pch; `check_snare9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [snare8] zombieFredrik, Claude: **Snare8: 130 -> 122 cycles on the chip's dearest way (112 -> 110 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 53 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.6 -> 15.6. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  snare8.pch; `check_snare8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [kick9] zombieFredrik, Claude: **Kick9: 123 -> 113 cycles on the chip's dearest way (103 -> 99 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 43 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 15.7 -> 14.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  kick9.pch; `check_kick9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [kick8] zombieFredrik, Claude: **Kick8: 131 -> 121 cycles on the chip's dearest way (110 -> 105 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 31 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.8 -> 15.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  kick8.pch; `check_kick8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [hat9] zombieFredrik, Claude: **Hat9: 110 -> 103 cycles on the chip's dearest way (97 -> 95 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 22 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 14.1 -> 13.2. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on hat9.pch;
+  `check_hat9.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [hat8] zombieFredrik, Claude: **Hat8: 98 -> 91 cycles on the chip's dearest way (87 -> 84 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 26 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 12.5 -> 11.6. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on hat8.pch;
+  `check_hat8.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [divider] zombieFredrik, Claude: **Divider: 287 -> 266 cycles on the chip's dearest way (263 -> 256 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 69 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 9.2 -> 8.5. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  divider.pch; `check_divider.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no
+  HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them
+  (the entry that closes these, above).
+- [chiparp] zombieFredrik, Claude: **ChipArp: 244 -> 234 cycles on the chip's dearest way (231 -> 229 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 10 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 7.8 -> 7.5. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  chiparp.pch; `check_chiparp.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no
+  HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them
+  (the entry that closes these, above).
+- [byte] zombieFredrik, Claude: **Byte: 177 -> 164 cycles on the chip's dearest way (162 -> 157 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 21 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 22.6 -> 21.0. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on byte.pch;
+  `check_byte.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [chip] zombieFredrik, Claude: **Chip: 127 -> 113 cycles on the chip's dearest way (104 -> 98 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 25 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 16.2 -> 14.5. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  chip.pch; `check_chip.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [acid] zombieFredrik, Claude: **Acid: 180 -> 168 cycles on the chip's dearest way (153 -> 148 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 17 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 23.0 -> 21.5. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words with no note on
+  acid.pch (it follows the note, which lands a sample apart on two builds); `check_acid.py`: ok; its knobs moved on
+  the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every
+  parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [csaw] zombieFredrik, Claude: **CSaw: 162 -> 151 cycles on the chip's dearest way (132 -> 130 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 20.7 -> 19.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  csaw.pch; `check_csaw.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the
+  levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry
+  that closes these, above).
+- [circles] zombieFredrik, Claude: **Circles: 231 -> 213 cycles on the chip's dearest way (191 -> 184 as G1-Emu
+  counts), the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move
+  a1,r1`); `tools/dspspace.py` --distances-elsewhere: 34 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 29.5 -> 27.2. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on circles.pch, drive.pch; with its knobs moved (levels 0.7 and 0.8 dB apart over the 4 s) circles.pch is the
+  same words again from 1.95 s on, and drive.pch stays a knob's sample apart to the end, its level within 0.0004 dB;
+  `check_circles.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [cz] zombieFredrik, Claude: **CZ: 172 -> 157 cycles on the chip's dearest way (143 -> 137 as G1-Emu counts), the
+  same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 27 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 22.0 -> 20.1. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on cz.pch;
+  `check_cz.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [swarm] zombieFredrik, Claude: **Swarm: 162 -> 143 cycles on the chip's dearest way (135 -> 127 as G1-Emu counts),
+  the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 21 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 20.7 -> 18.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  swarm.pch; `check_swarm.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [monk] zombieFredrik, Claude: **Monk: 152 -> 135 cycles on the chip's dearest way (134 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 45 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 19.4 -> 17.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on monk.pch; `check_monk.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [wave] zombieFredrik, Claude: **Wave: 182 -> 155 cycles on the chip's dearest way (154 -> 145 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 23 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 23.3 -> 19.8. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on wave.pch;
+  `check_wave.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels
+  the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [trio] zombieFredrik, Claude: **Trio: 186 -> 167 cycles on the chip's dearest way (155 -> 144 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py` --distances-elsewhere: 31 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 23.8 -> 21.4. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on trio.pch; `check_trio.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [source] zombieFredrik, Claude: **Source: 393 -> 353 cycles on the chip's dearest way (349 -> 339 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py`: 32 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 12.6 -> 11.3. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words on
+  source.pch; `check_source.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [reverb] zombieFredrik, Claude: **Reverb: 190 -> 170 cycles on the chip's dearest way (161 -> 155 as G1-Emu counts),
+  the same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 57 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 24.3 -> 21.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on reverb.pch; `check_reverb.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [follow] zombieFredrik, Claude: **Follow: 66 -> 58 cycles on the chip's dearest way (53 -> 50 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 2.1 -> 1.9. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words with no note on
+  follow.pch (it follows the note, which lands a sample apart on two builds); `check_follow.py`: ok; its knobs moved
+  on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every
+  parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [speak] zombieFredrik, Claude: **Speak: 168 -> 163 cycles on the chip's dearest way (142 -> 141 as G1-Emu counts),
+  the same words out.** `tools/dspspace.py` --distances-elsewhere: 42 changes (a reading move a line or two later,
+  lines changing place, a line of moves alone riding on a neighbour). NME's load 21.5 -> 20.8. Checked: `dspsame.py`
+  against the source before (the same on every way through); `tests/same_words.py`, the build before against this one:
+  the same words on speak.pch; `check_speak.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [triple] zombieFredrik, Claude: **Triple: 215 -> 193 cycles on the chip's dearest way (175 -> 162 as G1-Emu counts),
+  the same words out.** The turn's word goes straight into r1 (`move x:(r3),r1` for `move x:(r3),a` / `move a1,r1`);
+  `tools/dspspace.py` --distances-elsewhere: 88 changes (a reading move a line or two later, lines changing place, a
+  line of moves alone riding on a neighbour). NME's load 27.5 -> 24.7. Checked: `dspsame.py` against the source before
+  (the same on every way through); `tests/same_words.py`, the build before against this one: the same words with no
+  note on triple.pch (it follows the note, which lands a sample apart on two builds); `check_triple.py`: ok; its knobs
+  moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph
+  (every parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [organ] zombieFredrik, Claude: **Organ: 101 -> 99 cycles on the chip's dearest way (81 -> 79 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 18 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 12.9 -> 12.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on organ.pch; `check_organ.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [op4] zombieFredrik, Claude: **Op4: 167 -> 151 cycles on the chip's dearest way (133 -> 125 as G1-Emu counts), the
+  same words out.** The distances to its turns' code, numbers in the source until now, are written as labels
+  (`#(there-here)`, the same words); `tools/dspspace.py`: 48 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 21.4 -> 19.3. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: the
+  same words on op4-bass.pch, op4-bell.pch, op4-brass.pch, op4-drawbars.pch, op4.pch; `check_op4.py`: ok; its knobs
+  moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph
+  (every parameter) and check_live_add on the build with all of them (the entry that closes these, above).
+- [cartesian] zombieFredrik, Claude: **Cartesian: 183 -> 170 cycles on the chip's dearest way (161 -> 157 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 15 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 5.9 -> 5.4. Checked: `dspsame.py` against the source
+  before (the same on every way through); `tests/same_words.py`, the build before against this one: the same words
+  with no note on cartesian.pch (it follows the note, which lands a sample apart on two builds); complex-v2: as the
+  TZFM's entry says; `check_cartesian.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and
+  0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with all
+  of them (the entry that closes these, above).
+- [lpg] zombieFredrik, Claude: **LPG: 109 -> 99 cycles on the chip's dearest way (83 -> 80 as G1-Emu counts), the same
+  words out.** `tools/dspspace.py` --distances-elsewhere: 18 changes (a reading move a line or two later, lines
+  changing place, a line of moves alone riding on a neighbour). NME's load 13.9 -> 12.7. Checked: `dspsame.py` against
+  the source before (the same on every way through); `tests/same_words.py`, the build before against this one: lpg.pch
+  sounds only with its note: the levels +1.0014 dB, +1.0014 dB; lpg.pch with its Level opened by a knob and no note:
+  the same words from 0.27 s on (262,126 words), and with four knobs set from 0.46 s (with a note its ping meets a
+  free oscillator where the note finds it: the build before alone gives an rms of 7.2 to 10.8 by when the note comes);
+  `check_lpg.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [pll] zombieFredrik, Claude: **PLL: 62 -> 60 cycles on the chip's dearest way (50 -> 50 as G1-Emu counts), the same
+  words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing place, a line of
+  moves alone riding on a neighbour). NME's load 7.9 -> 7.7. Checked: `dspsame.py` against the source before (the same
+  on every way through); `tests/same_words.py`, the build before against this one: the same words on pll.pch;
+  `check_pll.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the
+  build before's; check_morph (every parameter) and check_live_add on the build with all of them (the entry that
+  closes these, above).
+- [tzfm] zombieFredrik, Claude: **TZFM: 56 -> 52 cycles on the chip's dearest way (44 -> 43 as G1-Emu counts), the
+  same words out.** `tools/dspspace.py`: 3 changes (a reading move a line or two later, lines changing place, a line
+  of moves alone riding on a neighbour). NME's load 7.2 -> 6.6. Checked: `dspsame.py` against the source before (the
+  same on every way through); `tests/same_words.py`, the build before against this one: the same words on tzfm.pch;
+  complex-v2 (a ClkGen and a Cartesian in it) is other words on this build, and the same words on a build with only
+  the TZFM reordered as on one with only the Cartesian: the patch's start against Clavia's clock, not the module
+  (NOTES.md); `check_tzfm.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG,
+  the levels the build before's; check_morph (every parameter) and check_live_add on the build with all of them (the
+  entry that closes these, above).
+- [strikefold] zombieFredrik, Claude: **StrikeFold: 88 -> 86 cycles on the chip's dearest way (71 -> 71 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 2 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 11.3 -> 11.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on strikefold.pch; `check_strikefold.py`: ok; its knobs moved on the 3.03b (`os =`, HANGCHECK, poison a5a5a5a5
+  and 0): no HANG, the levels the build before's; check_morph (every parameter) and check_live_add on the build with
+  all of them (the entry that closes these, above).
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike: 200 -> 188 cycles on the chip's dearest way (160 -> 159 as G1-Emu
+  counts), the same words out.** `tools/dspspace.py`: 12 changes (a reading move a line or two later, lines changing
+  place, a line of moves alone riding on a neighbour). NME's load 25.6 -> 24.0. Checked: `dspsame.py` against the
+  source before (the same on every way through); `tests/same_words.py`, the build before against this one: the same
+  words on dirtyspike-strikefold.pch; the same words with no note on dirtyspike-angle.pch, dirtyspike.pch (it follows
+  the note, which lands a sample apart on two builds); `check_dirtyspike.py`: ok; its knobs moved on the 3.03b (`os
+  =`, HANGCHECK, poison a5a5a5a5 and 0): no HANG, the levels the build before's; check_morph (every parameter) and
+  check_live_add on the build with all of them (the entry that closes these, above).
+- [rotary] zombieFredrik, Claude: **the Rotary at half its cycles, the same words out**: 209 cycles on its dearest
+  way with the DSP56300's pipeline stalls (161 as G1-Emu counts) -> **107, none of them a stall**; 275 words of code
+  -> 205; X 297 words -> 52, Y none -> 260 (the two lines, where they are written and the three delays). NME's load
+  26.7 -> 13.7 % of a DSP; a DSP alone takes seven where it took three. Nothing it computes changed, and every
+  knob's word is read by the same slow job on the same sample of its round. How (NOTES.md, "The Rotary at half its
+  cycles"): two chains that take turns in `a` and `b` (the split beside the search for the slow job; a reader's
+  interpolation beside the next reader's glide), so no move reads an accumulator the line before computed; a slow
+  job's own words in a row through r2 (`X[JP]` is their place: the head takes the job's distance to r1 and the next
+  job's place there, three lines before `bra r1`), the words it shares read by their distance from r3; the longest
+  job last, running into the readers, and the readers' first line in every job's last free line; the lines and
+  the delays in Y, a delay and its goal in one move; a reader in 8 computations where it was 11 (`mac d,#$11` for
+  the cell and the part of a sample at once, `mpysu` for the step by that part); two address registers and two
+  writes 63 on for the lines' four writes; r3 past the X words by an `lua` in the cycles the address registers
+  wait anyway. The distances of `bra r1` are worked out by `build.py` from the marks `@jump` and `@job0`..`@job7`,
+  and it checks every `x:(r3+$n)` against the word its comment names. `nme-modules.xml`: x-mem 3.5, y-mem 17.7,
+  prog-mem 5.6 (they were 2.0, 0.0 and 0.75: figures nobody had set; the old ones would have been 20.2, 0 and 7.5).
+  Checked: the DSP code alone on G1-Emu's DSP core, the old source against the new with the same sound, the same
+  Fast and the same knob words on the same samples, every register else set to noise before each sample: 6 million
+  samples, 8,900 knob steps, every output word the same (interpreter and JIT). In G1-Emu's bench, the build
+  before against this one with `tests/same_words.py`: the demo and the 19 sounding cases of `check_rotary.py`
+  (no note sent) are the same words from the first sample, 14.3 million words, four of them with a Speed step
+  while it plays; on the 3.03b as `os =` the same at a lag of 12 samples. Knob steps while it plays: Doppler, Horn,
+  Drum the same words within 5 ms, Tremolo within 31 ms; Rate and Speed the same to the end when the word reaches
+  the DSP at the same moment in both builds (6 of 14 Rate steps, 6 of 7 Speed steps; G1_HPTRACE: within 15
+  microseconds), and else the two rotors are some rounds apart from the step on, as the old build is against
+  itself with 37 words more of X (five Rate steps of five). The Organ's patch is no measure of words (a played
+  note: the old build against itself differs all through); old and new play it at the same level. `check_rotary.py` (17 lines), `check_morph.py` with every parameter (rack and
+  3.03b), `check_live_add.py` for its patch, `check_panel_frames.py`, `check_panel_lights.py`,
+  `check_web_bundle.py`, `check_nme_data.py` against the NME layer written from this tree: ok. In the bench that
+  counts stalls and a DSP's missed sample clocks (`ext/build-stalls`), `organ-rotary-session.pch` on the 3.03b
+  with every module and the panel: five voices and the Rotary on DSP 0 at 761 of 864 cycles (they were 856 with
+  the old one); six voices on DSP 0 at 738 with the Rotary on DSP 1 at 198 (293), as the OS already placed them
+  with the old figure; no clock missed in either, nor with every knob stepped and the registers poisoned
+  `a5a5a5a5` or 0 under G1_HANGCHECK. Not on a real G1.
+- [tools] zombieFredrik, Claude: **a distance between two labels as an immediate, `#(there-here)`** (and
+  `#(there-here)/2`), in `tools/dspasm.py`: the one thing the assembler writes itself. Organ, OP4, Monk, the Reverb
+  (and the Rotary) keep "the next turn's code is n words past the jump" as numbers typed in their sources, and a
+  first run of `dspspace.py` over them took lines out between a jump and its labels: every such number was wrong,
+  the proof (`dspsame.py` follows `bra r1` to its labels by name) saw nothing, and G1-Emu played silence (OP4) or
+  another sound (Organ -12.8 dB with a third output, Monk -7.7 dB, the Reverb +23 dB): `tests/same_words.py`
+  caught all four. `dspspace.py` now stops at a source that jumps by a register and has no such immediate, until
+  it is told the module's build.py works the distances out (`--distances-elsewhere`), keeps a halved distance
+  even, lets instructions pass a comment line of its own (a label or a branch still ends a stretch), tries two or
+  three lines together, and leaves an input's or an output's word its move alone (the OS rewrites that word).
+  `dspsame.py` knows one sum: the middle word of an accumulator a move has just loaded is the word loaded
+  (`move x:(r3),a` / `move a1,r1` against `move x:(r3),r1`).
+- [dirtyspike-b] zombieFredrik, Claude: **DirtySpkB (frame8's variant 44), DirtySpike's lighter alternative to compare
+  with it** (Fredrik: "gör även en dirtyspike-alt med annan algo som har lägre cykler så får vi jämföra"): the same
+  inputs, output, parameters, panel and sound with the spikes on the peaks, at **135 cycles with the pipeline's
+  stalls counted (none: 135 plain), against DirtySpike's 200**. Only a moved spike's protection differs: its tip is
+  rounded as Huber's |d| over e = p x (a peak follower of twice the step), with 1/(2e) from one Newton step a sample
+  (no division, the work repo's `tools/dirtyspike_b_model.py`); Angle's word is tau / 512 (tau = 1/8 - a/4, made by
+  the 68k) so its glide is an add and a mac and -L one shift, with a margin at both ends so the level is held at -1
+  and 1 exactly. The follower falls by 1/32 a sample, not the model's 1/2048, which held a saw's jump over the whole
+  period (B was silent with a saw below the top of Angle); a moved spike is still rounded away for about 125
+  samples after a jump (its limit, in module.json). Of the model's three extra savings none was taken: the glides
+  in turns break the first DirtySpike's words and the branch eats the gain, Shape's values in turns likewise, and
+  the step from u alone saves about 4 cycles but costs 14-17 dB with Angle moved at audio rate. Checked:
+  `check_dirtyspike_b.py` all ok (DirtySpike's cases on B's patches: at Angle 127 the first DirtySpike's words, 0
+  samples differ in 7 runs, and DirtySpike's own in the same ROM; the formula within 0.75 %; off the harmonics,
+  Shape 64, B / DirtySpike: 82 Hz the same, 330 Hz Angle 100 -52.3 / -56.1, 1.3 kHz -36.0 / -46.7, Shape 32 330
+  Hz -58.1 / -53.5; the moved spike's peak 330 Hz 0.58 / 0.63, 1.3 kHz 0.11 / 0.63); check_morph
+  (G1MODS_MORPH_ALL, patch 18) and check_live_add (patch 9) 0 words differ; check_nme_data, check_panel_lights,
+  check_panel_frames, check_web_bundle ok; the two demos with 60 knob moves per module on the 3.03b (`os =`),
+  poison a5a5a5a5 and 0: no HANG. Not played on a real G1.
+
+## 2026-12-15
+
+- [tools] zombieFredrik, Claude: **two tools for winning the stalls back without changing a word**.
+  `tools/dspsame.py old.asm new.asm` runs both sources on symbols, every way through, and says whether they
+  leave the same expression in every memory word they write, every output, r3 and r4 (a move reads before its
+  instruction writes; a word read through a computed pointer depends on every write before it; an input on the
+  outputs before it; the carry on every computation since): a proof for a reordering, a refusal for anything
+  that is another sum. `tools/dspspace.py module.asm` uses it: at each line that waits it tries the reading
+  move one to three lines later, the address register's write earlier (an `lua` with the displacements it
+  passes counted again), what a line computes on a neighbouring line, two lines exchanged, a line from up to
+  twelve away brought between; then every line of moves alone tries to ride on a neighbour. A try is kept when
+  it assembles, `dspsame` says the same and it costs less; word 0, the nop, the last word and what a `rep`
+  repeats stay. Checked: every module against itself (52 of 53; the Osc String's `rep y1` is not modelled),
+  and on DirtySpike six changes by hand that must pass or fail (two independent instructions exchanged pass;
+  a move carried past the write of its source, a conditional after another computation, a store through a
+  walked pointer out of its turn fail). What it wins is in the entries above, a module each.
+- [tools] zombieFredrik, Claude: **every module tells the OS what it costs on the chip**: `declared()` is the
+  count with the pipeline's stalls (the entry below) and no margin on top (the 15 % stood for the stalls;
+  `G1MODS_CYCLE_STALLS=0 G1MODS_CYCLE_MARGIN=0.15` builds the images of before, byte for byte). 51 bytes of the
+  ROM change, the cycles in each type's descriptor: the sum over the modules is as it was (6,856 -> 6,924), each
+  module's is its own (the Rotary 186 -> 209, DirtySpike 184 -> 200, the LPG 96 -> 109, OP4 153 -> 167, the
+  Organ 94 -> 101; the Envelope 119 -> 107, ChipArp 266 -> 244). NME's layer follows (`make_nme_data.py
+  --layer`: 48 load figures). Checked in G1-Emu's bench, where the OS places 106 patches (every module's own and
+  the work repo's session patches) with the ROM of before and this one, by the copies of each module's code
+  that ran on DSP 0: the same in 105; the Organ's five voices with a Rotary (clean on a real Key, and 867 of
+  864 cycles with stalls) now has the Rotary on DSP 1; six voices as before (voices on DSP 0, the Rotary on
+  DSP 1). No patch loses a voice. `check_nme_data.py` against the layer: ok; `check_web_bundle.py`: ok.
+- [tools] zombieFredrik, Claude: **`cycles()` counts the DSP56300's pipeline stalls** (`tools/dspstall.py`, which
+  `g1rom.cycles` now calls; `cycles(path, stalls=False)` is the count as it was, G1-Emu's). G1-Emu takes an
+  instruction's cycles from the family manual's table, which is for "no interlocks with previous instructions";
+  the chip waits a cycle when a move reads an accumulator the instruction before computed (arithmetic stall,
+  3.6.1) or loaded (transfer stall, 3.6.2.1) and up to three when an address is formed from a register written
+  less than three cycles before (A.2.4). Counted on each way through, the dearest taken; `lua` and a jump by a
+  register are taken as a move's write and use (the manual does not say; switches), A.2.6.3 is left out, and a
+  module that writes r3 or r4 less than three cycles before its slot is charged what the next module's word 0
+  would wait. The 53 modules with DSP code: 5,940 cycles plain, 6,924 with stalls (+17 %; DirtySpike 160 -> 200,
+  Triple 175 -> 215, the Rotary 161 -> 209, the Organ 81 -> 101). Nothing a build makes changes yet: what the OS
+  is told is still the plain count and 15 % (the next entry up). Checked: the plain count is the old `cycles()`
+  for every module and `rom-all.bin` builds byte for byte; G1-Emu's profile of ten modules' own patches with the
+  work repo's `dsp_stalls.py` on it (the four without a branch to the cycle: DirtySpike +40, Fold +4, StrikeFold
+  +9, TZFM +12; the others differ by the dearest way against the mean and by two rules, NOTES.md); and Clavia's
+  own modules through the same rules: 5,566 instructions, **no stall in any of them** (403 of their 523 nops
+  stand between a computation and the move that reads it), and the cycles each tells the OS are our plain count
+  less one in 112 of 125. NOTES.md, "Pipeline stalls: what a module costs on the chip", has the rules with their
+  sections, the assumptions and the table of every module. `tools/dspstall.py <module.asm>` lists a module's
+  dearest way with each stall where it falls.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike 190 -> 160 cycles, the same words out** (Fredrik: "kan vi ta en
+  optimeringsrunda direkt"; the sound is locked since R18). Nothing it computes changed, only how the code gets at
+  it, as for Fold and StrikeFold (NOTES.md, "Cheap DSP code"): the glides' states in Y and the X words in the order
+  the code meets them, both read in the parallel moves of the instructions that compute (an X and a Y word in one
+  where they fit); the inputs CV and Angle CV read that way; -1 as an immediate (`#$80`); the step's, m's and
+  rhoM's maxima by `max` (one instruction for a `cmp` and a `tfr`); PG, PIE and E2 in four multiplies' worth of
+  instructions with the register moves in their parallel slots; q = (1 - alpha) + alpha vk^2 (one exact sum for
+  alpha vk^2 - alpha + 1); each power of q and of u moved out of its accumulator by the multiply that writes the
+  next power there (the triangle 15 -> 11 cycles). Drive's glide is an add and a mac on its knob's word, which the
+  68k now divides by 512 (`lsr.l #9`): at Drive 0 g does not move, elsewhere the glide stops up to 511 LSB of g
+  apart from where it did (6e-5 of the gain). Shape's, Angle's and Level's glides keep their sub, shift and add:
+  their knobs' words do not divide by 512, and the first DirtySpike's words depend on where they stop. 155 words of
+  code (185), 26 of X (31), 10 of Y (6); NME's cycles 23.5 (28.0). Turns for the protection's shared values
+  (step, r, k, eps, p: 39 cycles) were counted and left out: the branch (5 on both ways, 4 more on one) and
+  carrying their words past each other and back into registers cost about as much as half the work saves (about
+  6 cycles at best). Checked: `tests/same_words.py` against the 190-cycle build on 14 patches (a sine straight in
+  at Shape 32-127, Angle 0-127, Level 60-127; Constants on CV and Angle CV; the three demo patches): the same
+  words in all but the three with Drive above 0 (its glide, as above; level difference under 0.0003 dB);
+  `check_dirtyspike.py` all ok, its figures R18's (the first DirtySpike 0 samples differ in all 7 runs; the
+  formula within 0.40 %; No noise the same dB to the tenth); check_morph (patch 18), check_live_add (patch 9) 0
+  words differ; check_nme_data, check_panel_lights, check_panel_frames, check_web_bundle ok; the three demos with
+  60 knob moves per DirtySpike on the 3.03b (`os =`), poison a5a5a5a5 and 0: no HANG, the same peaks as R18.
+- [Follow] zombieFredrik, Claude: **Follow at the control rate, in two turns: 71 cycles a sample -> 53 on the dearest
+  tick, 10.5 % of a DSP -> 2.0 % by NME's figures** (Fredrik: "gör alla optimeringar du kan"; a pitch glide does not
+  need 96 kHz). A control-rate type as a MasterOsc is: its master output is a control cell that audio-rate slaves
+  read as they read a MasterOsc's. Turn A (the master's pitch and the lag) and turn B (the coefficient from Follow and
+  the CV, and the output) take every other tick, so the lag steps 12,000 times a second and the output is new 12,000
+  times a second (written every tick). Follow's table is made from the 96 kHz version's time constants for that rate
+  (each within 0.1 %), and the hold's L is 21 octaves at it (24 at 96 kHz, the same time), so the CV reaches it as
+  before. X words in each turn's order, a word the other turn owns by displacement, r2 writes S back; only r2-r5.
+  `control_type` takes `masters=` now, and `connection_routine` passes the part to `$124228` for a control-rate
+  type's master input: with the 0 it passed (an audio type's) a control type's plugged master input read 0, and its
+  slave stood still (unplugged it read E4 either way); the bytes for audio types are unchanged. 20 X words, 81 P
+  words, the package 18 bytes smaller. Checked in G1-Emu: `check_follow.py` with the same table: tau up and down at
+  Follow 96 5.6/5.6 ms, 80 13.5/13.5, 72 22.3/22.3, 64 34.1/34.1, 48 89.0/89.0, 32 215.6/215.5, 24 356/356, 20
+  575/575, 16 1.21/1.21 s, 12 2.94/2.94, 8 7.72/7.72, 4 23.97/23.98, 1 56.74/56.89 s (t50 and t90 up to 0.1 ms
+  later than at 96 kHz: the output's half-rate step), no stall; Follow 0 holds within 0.049 cent and goes on at
+  Follow 64's tau; Follow 24 with the CV at -40 holds within 0.032 cent and goes on at Follow 24's; CV +-8 as Follow
+  72 and 24; nothing in Mst E4; Follow 127 within 0.020 cent of the master. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  patch 18), `check_live_add.py` (patch 9: live as whole, 0 words differ), `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `follow-cycles`:
+  the cycles 10.5 -> 2.0). The demo with Follow, CV amt and Knob 1 moved on the 3.03b as `os =`, poison a5a5a5a5
+  and 0: no HANG, the two recordings the same. Not on a real G1.
+- [tests] zombieFredrik, Claude: **`tests/same_words.py old-rom new-rom patch.pch [arguments]`**: a patch on two builds,
+  every output word for word (the same; the same a whole number of samples apart; the same from some moment on; or
+  different, with the levels in dB and where). It is what the four cycle rewrites below (TZFM, PLL, LPG, Cartesian)
+  were compared with; its head says what such a patch has to be (no note followed, no knob turned, two clocks from
+  one source) and why. Tried on the four modules' own patches without a note against the tree before them (5ef1105):
+  TZFM and the LPG the same words, the PLL 5 samples apart and Cartesian 1, on both outputs.
+- [cartesian] zombieFredrik, Claude: **Cartesian's dearest tick from 189 cycles to 161, the same values out, tick for
+  tick** (control rate; NME's load 7.0 -> 5.9 % of a DSP; a tick without an event 86 -> 81). One event a tick as
+  before, done in the tick it comes in: nothing is spread over ticks, so Out, Gate, X and Y still change together.
+  The words an event meets (the gate's owner, the mode, the path, the paths Clk Y has added, the step) lie after the
+  inputs' six in that order and are read through r2 as it goes on from them; the step a search starts from comes
+  as q + 1, so the window is turned by one shift (a path's Clk Y, which starts on the step itself, reads S as it is:
+  no "step before"; a start reads 0 for 16); the three edge detectors are six instructions each (seven); the XY
+  ways point r2 at the path themselves (`move r3,r2`, `lua (r3+$2),r2`) and the whole window is taken unmasked; an
+  event leaves the gate's owner, the cell Out plays and the cell in b, x1 and y0, and falls into the outputs (the
+  tick without an event reads the three and jumps); the clocks are read again, and Out written, in the parallel
+  moves of instructions that compute; a logic high is an immediate; the data's end is two adds (two `lua` were 6
+  cycles). X 116 -> 112 words (four constants gone; Path's table is written mode first), code 186 -> 193 words (the
+  XY Clk Y way has its own copy of the mask). The 68k switch routine is as it was (through `m68k()`; ON still 18
+  words under the first window). The ways now: a clock in XY 161 (X and Y the same), Clk X on a path 158, a start
+  156, Clk Y on a path 148 (was the dearest, 189). `check_cartesian.py`: every reading as the model's, as before
+  (the sixteen paths, the switches, Wait, Rst, the gate, the step LEDs). Its 31 recordings against the build
+  before: 20 the same 24-bit words on all four outputs from the first sample, 4 the same words 1 or 5 samples
+  apart; in the 7 that take Clk Y from an LFO Clavia's ClkGen starts 496 samples earlier and the LFO 504 later in
+  the new build (both recorded: the inputs differ, not the module), so those are judged by the model alone. For
+  two clocks word for word, eight patches with Clk Y and Rst from ClkDivs of the one ClkGen (XY and paths 3, 7, 9
+  and 16, cells off, Wait, Rst, both clocks on one edge): the same 24-bit words on all four outputs from the first sample, 4 s each. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  patches 17 and 18) and `check_live_add.py` (patch 9) on the rack ROM and the 3.03b, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`).
+  `check_leds.py` has no case for a row of step LEDs (they are in `check_cartesian.py`). The demo with values,
+  switches, Path, Range and Off turned while it plays on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no
+  HANG, the same recording both ways. Not on a real G1. Left: the detectors' 18 cycles a tick, the row's mask
+  (7 cycles on the XY ways), and an event spread over two ticks, which would move the step a tick after its clock.
+- [lpg] zombieFredrik, Claude: **the LPG from 96 cycles to 83, the same words out** (NME's load 14.2 -> 12.3 % of a
+  DSP). It already ran in four turns; what was left was where its words lie. Each turn's words are in the order it
+  meets them and read through r2, most in the parallel move of an instruction that computes (Ping and CV too), a
+  word a turn reads and then writes stays under r2 meanwhile, and only a word another turn owns is read by
+  displacement (23 such moves, 2 cycles each, were 39); turn 1 works out the cutoff's factor before the gate's
+  amount, so the ping's count and Ping come last and the way without a ping skips nothing; the sample's eight words
+  are the last of the data and read through r3 itself, which so ends past the data (the `lua` to them is the one
+  that was there; the five instructions that added the data's length to r3 are gone, and its word); the turn's
+  distance goes straight to r1 (`move x:(r3),r1`); a `tst` after an `add` that left the comparison is gone. The four
+  turns are 39, 37, 39 and 38 cycles (45, 44, 43, 45), the sample's part 38 (44), the jump 6 (7). X 39 -> 38 words
+  (the LED's word is 4), code 180 -> 164. Compared with the build before on twelve patches that follow no note (a
+  ClkGen at Ping, an LFO or a Constant at CV, In a sine, a saw, a pulse or nothing; Level, VCA, Decay, Ring and Ping
+  from bottom to top), 2 s each: the same 24-bit words from the first sample in all twelve. `check_lpg.py`: every
+  figure the same (the ping's strike and decay, Ring, the Ping knob, Level's glide: the largest jump 0.000045);
+  seven of its eleven recordings are the same words, the three with a note the same words 24 samples apart (the
+  note-on reaches the synth a quarter of a millisecond apart), the one with Level turned within 0.0001 dB.
+  `check_leds.py lpg`, `check_morph.py` (`G1MODS_MORPH_ALL=1`, patch 4) and `check_live_add.py` (patch 3) on the rack
+  ROM and the 3.03b, `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch
+  `pll-cycles`). The demo with notes and all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5
+  and 0: no HANG, the same recording both ways. Not on a real G1. Left: the turns' own sums (a turn is 37-39 of
+  the 83, and each has 5 cycles of finding its words and naming the next turn).
+- [pll] zombieFredrik, Claude: **the PLL from 91 cycles to 50, the same words out** (NME's load 13.4 -> 7.4 % of a
+  DSP; a sample without an edge 49 -> 32). No sum changed and nothing was spread over samples (the loop is as tight
+  as it was: no lock time to trade). The filters run first and the NCO after the edge is known, so on an edge its new
+  P and its wraps are still in a and b when the detector wants them (they were written and read back by
+  displacement), and the way without an edge takes the jump and writes them itself; the wraps are counted in H's
+  own unit (a wrap adds H, an edge compares with H) and a wrap is the add's extension bit (`ifes`), which spares the
+  1/8 and a compare; the three low-passes lie by turns in X and Y, each read, and the one before it written, in an
+  instruction that computes; -1, +1 and 0 are immediates in parallel moves; H lies last in X, read first by
+  displacement, so the edge writes it under the pointer; the LED's word is the wraps less one, lit at 0
+  (`led_routine(zero=True)`: `seq`), dark until an edge has come. X 12 -> 7 words, Y 4, code 74 -> 52 words.
+  `tools/dspasm.py` assembles the instructions above its index (a move in X and one in Y in one instruction, a
+  move to an address register) by disassembling the 45,056 words above it that end in the instruction's byte;
+  `audio_type(led=)` takes a dict as `control_type`'s. NOTES.md, "Cheap DSP code". Compared with the build before
+  on thirteen patches that follow no note (the OscA's KBT off; Mst itself on the right output, the slave on the
+  left): Rate 0, 16, 64, 127, the input a saw, a sine and a pulse from far below E4 to far above (no wrap and two
+  wraps: both pushes), a CV from a Constant and from an LFO, nothing in In, 2 s each: the same 24-bit words on both
+  outputs from the first sample in twelve, and in the thirteenth (the LFO) the same words 551 samples apart on
+  every output, the OscA's included (the patch starts apart, not the module). The LED's messages on the PC Port:
+  the same in three patches (locked, holding beside the input, slipping). `check_pll.py`: lock within 0.1
+  semitone after 31 ms at Rate 64 and 514 ms at Rate 16, each period within 0.54 cent, as before; every other
+  figure the same but one pitch reading (-0.02 -> -0.04 cent). `check_leds.py pll`, `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 16, rack and 3.03b), `check_panel_lights.py`, `check_web_bundle.py`,
+  `check_nme_data.py` against NME's layer (branch `pll-cycles`). The demo with Rate and the OscA's pitch moving on
+  the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
+- [tzfm] zombieFredrik, Claude: **TZFM from 60 cycles to 44, the same words out** (NME's load 8.8 -> 6.5 % of a DSP).
+  Nothing in the sums changed, only where the words come from: every word of data is read or written in the parallel
+  move of an instruction that computes, and so are CV, FM and Sync (the OS puts an input's address into the word and
+  keeps its low byte, the instruction: Clavia's own modules read inputs that way); a word read and then written
+  stays under its pointer meanwhile, `(r3)` then `(r3)+`, where a move by displacement was 2 cycles (Sync's last
+  value, the last output); the phase and the two constants lie in Y (3 words; X 10 -> 7), so X and Y each go on while
+  the other waits; Index and CV amt come halved and Feedback quartered from their 68k routines, which was a shift each
+  in the code (the value has sixteen zeros under it: no bit is lost); `tst` after a shift that already left the sign;
+  `sub x0,a` for `move x0,b` / `sub b,a`. Compared with the build before it on ten patches with nothing following a
+  note (the MasterOsc's and the OscA's KBT off: Pitch, Fine, Index, Feedback, a CV from an LFO and from a Constant
+  below and above 0, FM and Sync in and out, no master, everything at its top and at its bottom), 1 s each: the same
+  24-bit words on both outputs, sample for sample, in the seven with Sync, with Feedback or with FM, and in the three
+  where the oscillator runs free the same words 5, 20 and 26 samples apart (where its phase starts: the patch's
+  upload is 13 words shorter). With knobs turned while it plays (Pitch, Fine, Index, Feedback, CV amt) the two differ
+  for at most 3 ms after a step and are the same words again from the next Sync edge (a knob's word lands a sample
+  or so apart); levels within 0.0001 dB. `check_tzfm.py`: every figure as before. `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 3) and `check_live_add.py` (patch 3) on the rack ROM and the 3.03b,
+  `check_panel_lights.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `pll-cycles`; only
+  the cycles change). The demo with all five knobs moving on the 3.03b as `os =`, registers poisoned a5a5a5a5 and 0:
+  no HANG, the same recording both ways. Not on a real G1.
+- [Fold, StrikeFold] zombieFredrik, Claude: **half the cycles, the same words out.** Fold 93 -> 49 cycles on its
+  dearest way (13.7 -> 7.3 % of a DSP in NME's figure), StrikeFold 143 -> 71 (21.1 -> 10.5 %). Nothing they compute
+  changed; parameters, connectors, types and panels are as they were. Where the cycles went (NOTES.md, "Fold and
+  StrikeFold at half their cycles"): *no branch* (StrikeFold's strike and its hold to -3..3 are conditional
+  instructions, 31 cycles -> 9; the CV's "not below 0" is CV + |CV|); *Mode's word is the library's entry*, called
+  by `jsr (r1)`, in place of a test, a branch and two calls (the 68k writes fold_core's or wrap_core's address:
+  `entry_word` in the two build.py); *every word read in a parallel move*: X in the order the code meets it, the
+  glides' states, the envelope and the DC blocker's state in Y (`y_init`; r4 waits on a state while r3 goes on),
+  the inputs read beside an operation; *the library* (`lib/foldcore.asm`, 30 -> 28 words) takes its words from r3
+  and r4 as they come (it read five by displacement through r2), keeps the caller's Out and multiplies by it,
+  38 -> 23 cycles with its `rts` (by the count below); *Fold's and Symm's glides* are an add and a mac on a knob
+  word that is the value / 512 (`value << 7`, `value << 5`: the same to the bit as s + (K - s) / 512). Code: Fold
+  35 -> 24 words, StrikeFold 79 -> 46; X 14 -> 11 and 21 -> 18 words, Y 0 -> 4 and 5. The 68k package is 194 bytes
+  larger (48,700 -> 48,894: the parameter laws of the two shifts and of Mode's address), 260 bytes less are left
+  in the flash (91,984). A glide in turns (a knob a sample) was counted and is dearer: the turn's branches cost
+  more than the two glides they would spare.
+  *The count*: `g1rom.cycles()` took a call for 4, the routine with its `rts` as 1, and 4 more; G1-Emu's profile
+  (`G1_CYCPROF=0 G1_JITBLOCK=1`) says 3 for the `jsr`, a `jsr (r1)` too, and 3 for the `rts`, and that is what it
+  counts now: 3 of the cycles each module lost (the old code is 90 and 140 by it). The profile's own sum for the
+  new code, the demos playing: 49.00 and 71.00 cycles a sample (Fold wrapping 46). It reads a `jsr (r1)`'s
+  entries after `@to`, as a `bra r1`'s labels; `make_nme_data.py` finds the library of such a call.
+  *The assembler*: `tools/dspasm.py` looks up an instruction its index leaves out ($600000 up: a double move,
+  `x:(r3)+,a y:(r4),y0`, or a memory move to an address register) by dspdis among the words with its operation's
+  low byte, when a source has one.
+  *The same words*: the build before (next, 5ef1105) and this one in G1-Emu's bench, each recording compared word
+  for word (24 bits). Fold: 17 settings with a fixed signal through an AudioIn (Fold 0 to 127, Symm 16 to 127, Out
+  0, 1, 64, 110, 127, both modes) the same at lag 0; its demo and 5 more settings with the OscA, 7 with three
+  oscillators (In, CV, Symm CV; CV amt and Symm amt 0 to 127, both modes), the module before it into CV (its word
+  0): the same at one lag each (a build's patch starts some samples sooner). StrikeFold: 17 settings with the OscA
+  (Fold 0, 19, 38, 60, 100, 127, Symm, wrap, Out 0, 1, 64, 110), 6 with three oscillators, 8 with its strikes from
+  an oscillator in the chain (Decay 0, 70, 96, 115, 127; with CV and Symm CV; wrap), the module before it into
+  Strike, DirtySpike into it with its Symm swept (check_dirtyspike's pair): the same at one lag each; a strike
+  from the keyboard at Decay 70, 96 and 115: the same. The knobs moved by the editor's messages with a constant
+  at In, a step each 120 ms (Fold, Symm, Mode, Out; 18 and 17 steps): the same words in every stretch between two
+  steps, each at a lag of its own (-28 to +23 samples: when a step reaches the DSP is the 68k's matter). Out
+  stepped 72 times while the sound plays (three runs: Fold with the fixed signal and with the OscA, StrikeFold with
+  the OscA): the steps that reached the DSP on the same sample in both builds (2 of Fold's with the fixed signal,
+  10 of StrikeFold's; rising and falling) give the same words through the glide; the others differ for at most 38
+  ms after the step, by at most 6 % of the signal's peak (a step up to 28 samples apart on a glide of 5 ms), and
+  are the same words again before the next. Through an AudioIn StrikeFold's recordings differ (11 settings of 12;
+  they were the same before the library's last three cycles went), and so do two builds of one DSP code (this one
+  with `G1MODS_PARAMS=own`, Fold at 96): an AudioIn's recordings are no measure (NOTES.md).
+  With a played note (the demos, note 60; a struck StrikeFold; StrikeFold at Fold 100) the note-on's moment
+  differs: peaks and RMS the same to 0.001 dB, the 40 largest partials within 0.03 dB.
+  `check_fold.py` (15 of 15) and `check_strikefold.py` (11 of 11; its library case now looks for `jsr (r1)` in a
+  chain and fold_core's address in that DSP's X memory) pass, and run on the build before they print the same
+  figures line for line but the residues that move with the phase a played note starts at (a second harmonic
+  at -99 or -90 dB, a mean of 0.00002 or 0.0001 of the peak, 555 or 554 jumps); the glides' largest step is
+  0.000015 and 0.000023 in both. `check_morph.py` (`G1MODS_MORPH_ALL=1`, patch 3: ctrl-send, fold, tzfm,
+  strikefold; 22 parameters, 0 differ, rack and 3.03b); `check_live_add.py` (patch 3); `check_dirtyspike.py`;
+  `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`, `check_nme_data.py` against NME's layer
+  (branch `fold-cycles`: only the two cycles change). The demos with every knob moving (120 and 136 moves, Mode
+  among them, StrikeFold struck six times) on the 3.03b as `os =`, the 68k's registers poisoned a5a5a5a5 and 0:
+  no HANG, the same recording both
+  ways. Not on a real G1: there `move a1,a` and a P address in an X word are to be heard first.
+- [Follow] zombieFredrik, Claude: **Follow lets go at the bottom, as the DPO's does** (Fredrik, from its manual: at 0
+  % FOLLOW VCO A is independent of VCO B). The law is a table now: 127 at once, 126 to 24 as before (1 ms to 0.36 s,
+  12 steps an octave), below 24 a curve that leaves that line without a bend (1.5 s at 15, 7.7 s at 8, 24 s at 4, 57
+  s at 1), and at 0 the hold: g is 0 and the output stays on the pitch it had; a CV that takes Follow below 0 holds
+  too, and raised again it glides on from there. g is applied as a shift of the 48-bit product (S += ((V - S)(1 - F /
+  2)) 2^-s), so the slow end keeps all its digits (a 24-bit g had 1 or 2 bits left there). The log's cubic is a
+  quintic and the power's a quartic (0.02 and 0.01 cent): a held output is the old pitch within those, and with the
+  cubic it was 0.6 cent off and moved with the master. 62 -> 71 cycles, 12 -> 15 X words, the package (510 bytes
+  for Follow), a 512-byte table in the flash. `check_follow.py` rewritten (each step a run of its own, Follow at 127
+  until 50 ms before it; tau fitted to the glide, the LFO slowed to 5.8 s a half for the slow end): tau up and down
+  at Follow 96 5.6/5.6 ms, 80 13.5/13.5, 72 22.3/22.3, 64 34.1/34.1, 48 89.0/89.0, 32 215.5/215.5, 24 356/356, 20
+  575/575, 16 1.21/1.21 s, 12 2.94/2.94, 8 7.72/7.72, 4 23.97/23.97, 1 56.74/56.74 s, each the one-pole's within
+  0.1 %, up/down 1.000 (0.998 with the cubic), no stall; Follow 0 holds within 0.032 cent for a second while the
+  master is an octave away, and Follow 64 then glides on at its tau; Follow 24 with the CV at -40 the same (0.030
+  cent, on at Follow 24's tau); CV +-8, nothing in Mst, moving knobs as before. `check_morph.py`
+  (`G1MODS_MORPH_ALL=1`, patch 18, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`,
+  `check_web_bundle.py`, `check_nme_data.py` against NME's layer (branch `follow-hold`; only the cycles change).
+  The demo with Follow, CV amt and Knob 1 moved, Follow at 0 for a while, on the 3.03b as `os =` with the
+  registers poisoned a5a5a5a5 and 0: no HANG, the same recording both ways. Not on a real G1.
+- [strikefold] zombieFredrik, Claude: **its display draws the VCA**: the fold-display gets `vca="0.3" hold="3"` (NME 6684f20 reads them): below 0.3 of Fold only the level moves (at 0 nothing), then the folds, the top held as the sound has it. Fredrik: the old picture showed folds where the module was silent.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike: the first spike back, only a moved spike protected; Drive
+  glides.** R17's smooth bump (the entry below) is withdrawn: Fredrik played it on a plain OscA sine and it sounded
+  nothing like the first DirtySpike ("hela modulen låter skit"): the model changed the formula (a flat-topped bump,
+  a crossfade for Shape 0-64) and lost the sound. Now the first formula is kept, S = F(u - L) - F(u + L), F(d) =
+  v q^15, v = 1 - |d| held to 0..1, q = 1 - alpha (1 - vk^2), and only q's variable vk is protected: vk = max(0,
+  1 - zr), zr = z + p max(0, eps - z)^2 / (2 eps), z = k |d|; step = max(|u - u1| + |L - L1|, the same a sample
+  ago) (L's own motion counts: the mod bus moves Angle at audio rate), r = DUMIN / max(alpha step, DUMIN / 64), k
+  = 1 - p (1 - min(1, r)), eps = EPS0 / max(1, r), p = min(1, 16 (1 - |L|)) (the work repo's
+  `tools/dirtyspike_aa_model.py`, spike() and shape()). At Angle 127 (and 0) p = 0 and the output is the first
+  DirtySpike (3558474) word for word: written in v (X = PG v, W = max(0, v - X + E2), vk = max(0, v - X + PG - W
+  W2)), every term with p in it is 0 there. One reciprocal a sample in place of a division: m = x 2^e by clb and
+  normf, a cubic in x (within 0.18 %). The second half's limiter: T - 1.5 S goes into the multiply held, as the
+  first DirtySpike's, and what was cut is added after it; y over 1 takes Level on its own (|y| reaches 1.5 where a
+  moved spike meets the triangle's other sign). Drive glides now as the other knobs (Fredrik heard zipper noise
+  on it). Off the harmonics, a sine at Shape 64, Angle 127 / 100 / 70, bench (the model's; the first formula's): 82
+  Hz -54.0 / -55.5 / -57.5 (-54.0 / -55.5 / -56.0; -54.0 / -55.6 / -56.1); 330 Hz -62.4 / -56.1 / -55.1 (-62.5 /
+  -53.8 / -53.6; -62.5 / -26.7 / -24.5); 1.3 kHz -59.2 / -46.7 / -37.6 (-59.4 / -44.9 / -36.2; -59.4 / -10.3 /
+  -7.7); Shape 32 at 330 Hz -67.0 / -53.5 / -49.1 (first -67.3 / -43.3 / -38.2), Shape 127 -70.7 / -69.0 / -69.2
+  (first -71.2 / -43.7 / -42.8). A moved spike's peak falls
+  where the wave is steep (0.64 of the full level for a 349 Hz sine below Angle 120, 0.32 at 1.3 kHz and Angle 70):
+  band-limited. 190 cycles (103 for the first DirtySpike, 124 for R17), 185 words, 31 of X and 6 of Y: X words
+  read in parallel moves, the reciprocal's cubic in x itself (no offset), -p from the limiter, the Shape glide's
+  move folded. `check_dirtyspike.py`: the model is the new one (bench within 1 % of the full level); a new case,
+  the first DirtySpike word for word at Angle 127 (3558474 built from Git into a scratch ROM, Shape 0-127 and the
+  demo); No noise prints the first formula's figure beside the model's; the glide steps Drive too, and Angle at
+  Shape 0 (turned over) again; Shape 127's turning points counted as before R17. All ok (the
+  formula within 0.40 %; the first DirtySpike 0 samples differ in all 7 runs); check_morph (patch 18) and
+  check_live_add (patch 9) 0 words differ; check_nme_data, check_panel_lights, check_panel_frames,
+  check_web_bundle ok; the three demos with 60 knob moves per DirtySpike on the 3.03b (`os =`), poison a5a5a5a5
+  and 0: no HANG.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike's spikes no longer alias** (Fredrik heard noise, "det brusar").
+  Measured with an exact f0 (a rough f0 counts the high harmonics as noise and made it look the same at every
+  pitch): a sine through Shape 64 below Angle 127 put -27 dB of the sound off the harmonics at 330 Hz and -8 dB at
+  1.3 kHz, and the float formula gives the same, so it was the spike, not the arithmetic: (1 - |u - L|)^31 has a
+  corner at its tip, and its width in time shrinks with the wave's slope and pitch to a sample or two. Now each
+  spike is a smooth bump with no corner, (1 - (t q)^2)^16 with q = 16 Q |d| held to 1, whose width follows the
+  wave's step: Q = RC / max(du, DUMIN), du the larger of the wave's last two steps (two X words kept from sample to
+  sample), so a bump is never narrower than two steps of the wave; a slow wave keeps the first DirtySpike's width
+  (12 degrees of a sine at the top, its top a little flatter). Shape's first half is y1 = u + t (S - u) (the sine
+  at 0, the spikes at 64), its second half y1 + cc (T - 1.5 y1) as before but made at a quarter, so nothing is held
+  (it reaches 1.5 where a moved spike meets the triangle's other sign; Level's word is twice the level). Angle 127
+  is no longer the first version word for word. The float reference is the work repo's
+  `tools/dirtyspike_aa_model.py`; one 14-step division a sample (13 bits of Q: 16 would take 0.3 dB off the noise
+  at 1.3 kHz). Off the harmonics, a sine at Shape 64, Angle 127 / 100 / 70, bench (the formula's for a pure sine):
+  82 Hz -54.5 / -57.0 / -58.7 (-54.4 / -57.0 / -57.5); 330 Hz -61.3 / -59.4 / -58.9 (was -59 / -26.6 / -24.4);
+  1.3 kHz -42.1 / -57.4 / -58.6 (was -60 / -10.2 / -7.7); Shape 32 and 127 at 330 Hz -66 to -70. A saw still
+  aliases at its jump (-18 dB at 349 Hz, Angle 127 and 100; -31 at 70). Cycles cut while at it, the sound the
+  same: 124 (135 as first written, 103 before), 106 words, 21 of X and 3 of Y: X words read in the parallel moves
+  of the instructions that compute, the maxima as a + max(b - a, 0) so the last add leaves the carry clear (no
+  `andi`), t q squared in place of alpha q^2, the Level knob's words in the mix's moves. `check_dirtyspike.py`:
+  the formula is the new one (bench within 0.43 % of the full level for Shape 0-127 by Angle 127-0); a No noise
+  case (exact f0 by a least-squares line through the zero crossings, a pure-Python FFT of 2^17, within 4 dB of the
+  formula's and under -40 dB at 330 Hz below Angle 127); the saw's figure printed; Shape 127's turning points
+  counted above 2 % of the peak (the flat top leaves a ripple under 1 % in the notch); Angle's glide at Shape 64
+  (at Shape 0 Angle now does nothing); the saw sweep leaves out the jump's two samples (its step widens the bump
+  there). All ok; check_morph and check_live_add on the DirtySpike patches 0 words differ; demos with knobs moving
+  on the 3.03b (`os =`), poison a5a5a5a5 and 0: no HANG.
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike rebuilt with an Angle and a Drive** (Fredrik's decision after the
+  measurement below: a memoryless shaper puts its spike where the input peaks, so a fold after it can only swap
+  spikes, never move one). Angle (parameter 3, default 127) is the level on the input at which the spikes form, with
+  an Angle CV input (2, bipolar) and Angle amt (4): two narrowing bumps, a positive one where u = L and a negative
+  one where u = -L, each the old spike u q^15 made of its own variable (1 - |u - L| and |u + L| - 1, held to one
+  side). At 127 (L = 1) it is the old module word for word; turned down each spike becomes a pair sliding apart
+  towards the zero crossings, where the positive and the negative ones meet and cancel, and past them they cross
+  (at 0 the spikes are upside down on the peaks). With a saw the spike at the jump travels the whole cycle (its
+  negative twin the other way). A hypothesis about the DPO's Angle, to be checked on Fredrik's DPO. Drive
+  (parameter 5, default 0 = the old gain): u = In x 4 (1 + 3 Drive / 127), held to -1..1, so an input at a quarter
+  of an oscillator's level still makes the spike (Fredrik's first use: a sine after StrikeFold at Fold 27 made
+  nothing; at 60 % of full level the old u^31 was gone). Shape, CV amt and Level keep their indexes. Panel five
+  rows: Shape big, Angle, Drive, Level; the two CV pairs on the bottom row with In and Out. Cost 103 cycles (was
+  72), 102 words, 16 of X and 3 of Y: the two spikes' q^15 made side by side in a and b, the triangle last (its sums
+  in the same order, so the old words hold), u kept in r1 (audio rate). The package grows by 212 bytes. Checked in
+  G1-Emu: the old ROM and the new at Angle 127 give the same words (Shape 0, 32, 64, 96, 111, 127 and the demo, 86,000
+  samples each, at the lag the boots differ by); `check_dirtyspike.py` (the old cases at Angle 127, all ok, and new
+  ones: the output within 0.0036 of the full level of the formula's for Shape 0-127 by Angle 127-0; Angle swept
+  with a sine, every spike within 4.1 deg of the formula's place, two of each sign in every period with L in
+  0.05-0.97, the positive ones seen from 1 to 359 deg, at most 3.9 deg a period; with a saw within 3.7 deg, one of
+  each sign, seen from 5 to 355 deg, 402 of 404 steps with L; the peak 0.81-0.92 of the output's, 0.50 where they
+  meet; Angle CV beyond either end is the end's words, Angle amt 0 nothing; Drive at 25/50/75/100/150 % input: the
+  spike gone at Drive 0 below full level, back with Drive 127/43/14 (peak 1.00, high share 0.55/0.52/0.54 of 0.55),
+  150 % clipped to the full level; 86 knob moves on both DirtySpikes, no HANG). The demo `dirtyspike-angle.pch` is
+  new (one LFO on Angle of a sine's and a saw's DirtySpike); the StrikeFold-first case of the earlier entry today is gone with
+  its patch. `check_morph.py` (`G1MODS_MORPH_ALL=1`, its patch 18), `check_live_add.py` (its patch 9),
+  `check_nme_data.py` against NME's layer (branch `dirtyspike-angle`), `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`; the three demos with their knobs moving on the 3.03b (`os =`,
+  all+panel, poison a5a5a5a5 and 0): no HANG. Not on a real G1.
+- [Fix] zombieFredrik, Claude: **Mix1-1A's Ch 1 follows a morph as a switch** (Animatek's module, a commit of its own
+  so it can be backed out): its +$10 was the Mixer (3)'s level law, which moved smoothly through the level curve and
+  turned Ch 1 on a third of the way through a morph from 0 to 1. `mixer3_morph_law` gives a Mixer-based type's
+  switches the OS's stepped table law ($11554C) over the Mixer's own words; Level keeps the Mixer's law. The last
+  WRONG of `G1MODS_MORPH_ALL`: patch 1 now 0 differ on the rack and the 3.03b; check_mix1_1a OK.
+- [Follow] zombieFredrik, Claude: **Follow, a glide on a master line** (frame8's variant 43, audio; Fredrik: the
+  PLL captures and settles but does not glide, "den ska ju glida som den gjorde innan"). Mst and CV in, Mst out; Follow
+  (127 at once, 126 to 0 a time constant of 1 ms to 1.45 s, 12 steps an octave) and CV amt (a full CV 16 octaves of the
+  time). From TZFM's Lag of 256a7fc, a one-pole on the pitch in 48 bits, but the log is a cubic within the octave (1.1
+  cents, exact at both ends: continuous across octaves) where Lag had Mitchell's straight line, and the output is the
+  master times 2^(S - V), the way still to go (a cubic, 0.25 cent), so a held pitch is the master's whatever the log's
+  error. With Mitchell's line both ways the glide in cents is not the same up and down (worked out, not measured:
+  halfway an octave up at 0.53 tau, down at 0.88). 60 cycles, 12 X words, 58 P words; the package grows by 490
+  bytes (48,468 of 65,536 with the R images' options). Checked in G1-Emu: `check_follow.py` (a MasterOsc stepped an octave by an LFO's square, a
+  slave on it and one behind Follow): Follow 127 within 0.04 cent of the master through the steps; t50/t90 up and
+  down at Follow 96 (4.0/12.9 and 3.8/12.8 ms), 80 (9.5/31.1, 9.3/31.0), 64 (23.8/78.7, 23.6/78.6), 48 (61.9/205.2,
+  61.8/205.3), 32 (150/497, 150/498), 16 (380/1258, 378/1258), 0 (995/3298, 993/3302), each within 1 % of the
+  one-pole's, t90 - t50 up/down 0.997-0.998; no stall (Follow 48 ends 0.003 and 0.006 cent off, Follow 0 3.4 cents 8.5 s
+  after the step up, a one-pole's 3.4); CV +-8 as Follow 72 and 24 (22.4 against 22.3 ms, 354 against 357);
+  nothing in Mst E4 (-0.05 cent); Follow moved while it glides, no HANG. `check_morph.py` (`G1MODS_MORPH_ALL=1`,
+  its patch 16, rack and 3.03b), `check_panel_lights.py`, `check_panel_frames.py`, `check_web_bundle.py`,
+  `check_nme_data.py` against NME's layer (branch `follow`). A lab image F (3.03b, all+panel, through the Key's boot
+  ROM onto R8's flash) plays `follow.pch` with Follow, CV amt and Knob 1 moved: no HANG. Not on a real G1.
+- [dirtyspike] zombieFredrik, Claude: **the DPO's Angle the other way round: a fold with Symm swept before the spike.**
+  The coordinator's hypothesis (2026-12-15): on the DPO, Angle moves the core before the spike is shaped, and a
+  triangle crossing the fold's levels moves those points in time as the offset changes. Measured in G1-Emu with
+  `dirtyspike-angle.pch` (an OscA's triangle into StrikeFold at Fold 88, an LFO on Symm CV, DirtySpike at 64 after
+  it), each spike followed from one period to the next: a spike now glides, 81 deg at most before it is gone and
+  another takes over (two or three a period), where with the spike before the fold none moved at all. With the
+  triangle (and with a sine) they move in pairs, apart and together, steps both with the CV and against it (two
+  thirds with it): a pulse width in time. With the OscA's saw all of them move one way (every step measured, against
+  the CV), up to 101 deg each, the next taking over: a march round the cycle as long as the CV moves one way. No single spike goes round the
+  whole cycle, so StrikeFold's Symm keeps its name. Fold at 72 does the same (about 84 deg). `check_dirtyspike.py`
+  measures it (a new case); the demo played on the 3.03b lab image (label S) with its knobs moving, no hang.
+
+- [Fold, StrikeFold] zombieFredrik, Claude: **a CV on Symm, and Symm's range a whole turn of the fold**, after the
+  DPO's Angle (its manual: Angle pushes the folder's input to one side; with a spike going in, swept slowly, it "will
+  push the Spike shape through-out the entire wave cycle"). Each gains a Symm CV input (bipolar) and Symm amt (Fold's
+  input 2 and parameter 5, StrikeFold's input 3 and parameter 6, after the old ones: old patches keep their places).
+  Symm was an offset of 0 to 0.5 (an eighth of the fold's period of 4), so it could only tilt the wave: it is 0 to 4
+  now (value / 32; 0 is still none, 64 the wave turned over), and Symm CV adds up to 4 either way at Symm amt 127
+  (an LFO's full swing: twice round the fold each way). In StrikeFold the offset comes after the top's hold, so the
+  flattened top turns with it. Panels five rows high: the Fold CV and Symm CV pairs on a bottom row with In and Out
+  (house rules: several modulation inputs make a row of their own); StrikeFold's Strike and its LED at the top left.
+  Cost: Fold 93 cycles (was 89), StrikeFold 143 (was 139). Measured in G1-Emu, DirtySpike's spike into StrikeFold with
+  an LFO on Symm CV: each period the part above the mean (the duty) goes from 0.14 to 0.86, and the peak sits at the
+  spike (about 85 deg) or at the turned-over one (about 265 deg), jumping between them as the offset passes a quarter
+  of the fold: a deep pulse width modulation and a move by half a cycle, not a glide of the spike round the cycle
+  (an offset into a symmetric fold cannot move a feature in time; model and bench agree). So Symm keeps its name.
+  Checked by `check_fold.py` (new: Symm 64 is Symm 0 turned over, sample for sample; Symm CV +-1/32 is Symm 16's and
+  Symm 112's wave, Symm amt 0 none), `check_strikefold.py` (the same at Fold 127, past the hold), `check_dirtyspike.py`
+  (the sweep above, `dirtyspike-strikefold.pch`), `check_morph.py` (`G1MODS_MORPH_ALL=1`, their patch),
+  `check_nme_data.py`, `check_panel_lights.py` and `check_leds.py strikefold` (Strike's LED kept), `check_panel_frames.py`,
+  `check_web_bundle.py`; and in a 3.03b lab image flashed through the Key's boot ROM (label S) the four demos played with
+  their knobs moving, no hang. The demos (`fold.pch`, `strikefold.pch`) are
+  unchanged: their new input is free and their new parameter 0. Not played on a real G1.
+
+- [dirtyspike] zombieFredrik, Claude: **DirtySpike, a new module (frame8's variant 42), a prototype**: a waveshaper
+  for a sine, after the Make Noise DPO's Shape (Fredrik: nothing stock makes the spike; the name is his). Shape
+  goes from the sine (0) through a thin spike (64) to a dirty triangle with a notch at each tip (127). In is taken
+  four times (an oscillator's sine fills -1..1) as u; the spike is u q^15 with q = 1 - alpha (1 - u^2), alpha =
+  (2 Shape)^2, so the sine narrows by degrees into u^31; past 64 the output is S + cc (T - 1.5 S), T a polynomial
+  in u, u^3, u^7, u^15 within 0.04 of a triangle from a sine, cc = 2 Shape - 1: the spike's part goes through
+  nothing at about 110 (the 5th harmonic's phase turns over, the level and brightness dip) and ends turned over in
+  the triangle's tips. CV adds to Shape by CV amt, bipolar (an LFO's full swing at 127 sweeps the range); Shape
+  and Level glide (5 ms). Memoryless but for the glides: 72 cycles on every way (no branch), 72 words of code, 11
+  of X. Checked by `check_dirtyspike.py` in G1-Emu (9 cases): Shape 0 is the OscA's own sine at its own level
+  (harmonics below -82 dB); the share of the sound in the 5th harmonic and up 0.000, 0.023, 0.200, 0.417, 0.551
+  at 0, 16, 32, 48, 64, the spike at the sine's peak, its 3rd to 15th harmonics -1.3, -3.5, -6.8, -11.2, -16.8,
+  -23.6, -31.7 dB against the 1st; 127 at 0.71 of the peak with six turning points a period; the 5th harmonic in
+  phase at 64 and turned over at 127, the dip at 111; CV both ways, CV amt 0, Level, the glide, the demo patch.
+  Also `check_morph.py` (`G1MODS_MORPH_ALL=1`, its patch: ok), `check_nme_data.py`, `check_panel_lights.py`,
+  `check_panel_frames.py`, `check_web_bundle.py`. Not played on a real G1.
+
+- [Tests] zombieFredrik, Claude: **`tests/check_live_add.py`**: every module of the registry added to a running patch
+  with the messages NME sends (an empty patch, a NewModule each, then its parameters), against the same patch uploaded
+  whole, by every program word of the chain and the last word the 68k wrote at each X/Y address; and the order NME had
+  (a parameter before its module) must differ. From a patch built through NME's MCP bridge that played otherwise than
+  uploaded whole: the recorded PC Port stream had 24 parameter changes ahead of their module's NewModule, which the OS
+  drops; the OS side was right (a variant's subtype rides in its NewModule, its cables link live). The fix is NME's
+  (`live-add`). NOTES.md, 'A patch built live'.
+  All 48 modules, on the rack ROM and the 3.03b: 0 words differ live against whole; the old order differs in 7 to 1031
+  words a patch. Patches that get no voice together are split until they play.
+- [Tests] zombieFredrik, Claude: **`tests/check_panel_lights.py`**: every module's panel has the lights its OS type
+  sends (`led=`, `steps=`, `bits=` in build.py against the panel's `led`, `meter`/`led-array` and `led-step`), since one
+  missing shifts every LED after it in NME. 50 panels agree; on StrikeFold's panel before 80a2513 it fails. No emulator.
+- [Fix] zombieFredrik, Claude: **StrikeFold's panel has its Strike LED.** The OS sends one (Strike's last value
+  above 0) and NME's data names it, but the panel had no light, so NME counted one LED too few and every LED-bearing
+  module after StrikeFold in a patch showed its neighbour's LED (Fredrik in the emulator: an AD-Env's LED blinking
+  with nothing in its trigger). Found by comparing every module's OS LED/meter with its panel's lights; the rest agree.
+- [Fix] zombieFredrik, Claude: **Lucy's Steps, Fill and Rot follow a morph together.** Each of the three
+  knobs' routine writes what the three make together (Fill held at Steps, the count's start (Rot * Fill) mod
+  Steps) and read the other two from the module's record at +5 of a parameter's eight bytes: the knob's own
+  value, which a morph does not change. With two or three of them in a morph group each routine took the
+  others' patch values (Steps 15 to 31 and Fill 16 to 32 by the morph left Fill's word at 16, by hand 32).
+  They read +3 now, the value in use, which the OS keeps with the morph's included (and with a hand's, as
+  before; measured in the bench's RAM). Found by `tests/check_morph.py`'s new `G1MODS_MORPH_ALL=1`: every
+  parameter of every module in `modules/registry.json` (47 modules, 323 parameters, 16 patches, the bare
+  frames left out), moved by the morph to 48 and to 127 and set by hand to what the law gives there,
+  compared by the words the 68k writes to the DSPs (G1_HPTRACE, decoded with the kernel's host commands) and
+  named by parameter with ten coded runs. Animatek's Mix1-1A is the one other module whose words differ
+  (its On, below the morph's top; reported, not changed here).
+- [PLL] zombieFredrik, Claude: **the PLL hears a band, not a low-pass.** On the lab image a TZFM hard-synced to an
+  OscA (a wave above zero most of the cycle) left it with no edges at all: two low-passes kept the DC and lost the
+  crossings. A third one-pole, and the edges on the second's less the third's: no DC, 12 dB an octave above. In
+  the bench (an OscSlvE on its Mst, the note C4): a saw C4 locked in 34 ms; a TZFM with FM at 2:1 in 32 ms (178 ms
+  at Rate 24); the synced TZFM at its sync's C#3 to 0.2 cent (it locked on the 4th harmonic with the band of two,
+  and never with the low-passes); a Swarm, a detuned cluster with no single pitch, wanders about it (+0.7 semitone
+  on average at Rate 24, +2.6 at 64). 84 -> 91 cycles, 12 X words. `check_pll.py`, `check_leds.py pll`,
+  `check_morph.py` pass.
+- [TZFM, PLL] zombieFredrik, Claude: **TZFM gets hard sync and nothing else; soft sync is a module of its own, the
+  PLL** (Fredrik: the complex oscillator "on the best modular way": a PortamentoA between the MasterOsc and TZFM's
+  Master already makes it follow late, a folder after it shapes it, so neither goes inside). The Lag and the
+  off/hard/soft Sync of the commit before are taken out; TZFM keeps its five parameters and gains a Sync input: a
+  rising edge there (below 0, then 0 or more) starts its cycle again, and with nothing plugged in nothing happens.
+  Its words are now read in their order through `(r3)+` (no displaced reads, no tail): **60 cycles where it was 75**,
+  Sync 7 of them. **PLL**, frame8's variant 41: an inner oscillator that chases the pitch of In and gives it out of
+  Mst as a MasterOsc's Slv does (the master's increment, T = 4 f / 96000), so any slave oscillator, Clavia's or ours,
+  follows it. At each rising edge of In (low-passed twice at a third of its own pitch, so a bright wave gives the
+  fundamental's edges) its phase is the error, or -1/+1 when it wrapped no time or twice (a frequency detector: it
+  finds the pitch from anywhere); the phase is pulled by g, the frequency by g^2/4 of itself, g = Rate + 4 CV.
+  Rate 0 holds; an LED while locked. 84 cycles on an edge's sample, 11 X words, 68 of code (91, 12, 74 since: the entry above). Checked in G1-Emu:
+  `check_tzfm.py` (the old cases without the cable, and with it 99.8 % of the power on the sync's harmonics),
+  `check_pll.py` (an OscSlvE on it at an OscA's pitch within 0.1 cent, there in 33 ms at Rate 64 and 428 ms at 16;
+  Rate 0 holds E4; a CV locks it at Rate 0; a fifth up; the OscA an octave up live; nothing in In: E4),
+  `check_leds.py pll` (lit locked, dark unplugged), `check_morph.py` (the PLL's Rate and TZFM's Pitch by morph, rack
+  and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer, `check_web_bundle.py`.
+- [TZFM] zombieFredrik, Claude: **Lag and Sync (off, hard, soft) on TZFM, a complex oscillator's carrier** (a
+  tester asked for a complex oscillator; branch `tzfm-complex`, a design that the next commit takes back to hard sync
+  alone, kept here for its figures). Parameters 6 and 7 of the frame, after the five, which keep their places; a
+  fourth input, Sync. Lag: a one-pole on the Master input's pitch in the log domain (Mitchell's: the octave from `clb`,
+  linear inside it, back by `normf`), S kept in 48 bits so a slow lag never stalls, 1 ms at 1 to 1.45 s at 127, 12
+  steps an octave; Sync: a rising edge multiplies the phase by 0 (hard) or 1/2 (soft, a pull that locks near a
+  multiple). The X words are read in their order through `(r3)+` (no displaced reads, no tail): 75 -> 88 cycles,
+  Lag 25 of them, Sync 9, the reads 21 fewer. Checked in G1-Emu: `check_tzfm.py` (the old cases, Lag 0 with the
+  master, Lag 61 and 85 later by 85 ms and 400 ms, as late up as down; Sync Off/Hard/Soft: 0 %, 99.9 %, 99.5 % of the
+  power on the sync's harmonics, Soft's strongest its second), `check_morph.py` with a TZFM case (Lag, Sync, Pitch;
+  rack and 3.03b), `check_frame8.py`, `check_nme_data.py` against NME's layer. The demo at Lag 0 and Sync Off has
+  the old pitch to the sample's period (the start moves by the longer load).
+- [Fix] zombieFredrik, Claude: **A morph moves our modules' parameters, as it moves Clavia's.** Fredrik
+  (G1-Emu's app, NME): Lucy's Fill in a morph group on Knob 1 did nothing; a Wave's parameter went to a wrong
+  scale. A morphed parameter is sent by the OS's morph (`$1144C4`), which takes its law from the type's `+$10`,
+  and ours had the donor's: ClkDiv's gave every parameter but the first a 0 at every position of the morph
+  (and while a parameter was in a group, turning it did nothing either), the Mixer (3)'s gave its level
+  curve's DSP words, which our routines took as values. Every type `control_type` and `audio_type` build
+  (frames, their variants, aliases, types of their own: all of zombieFredrik's and Animatek's) now has a
+  `+$10` of its own (`morph_law`: ten bytes a type and one shared routine) that answers the OS's plain law
+  (`$115602`) with the parameter's own maximum, so the morph hands our routines plain values and they do
+  the law as for the knob. Lucy's Steps/Fill/Rot routine found the module through the caller's `a4`,
+  which the morph's own loops do not leave; it finds it from the request now (`$110666`, `$11067E`). New
+  `tests/check_morph.py`: eight parameters (a Constant and an OscA of Clavia's; Slope's Level, frame8
+  control; Lucy's Fill, frame16; Level's Amount, type 42; Wave's Pitch, a ratio law, and its Bank, frame8
+  audio; the Scale Quantizer's Scale, a table) moved by the editor's morph value, by the patch's and by Knob
+  1, each as with the value set by hand, back at its base when the morph is taken off, no 68k hang; on the
+  rack ROM, on the 3.03b (`os =`) and on the 3.03b flashed through the Key's boot ROM. Before the fix (the
+  same check on 302c80a, rack ROM: 16 wrong) the two of Clavia's followed and none of ours: Slope's Level,
+  Lucy's Fill, Level's Amount and the Scale stayed at their base or 0, Wave's Pitch stopped (0-1 Hz for
+  523) and its Bank went to another bank. `check_lucy.py`,
+  `check_panel_frames.py` pass. The package grows by 1,032 bytes (`all`). NOTES.md, "Morphs on our types",
+  also has an NME fault found on the way: taking a parameter out of a morph group sends nothing to the synth.
+
+- [slope] zombieFredrik, Claude: **Slope, a new module (frame8's variant 40), a prototype**: a slope
+  generator after Serge's slope generator and Buchla's 281, at control rate. In is followed at Rise's speed
+  up and Fall's down (a slew); Trig starts a rise from where it is (Once: rise then fall; Hold: up while the
+  gate is high; Cycle: again at each end, an LFO of 0.025 to 480 Hz); Both, 8 units an octave, shortens or
+  lengthens both times; Out (0 to the logic high, times Level), EOR, EOC. Rise and Fall 1 ms x 20000^(v/127)
+  (1 ms, 147 ms at 64, 20 s); Shape a rate that depends on the level, so the time is the same at any shape and
+  a fall is its rise backwards (the middle of a rise at 0.889, 0.5 and 0.111 of the top at 0, 64, 127). The
+  times are a table in the 68k (one word, a shift and a mantissa, so 20 s still moves), Shape's two words and
+  Mode's three masks are written by their routines. 64 words, 14 of X, 69 cycles a tick (Both costs 4); the
+  LED reads the value's own word through a new `above` threshold in `led_routine` (other LEDs' bytes
+  unchanged). The code avoids `add y,b`/`sub y,a`: G1-Emu's JIT reads a 48-bit `y` (or `x`) stale when y0/y1
+  was written earlier in the same block (jitdiff shows it on any such pair; the first draft stuck at one
+  step in the bench), so v's two words go through an accumulator. Checked by `check_slope.py` in G1-Emu (18
+  cases: times at 0, 64, 127, shapes, Once, Hold, Cycle, EOR/EOC tick by tick, slew, Both, Level), by
+  `jitdiff` on its words (blocks of 1 to 32), and by `check_leds.py`, `check_nme_data.py`,
+  `check_web_bundle.py`, `check_panel_frames.py`. The package grows by 1,010 bytes. Not played on a real G1.
+- [cartesian] zombieFredrik, Claude: **the switches' routine reads the values in use** (the record's +3, not the knob's
+  +5), as Lucy's does since 831d58e: a morph writes +3 only, so morphed switches or Off were not seen. check_cartesian OK.
+- [cartesian] zombieFredrik, Claude: the panel's "Off" label is gone (Fredrik): Skip / Wait say it themselves.
+- [cartesian] zombieFredrik, Claude: **Off: Skip or Wait, what a cell switched off does** (Fredrik). Skip (0, the
+  default) is as before: a clock goes past an off cell. Wait (1): a clock lands on every cell in order, on or off;
+  on an off cell Gate stays low (a rest) and Out holds the last cell that was on, while the cell (X, Y, the step
+  LED) moves onto it; with every cell off it still walks, silent; Rst goes to the first cell, on or off, and the
+  next clock plays it (a rest if off). The switches' 68k routine (now also Off's) writes every window whole in
+  Wait and a new X word ON (bit c: cell c on); the DSP gives an off cell no gate and keeps VCELL, the cell Out
+  plays. Dearest tick 175 -> 189 cycles, 186 words of code, X 116. Parameter 34 Off; the panel's Skip/Wait
+  buttons with a label Off at the top. check_cartesian.py 75/75 (Wait: a path with cells off, XY and a path with
+  Clk Y, X and Y against the model, the gate and Out against it, Rst onto an off first cell, every cell off, Off
+  and On turned while it plays).
+- [cartesian] zombieFredrik, Claude: **the cell switches are the step LEDs** (Fredrik: one control, not a switch and
+  an LED): each On button lights red while its cell plays (NME's new `led-step` on a button, NME branch buttonled);
+  the sixteen separate LEDs are gone.
+- [cartesian] zombieFredrik, Claude: **One control, Path, instead of Mode and Path** (Fredrik in the emulator: two
+  choices confused). Mode is gone; Path is 0 to 16: 0 is XY (Clk X along the row, Clk Y down the column), 1 to 16
+  the sixteen paths in their order, walked by Clk X. Clk Y goes round the sixteen paths (after Rnd B, Rows) and
+  never to XY; Rst comes back to Path's own path. Path writes two X words (the path and whether it is one) from a
+  table, so the DSP code is the same: 175 cycles the dearest tick, as before. Parameters now 0-15 values, 16-31
+  switches, 32 Path, 33 Range (Cartesian never shipped). The panel's Path selector starts with XY; the Mode
+  buttons are gone. check_cartesian.py 48/48 (new: from Path 16 Clk Y goes round to Path 1, as the model).
+- [cartesian] zombieFredrik, Claude: **One LED by each cell, and the modes named XY and Path** (Fredrik in the
+  emulator: the row of sixteen LEDs under the grid did not say which cell; "Snake" was both a mode and a path).
+  The panel has sixteen one-LED led-arrays, each showing its own step through NME's new `first` attribute
+  (NME branch cartesian); the texts say XY mode and Path mode. Seen in the web designer.
+- [cartesian] zombieFredrik, Claude: **Fix: the switches' 68k routine calls the OS's X writer at the target's
+  address** (3.03b: $10D162), through `m68k()` as every hand-written routine, not the rack ROM's $10D142. In the
+  3.03b image (R7, never flashed) the first switch value at patch load hung the 68k (`write16 000004 pc 10c29e`:
+  $10D142 is inside another routine there, which writes through a null pointer). The module's own check runs on
+  the rack 3.03 ROM, where the old address is right, so only the image gate saw it.
+- [cartesian] zombieFredrik, Claude: **Cartesian, a new module (frame40's variant 4; 3 is retired), a Cartesian
+  sequencer**: a grid of four by four values, each with a switch that skips its cell. Cartesian mode: Clk X
+  along the row, Clk Y down the column, each wrapping; Snake mode: Clk X along one of sixteen paths (rows, rows
+  back and forth, columns, spirals in, out and the other way, diagonals, zigzag, pairs, corners, a torus
+  diagonal, every third, two scrambles; Path), Clk Y the next path from the same step (as the René's Snake has
+  Y-CLK choose the coordinate set). Rst: the first cell that is on, at once, and the next clock plays it
+  (Snake: Path's own path again). Out (the value times Range, as a unipolar knob's: not quantized), Gate (high
+  while the clock that moved is high, from a move that found a cell), X and Y (column and row, a quarter of a
+  logic high each); step LEDs carry the cell. Every move is one search: the switches' routine works out on the
+  68k (`cartesian_access.s`, 108 bytes, assembled with m68k-elf-as) which steps of each path are on, a word a
+  path, and the DSP turns that word to the step it is on and counts its leading zeros (`clb`); Cartesian mode
+  searches Rows and Cols cut to the row or column. One event a tick (Rst, Clk Y, Clk X). 175 words, 115 of X,
+  175 cycles on the dearest tick (215 in the first version; the edges walked with r2, the window turned as a
+  doubled word). The package grows by 1,718 bytes (44,660). `check_cartesian.py` in G1-Emu (poisoned
+  registers): a model of the module fitted to the cell after every edge in both modes, with switches off,
+  Clk Y, Rst and both clocks on one edge (Y first; X first does not fit), the Gate against the model's at
+  3,600 readings a run, each path's order with all cells on and with cells off, switches and a value turned
+  while it plays, X and Y, Range, Out against a unipolar Constant, every cell off holding, the step LEDs, and
+  the demo `cartesian.pch` (ClkGen, ClkDiv /5, Scale Quantizer, OscA, AD-Env): 46 of 46. Also `check_nme_data` (on
+  the NME branch `cartesian`'s layer), `check_panel_frames` and `check_web_bundle` pass. Not played on a real G1.
 
 ## 2026-12-14
 

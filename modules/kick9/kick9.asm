@@ -48,59 +48,59 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 123 -> 113 cycles on the chip's dearest way (103 ->
+; 99 as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt ph3                 ;       the dearest turn by the shortest way
     beq ph4
     cmp #<$2,a
     beq ph1
 ; === 2: the FM envelope's low-pass, the click's filter, the phase's step
     lua (r3+$5),r2
-    move x:(r2)+,y1
-    move x:(r2),a
     move x:(r3+$11),x0
     tfr x0,b
-    sub a,b
-    move b,x1
-    mac y1,x1,a
-    move a,x:(r2)+ a,y0     ;       y0 = the FM envelope, low-passed
-; --- the click: the slope less its low-pass, through a low-pass at 5 kHz, q 2
     move x:(r2)+,y1
     move x:(r2),a
+    sub a,b
     move x:(r3+$3e),x0
+    move b,x1
+    mac y1,x1,a
+; --- the click: the slope less its low-pass, through a low-pass at 5 kHz, q 2
     tfr x0,b
+    move a,x:(r2)+ a,y0     ;       y0 = the FM envelope, low-passed
+    move x:(r2)+,y1
+    move x:(r2),a
     sub a,b
     move b,x1
     mac y1,x1,a
-    move a,x:(r2)+
-    mac -y1,x1,b            ;       the slope less the low-pass's new value
+    mac -y1,x1,b a,x:(r2)+  ;       the slope less the low-pass's new value
     asr #$2,b,b
     move x:(r2)+,x0
     move x:(r2)+,y1
-    mac -x0,y1,b
+    mac -x0,y1,b x:(r2)+,a
     mac -x0,y1,b            ;       - (r + g) s1
-    move x:(r2)+,a
     sub a,b x:(r2)+,y1        ;       - s2
     move x0,x1              ;       x1 = s1
     move b,x0
     mpy x0,y1,b x:(r2)+,y1    ;       hp
     move b,x0
-    mpy x0,y1,b             ;       g hp
-    move a,x0               ;       x0 = s2
+    mpy x0,y1,b a,x0        ;       g hp; x0 = s2
     tfr x1,a
     add b,a                 ;       a = bp
     add a,b
+    tfr x0,a a,x1
     move b,x:(r3+$9)
-    move a,x1
     mpy y1,x1,b             ;       g bp
-    tfr x0,a
     add b,a                 ;       lp
-    move a,x:(r2)+
-    add b,a
+    add b,a a,x:(r2)+
     move a,x:(r3+$b)
 ; --- the phase: held at a quarter turn while the FM pulse lasts, else a step of the pitch by
 ;     1 + 3.5 Punch times the FM envelope, which decays
@@ -111,24 +111,23 @@
     move x:(r2),x0
     tfr x0,a
     mac -x0,y1,a
+    move x:(r3+$2b),b
     move a,x:(r2)+
     move x:(r2)+,x0
     mpy y0,x0,a
-    asr a
-    move #$10,x0            ;       1/8
+    asr a #$10,x0           ;       1/8
     add x0,a
-    move a,x0
     move x:(r2)+,y1
+    move a,x0
     mpy x0,y1,a
     asl a                   ;       F (1 + m) / 4: of a phase from -1 to 1
-    move x:(r3+$2b),b
     add b,a
     move a1,x:(r3+$2b)             ;       and it wraps
     bra join
 fpulse:
     sub #<$1,a
-    move a1,x:(r3+$f)
     move #$c0,x0            ;       -1/2
+    move a1,x:(r3+$f)
     move x0,x:(r3+$2b)
     bra join
 ; === 4: the tone filter, the output; a strike, or the pitch
@@ -140,14 +139,13 @@ ph4:
     sub b,a
     move a,x0
     mac x0,y1,b
+    move x:$0,y1            ; @in0  y1 = Trig
     move b,x:(r2)+ b,y0
     move x:(r2)+,x0
     mpy y0,x0,a
     move a,x:(r2)+
-    move x:$0,y1            ; @in0  y1 = Trig
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
@@ -167,20 +165,19 @@ ph4:
     mpy y0,x0,b
     move x:(r3+$3),y0           ;       the plain strike
     add y0,b
-    move b,x:(r3+$3a)
-    move b,x:(r3+$3c)
     clr a
     add #<$18,a             ;       24 steps: 1 ms of pulse
+    move b,x:(r3+$3c)
     move a1,x:(r3+$38)
     add #<$7,a              ;       31 steps: 1.3 ms of FM pulse
+    move b,x:(r3+$3a)
     move a1,x:(r3+$f)
     bra join
 ; --- the pitch: F0' = F0 * 2^(octaves): the octaves * 2^16 in a word, whole ones above the fraction
 nohit:
     move x:$0,x0            ; @in2  Pitch
     move x:(r2)+,y0          ;       1/6: a semitone is 2^-8, an octave 12 of them, / 128
-    mpy y0,x0,a
-    move #$fb,x0
+    mpy y0,x0,a #$fb,x0
     cmp x0,a
     tlt x0,a                ;       at least -5
     move #$6,x0
@@ -191,8 +188,8 @@ nohit:
     asr #$10,b,b            ;       b1 = the whole octaves
     and y0,a
     asl #$7,a,a
-    move a1,x0              ;       x0 = the fraction of an octave
     move x:(r2)+,y1
+    move a1,x0              ;       x0 = the fraction of an octave
     mpy x0,y1,a x:(r2)+,y1
     add y1,a
     move a,y1
@@ -201,26 +198,25 @@ nohit:
     move a,y1
     mpy x0,y1,a x:(r2)+,y1
     add y1,a x:(r2)+,x0       ;       2^fraction / 2
-    move a,y1
-    mpy x0,y1,a
-    asr #$4,a,a
     add #<$5,b
+    move a,y1
+    mpy x0,y1,a x:(r2)+,x0
+    asr #$4,a,a
     asl b1,a,a              ;       times 2^(octaves + 1)
-    move x:(r2)+,x0
     cmp x0,a
     tgt x0,a                ;       at most 840 Hz
-    move a,x0
-    move x0,x:(r3+$13)
-; --- the tone filter's factor, 4 f0 2^(9 tone), at most 1; Dirt, less by half the pitch
     move x:(r2)+,y1
+    move a,x0
+; --- the tone filter's factor, 4 f0 2^(9 tone), at most 1; Dirt, less by half the pitch
+    move x0,x:(r3+$13)
     mpy x0,y1,b
     asl #$8,b,b
-    move b,x:(r3+$14)
     asr a
+    move b,x:(r3+$14)
     move x:(r3+$1),b
     sub a,b
-    move b,x0
     move x:(r2)+,y1
+    move b,x0
     mpy x0,y1,a
     move a,x:(r3+$2a)
     bra join
@@ -239,28 +235,26 @@ ph1:
     sub b,a
     move a,x1
     mac y1,x1,b
+    tfr x0,a
     move b,x:(r2)+            ;       the attack noise
     move x:(r2)+,y1
-    move x:(r2),b
-    tfr x0,a
-    asr a
+    asr a x:(r2),b
     sub b,a
     move a,x1
     mac y1,x1,b
     move b,x:(r2)+ b,y1       ;       y1 = the phase noise
     move x:(r2)+,x0
     mpy x0,y1,a
-    asl a
-    move x:(r2)+,b
+    asl a x:(r2)+,b
     add b,a
     move a1,x1
     tfr x1,a                ;       the phase and Dirt's noise, wrapped
-    abs a
-    move #$40,b
+    abs a #$40,b
     sub a,b
     asl b                   ;       the triangle: 1 - 2 |phase|
     move b,x0
     mpy x0,x0,a x:(r2)+,y1    ;       the sine: t (a + b t^2 + c t^4)
+    tfr x0,b
     move a,y0
     mpy y1,y0,a x:(r2)+,y1
     add y1,a
@@ -270,22 +264,21 @@ ph1:
     move a,y1
     mpy x0,y1,a
     asl a
-    tfr x0,b
     sub a,b
-    move b,x1
     move x:(r3+$2a),y0
+    move b,x1
     mac x1,y0,a             ;       and Dirt's share of the triangle in its place
-    move a,x:(r2)+
-; --- the mix: - the VCA's output - (the click + the attack noise) by the transient envelope and Tone
-    move x:(r3+$e),a
     move x:(r3+$27),b
+; --- the mix: - the VCA's output - (the click + the attack noise) by the transient envelope and Tone
+    move a,x:(r2)+
+    move x:(r3+$e),a
     asr #$2,b,b
     add b,a
-    move a,x0
     move x:(r3+$34),y0
-    mpy y0,x0,a
     move a,x0
+    mpy y0,x0,a
     move x:(r2)+,y0
+    move a,x0
     mpy y0,x0,a
     move x:(r3+$37),b
     add b,a
@@ -294,8 +287,8 @@ ph1:
     bra join
 bpulse:
     sub #<$1,a
-    move a1,x:(r3+$38)
     move x:(r3+$3e),x0
+    move a1,x:(r3+$38)
     move x:(r3+$4),y1
     tfr x0,a
     mac -x0,y1,a
@@ -304,17 +297,16 @@ bpulse:
 ; === 3: the envelopes' low-passes, the VCA, the pulse
 ph3:
     lua (r3+$32),r2
-    move x:(r2)+,y1
-    move x:(r2),a
     move x:(r3+$3a),x0
     tfr x0,b
+    move x:(r2)+,y1
+    move x:(r2),a
     sub a,b
+    move x:(r3+$3c),x0
     move b,x1
     mac y1,x1,a
-    move a,x:(r2)+ a,y0     ;       y0 = the body's envelope, low-passed
+    tfr x0,b a,x:(r2)+ a,y0 ;       y0 = the body's envelope, low-passed
     move x:(r2),a
-    move x:(r3+$3c),x0
-    tfr x0,b
     sub a,b
     move b,x1
     mac y1,x1,a
@@ -322,24 +314,20 @@ ph3:
 ; --- the VCA: s = (wave - 0.6) e; 3 s / (2 + |s|) + 0.3 e. With S = s / 2 the gain 3 / (2 + |s|)
 ;     is 4 Q, Q = 0.375 / (0.5 + |S| / 2), and the output / 4 is S Q + 0.075 e
     move x:(r3+$2f),a
-    asr a
-    move x:(r2)+,x0
+    asr a x:(r2)+,x0
     sub x0,a
     move a,x0
     mpy y0,x0,a
-    move a,x1               ;       x1 = S
-    abs a
-    asr a
-    move #$40,x0            ;       1/2
+    abs a a,x1              ;       x1 = S
+    asr a #$40,x0           ;       1/2
     add x0,a                ;       (and the carry is clear for the division)
     move a,x0
     move #$30,a             ;       0.375
     rep #<$e
     div x0,a
     move a0,x0              ;       Q * 2^13
-    mpy x1,x0,a
+    mpy x1,x0,a x:(r2)+,x0
     asl #$a,a,a
-    move x:(r2)+,x0
     mac y0,x0,a
     move a,x:(r2)+
 ; --- the pulse (1 ms): the envelopes hold and the click's slope falls; after it they decay and
@@ -361,8 +349,7 @@ ph3:
     move x:(r2),x0
     move x:(r3+$1),a
     sub x0,a
-    move a,x1
-    tfr x0,b
+    tfr x0,b a,x1
     mac y1,x1,b
     move b,x:(r2)+
 join:
