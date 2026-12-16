@@ -204,8 +204,50 @@ RACK303B_ADDR = set(MICRO_ADDR) | {0x115602, 0x1156B0, 0x110666, 0x11067E,   # t
     0x1259C8, 0x1258DA, 0x12624A, 0x126398, 0x1266DC, 0x12682A, 0x126B90, 0x126CDE, 0x12703E, 0x12718C,
     0x12772C, 0x12787E, 0x1279E6, 0x127CC4, 0x127E1A}                        # the store's erases (below)
 # $124228: a master input's connection (a slave oscillator's: the master's increment, or E4's, 329.6 Hz,
-# when nothing is plugged in: measured, whatever the note), next to $124202; same code $20 up in the 3.03b. Not looked up in the Micro's OS
-# yet, so a module with a master input says "micro": false.
+# when nothing is plugged in: measured, whatever the note), next to $124202; same code $20 up in the 3.03b.
+
+# What the frames and the rest of the rack builds use, in the Micro's OS too (2026-12-16; NOTES.md, "Every module on
+# the Micro"). Read off the same alignment as MICRO_ADDR, and each one read in both disassemblies: the same code,
+# instruction for instruction, the only differences operands that name another of the OS's routines or variables, each
+# itself where the alignment puts it (tools/micro_check.py prints the first bytes; 13-16 of 16 equal, the rest such
+# operands). Kept apart from MICRO_ADDR so that RACK303B_ADDR (built from MICRO_ADDR above) is what it was.
+MICRO_ADDR_MORE = {
+    0x11D86A: 0x115EC8,     # ESC_READER, the section 91 reader
+    0x11B00E: 0x1136DC,     # ESC_SITE_91, its handler's jsr to it (jsr $115EC8 in the Micro)
+    0x11B000: 0x1136CE,     # ESC_SITE_LIVE, the end of sub-command $42
+    0x103E78: 0x10262C,     # ESC_SITE_INIT, the end of the instance initialiser
+    0x11DD08: 0x116366,     # ESC_SITE_WRITER, the module dump writer
+    0x11F23E: 0x11789C,     # ESC_SITE_PARAMS, the parameter dump writer's jsr to ESC_TYPE_OF
+    0x112B6E: 0x10BFD2,     # ESC_TYPE_OF (its slots' base the Micro's, below)
+    0x10B6AE: 0x104C94,     # ESC_LIVE_COMPILE (jsr $100A30 and $109ACA in the Micro: the rack's $100A8A, $110666)
+    0x115602: 0x10EA58,     # morph_law's law, a parameter of a few steps
+    0x1156B0: 0x10EB06,     # a morph that gives 0
+    0x11554C: 0x10E9A2,     # mixer3_morph_law: a table's stepped law
+    0x131B70: 0x12A174,     # the Mixer (3)'s +$10 (pea $14F142 / jsr $10E8DC in the Micro)
+    0x156A3C: 0x14F142,     # the Mixer (3)'s level table (data: 32 of 32 bytes equal)
+    0x124228: 0x11C842,     # a master input's connection
+    0x116874: 0x10FA3E,     # an audio type's LED
+    0x12349A: 0x11BAB4,     # the allocator's two checks of a DSP's P words (cmpi.l #3668,d0)
+    0x1237B6: 0x11BDCE,
+    0x15BD68: 0x154468,     # READ_X_PORTS = DSP_PORTS: the DSPs' host ports (data: 32 of 32 bytes equal)
+    0x110666: 0x109ACA,     # a slot's base, and its section's table of modules (Lucy's)
+    0x11067E: 0x109AE2,
+    0x1008B8: 0x100884,     # TICK_READ: move.l TICK,d2 in the timer interrupt
+}
+# The OS's RAM the rack builds name, in the Micro. RAM has no code to line up: each is read off the code that uses
+# it, as the type table was (every long in the rack's OS that lies in the variable, at its place in the Micro's
+# OS through the alignment: what the Micro has there, less the rack's value, is one offset for all of them).
+MICRO_RAM = {
+    0x1AB988: 0x175F40,     # SLOTS, 87 of 87 uses (and +$467A, the poly pointers, 36 of 36); the Micro has one slot
+    0x1AB91C: 0x175ED4,     # DSP_COUNT, 15 of 15
+    0x160CB0: 0x159398,     # ESC_PACKET_MASK, 8 of 8
+    0x1C57E0: 0x17DD70,     # TICK, 6 of 6 (and TICK_READ reads it)
+}
+MICRO_ADDR.update(MICRO_ADDR_MORE)
+# The ones the Micro does not have where the rack has them: Note Out's, Ctrl Send's and KnobCV's main-loop hook
+# ($100E6E 4/16, $1156BE 5/16: not the same code), the rack's panel ($10219E 0/16, the start message, the LCD) and
+# the store's erases (9/16 each: the Micro's flash code is its own). Those modules stay "micro": false; nothing of
+# ours is read from the Micro's flash after the boot, so the erases need no change there (MICRO_RUN below).
 # The OS addresses inside the assembled routines (noteout_poll.m68k, ctrlsend_poll.m68k): OS_FIRST, READ_X,
 # the MIDI OUT queue, and the slots' module pointers (SLOTS + COMMON, one immediate).
 RACK303B_CODE_CONSTANTS = (0x1156BE, 0x10C32E, 0x15E2D2, 0x1AB988 + 0x467A,
@@ -229,6 +271,8 @@ def osa(addr):
     if TARGET == "rack303b":
         assert addr in RACK303B_ADDR, f"${addr:06X} is not known in the 3.03b"
         return addr + RACK303B_SHIFT
+    if addr in MICRO_RAM:
+        return MICRO_RAM[addr]
     assert addr in MICRO_ADDR, f"${addr:06X} is not known in the Micro's OS"
     return MICRO_ADDR[addr]
 
@@ -242,6 +286,13 @@ def relocate_code(code):
     (TABLE_CODE_CONSTANTS) point into the moved one. The Micro does not take these routines."""
     code = bytearray(code)
     moves = [(c, c + RACK303B_SHIFT) for c in RACK303B_CODE_CONSTANTS] if TARGET == "rack303b" else []
+    if TARGET == "micro":
+        # the Micro takes readx.s (its two constants are known there); a routine naming any other of the rack's
+        # constants (Note Out's, Ctrl Send's, the panel's) is not on the Micro, and stops the build here
+        moves = [(c, osa(c)) for c in (0x15BD68, 0x1C57E0)]
+        other = [c for c in RACK303B_CODE_CONSTANTS if c not in (0x15BD68, 0x1C57E0)
+                 and c not in TABLE_CODE_CONSTANTS and c.to_bytes(4, "big") in code]
+        assert not other, f"a routine names ${other[0]:06X}, not known in the Micro's OS"
     if FRAMES:      # the type table is elsewhere in a build with escape frames: a routine that reads it reads that one
         moves = [m for m in moves if m[0] not in TABLE_CODE_CONSTANTS]
         moves += [(c, c - 0x1C3B00 + TABLE_MOVED) for c in TABLE_CODE_CONSTANTS]
@@ -312,7 +363,8 @@ ESC_SITE_INIT = (0x103E78, "4cdf 0c0c 4e75")           # the end of the instance
 ESC_SITE_WRITER = (0x11DD08, "182c 000e 1413")         # the module dump writer: move.b (14,a4),d4 / move.b (a3),d2
 ESC_SITE_PARAMS, ESC_TYPE_OF = 0x11F23E, 0x112B6E      # the parameter dump writer's jsr, and what it calls for the type
 ESC_PACKET_MASK, ESC_LIVE_COMPILE = 0x160CB0, 0x10B6AE  # the change mask of a patch in packets; the compile of a live change
-SLOTS = {"rack": 0x1AB988, "rack303b": 0x1AB9A8}       # the slots; a slot's module pointers at +$467A (poly), +$4C66 (common)
+SLOTS = {"rack": 0x1AB988, "rack303b": 0x1AB9A8, "micro": 0x175F40}   # the slots; a slot's module pointers at +$467A (poly), +$4C66 (common)
+LAST_SLOT = {"rack": 3, "rack303b": 3, "micro": 0}     # the Micro has one slot (its slot is $6000 bytes, its type table right after)
 
 
 # DSP libraries (NOTES.md, "Shared code: DSP libraries"): a module's code is copied into the chain once per
@@ -328,8 +380,8 @@ SLOTS = {"rack": 0x1AB988, "rack303b": 0x1AB9A8}       # the slots; a slot's mod
 # `jsr (r1)` too, the entry's address in an X word of the instance (`Build.library` gives it; the entries
 # named after "@to" on the line, for cycles()).
 P_BUDGET_SITES, P_BUDGET, P_END = (0x12349A, 0x1237B6), 3668, 0x1000
-DSP_PORTS = {"rack": 0x15BD68, "rack303b": 0x15BD88}    # the DSPs' host ports, a pointer each
-DSP_COUNT = {"rack": 0x1AB91C, "rack303b": 0x1AB93C}    # how many DSPs (a byte)
+DSP_PORTS = {"rack": 0x15BD68, "rack303b": 0x15BD88, "micro": 0x154468}    # the DSPs' host ports, a pointer each
+DSP_COUNT = {"rack": 0x1AB91C, "rack303b": 0x1AB93C, "micro": 0x175ED4}    # how many DSPs (a byte)
 
 
 def library_upload(at, data, count):
@@ -348,7 +400,6 @@ def library_upload(at, data, count):
 def set_frames(frames):
     """Builds with these escape frames from here on ([(frame type, parameters)], or None)."""
     global FRAMES
-    assert not frames or TARGET != "micro", "escape frames are not known in the Micro's OS"
     FRAMES = sorted(frames) if frames else None
 
 
@@ -430,7 +481,7 @@ def escape_code(frames, built=()):
     # custom values come: the packet road's own compile (bit 7) is for a slot that is not, and stops in the
     # middle of its uploads (found 2026-12-09: a patch of two packets with a common area, the subtypes in the
     # second). There the slot is linked again as a live change is, by the OS's routine for that, at once.
-    relink = [] if TARGET == "micro" else [
+    relink = [
         "b9fc" + f"{osa(ESC_PACKET_MASK):08x}", ("bcc.s", 0x66, "other"),    # cmpa.l #the packets' mask,a4 / bne.s
         "302c 0002 0240 00c0", ("bcc.s", 0x66, "done"),                     # its module dumps are in this packet: their compile comes
         "3f2f 0006", "4eb9" + f"{osa(ESC_LIVE_COMPILE):08x}", "548f",        # move.w (6,sp),-(sp): the slot / jsr / addq.l #2,sp
@@ -456,7 +507,7 @@ def escape_code(frames, built=()):
         # scan: the low byte, and no slot past D. With the whole word, a high byte that is not 0 made the scan
         # read at slots + $600000 and up, where no chip select answers: a real G1's CPU stops for good (the
         # hang at a quick restart, 2026-12-13).
-        "0241 00ff 0c41 0003 6302 4e75",                                    # andi.w #$ff,d1 / cmpi.w #3,d1 / bls.s / rts
+        f"0241 00ff 0c41 {LAST_SLOT[TARGET]:04x} 6302 4e75",               # andi.w #$ff,d1 / cmpi.w #3,d1 (the Micro: #0) / bls.s / rts
         "48e7 f8f0",                                                        # movem.l d0-d4/a0-a3,-(sp)
         "0281 0000 ffff c2fc 6000", "0681" + f"{slots + 0x467A:08x}", "2241",   # a1 = the slot's poly pointers
         "7600 7401",                                                        # d3 = changed; d2: two tables
@@ -605,7 +656,6 @@ class Build:
 
     def library(self, path):
         """A DSP library's entries {name: address in P}; the first module that names it places it."""
-        assert TARGET != "micro", "DSP libraries are not known in the Micro's OS"
         path = os.path.realpath(path)       # one file, one library, however a module spells its way there
         if path not in self.libs:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -689,7 +739,7 @@ class Build:
                 self._label()
         if not POLL_EVERY_TURN and TARGET != "micro" and osa(MAIN_LOOP_CALL) in self.calls:
             self._poll_gate()
-        if not READ_WAITS and TARGET != "micro":
+        if not READ_WAITS and not (READ_DIAG and TARGET == "micro"):   # (the diagnostic prints on an LCD)
             self._bounded_reads()
         reg = self.put(register_routine() + b"".join(self.register) + b"\xff\xff")
         if self.boot:       # the types first, then what else there is to do at boot
@@ -934,7 +984,7 @@ def mixer3_variant(b, new_type, code=None, code_patch=None, x_words=None, y_word
     if io:
         fields[0x18] = (io[0] << 24) | (io[1] << 16) | (io[2] << 8)   # parameters, inputs, outputs
     io = io or (3, 3, 1)
-    if params and TARGET != "micro" and any(m < 127 for _, m in params):
+    if params and any(m < 127 for _, m in params):
         fields[0x10] = mixer3_morph_law(b, [i for i, (_, m) in enumerate(params) if m < 127],
                                         max(m for _, m in params if m < 127))
     b.specs[new_type] = ([m for _, m in params] if params else [127] * io[0], io[1], io[2])
@@ -1546,8 +1596,7 @@ def control_type(b, new_type, asm, x_init, params=(), led=None, steps=None, bits
         fields[0x00], fields[0x04] = param_routines(
             b, [p.routine(b) for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
-        if TARGET != "micro":        # (the Micro's OS: its morph routines are not looked up)
-            fields[0x10] = morph_law(b, fields[0x1C], len(params))
+        fields[0x10] = morph_law(b, fields[0x1C], len(params))
     # led: the X word, or a dict of led_routine's arguments
     led_at = b.put(led_routine(**led) if isinstance(led, dict) else led_routine(led)) if led is not None else None
     meter_at = (b.put(value_routine(*steps)) if steps is not None
@@ -1629,8 +1678,7 @@ def audio_type(b, new_type, asm, x_init, params=(), x_words=None, masters=(), li
                 else b.put(write_audio_x_routine(p.x_word, p.transform))
                 for p in params])
         fields[0x1C] = b.put(param_table([(p.name, p.maximum) for p in params] + [("-", 127)] * (n_params - len(params))))
-        if TARGET != "micro":
-            fields[0x10] = morph_law(b, fields[0x1C], len(params))
+        fields[0x10] = morph_law(b, fields[0x1C], len(params))
     fields[0x0C] = b.put(connection_routine(inputs, [(o, w[0]) for o, w in sorted(outputs.items())],
                                             part=0, masters=masters,
                                             led=b.put(led_routine(**dict(led, audio=True)) if isinstance(led, dict)

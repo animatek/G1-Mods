@@ -5,6 +5,19 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-16
 
+- [micro, build] zombieFredrik, Claude: **the OS places the frames and the rest of the rack builds use, found in the
+  Micro's OS.** `MICRO_ADDR_MORE` (g1rom.py): the escape frames' seven places, the morph laws ($115602, $1156B0,
+  $11554C, the Mixer (3)'s +$10 and table), the master input ($124228), an audio type's LED ($116874), the allocator's
+  two P checks (DSP libraries), the DSPs' host ports, a slot's base and section table (Lucy), the timer's tick read;
+  `MICRO_RAM`: the slots ($175F40; the Micro has one, so the frames' scan stops at slot 0), the DSPs' count, the
+  packets' change mask, the tick ($17DD70). osa() knows both; escape frames, DSP libraries, morph laws and the bounded
+  X read (readx.s, its two constants relocated) are no longer refused on the Micro. `tools/micro_check.py` proves each:
+  the same code at both places, every byte that differs an operand naming another place that lines up (16 bytes);
+  each RAM variable by every use in the rack's OS whose place in the Micro is certain (79 of 79 for the slots, 31 of
+  31 for the type table's base, none against). Note Out's, Ctrl Send's and KnobCV's main-loop hook, the rack's panel
+  and the store's erases are not there (unchanged). Checked: micro_check exits 0; the twelve old types build and boot
+  in the Micro model with 3.09 (hang-tools' bench, G1_REGPOISON, G1_HANGCHECK); the rack builds (all+panel on the ROM
+  and on the 3.03b, all, HELLO+label) byte for byte as before. No real Micro.
 - [micro, build] zombieFredrik, Claude: **G1MODS_HELLO=1 and G1MODS_LABEL on the Micro**, in its own way (its two
   7-segment digits, no LCD): `system/hello/micro.s` runs before the OS's "3.0" at start (the jsr at `$10142E`, the
   Micro's start routine `$1013F6`): HELLO sweeps one lit segment around both digits (two rounds, 50 ms a step), then
