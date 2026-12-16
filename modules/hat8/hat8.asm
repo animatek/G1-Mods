@@ -41,12 +41,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 98 -> 91 cycles on the chip's dearest way (87 -> 84
+; as G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:(r3),x0            ;       whose turn it was
     tfr x0,a
     add #<$1,a
     and #<$3,a
-    move a1,x:(r3)
     cmp #<$1,a
+    move a1,x:(r3)
     blt phb
     beq phd
     cmp #<$2,a
@@ -59,29 +64,26 @@
     move x:(r2)+,y0
     mpy -y0,x0,b
     asl #$3,b,b
-    add b,a
-    move x:(r2)+,b
+    add b,a x:(r2)+,b
     sub b,a x:(r2)+,y1
     move x0,y0              ;       y0 = s1
     move a,x0
     mpy x0,y1,a x:(r2)+,y1    ;       hp; y1 = g / 4
-    move a,x:(r2)+
     move a,x0
-    mpy x0,y1,a
+    mpy x0,y1,a a,x:(r2)+
     asl #$2,a,a             ;       g hp
-    move b,x0               ;       x0 = s2
-    tfr y0,b
+    tfr y0,b b,x0           ;       x0 = s2
     add a,b                 ;       b = bp
     add b,a
-    move a,x:(r3+$6)
     move b,y0               ;       y0 = bp
+    move a,x:(r3+$6)
     mpy y1,y0,a
     asl #$3,a,a             ;       2 g bp
     tfr x0,b
     add a,b
+    move x:(r2)+,y1
     move b,x:(r3+$8)
     move x:(r3+$2c),b
-    move x:(r2)+,y1
     move x:(r2)+,x0
     move x:(r2),a
     add x0,a
@@ -97,11 +99,11 @@
     add x0,a
     add y1,b ifmi           ;       a square: 0.33 more while the phase is under 0
     move a1,x:(r2)+
-    move b,x:(r3+$2c)
     move x:(r2)+,y0         ;       x = x * $0343fd
     move x:(r2),x0
     mpy y0,x0,a
     asr a
+    move b,x:(r3+$2c)
     move a0,x:(r2)+
     bra join
 ; === B: the band-pass, the noise in its place, the VCA's x, the output
@@ -119,35 +121,30 @@ phb:
     move x0,y0              ;       y0 = s1
     move a,x0
     mpy x0,y1,a             ;       hp
-    move a,x0
     move x:(r3+$a),y1
+    move a,x0
     mpy x0,y1,a
     asl #$2,a,a             ;       g hp
-    move b,x0               ;       x0 = s2
-    tfr y0,b
+    tfr y0,b b,x0           ;       x0 = s2
     add a,b                 ;       b = bp
     add b,a
-    move a,x:(r3+$15)
     move b,y0               ;       y0 = bp
+    move a,x:(r3+$15)
     mpy y1,y0,a
     asl #$3,a,a             ;       2 g bp
     tfr x0,b
     add a,b
-    move b,x:(r3+$17)
-; --- v = bp + Noise * (noise / 2 - bp)
     move x:(r3+$14),a
+; --- v = bp + Noise * (noise / 2 - bp)
     asr #$5,a,a
-    sub y0,a
-    move a,x0
-    move x:(r2)+,y1
-    tfr y0,a
+    sub y0,a x:(r2)+,y1
+    move b,x:(r3+$17)
+    tfr y0,a a,x0
     mac x0,y1,a
-    move a,y1
+    abs a a,y1
     move y1,x:(r3+$22)
 ; --- the VCA's x / 64: v over 0, |v| / 40 under
-    abs a
-    move a,x0
-    tfr y1,b
+    tfr y1,b a,x0
     tst b
     bgt vpos
     move x:(r3+$1),y0
@@ -167,8 +164,7 @@ phd:
     lua (r3+$1c),r2
     move x:$0,y1            ; @in0  y1 = Trig
     move x:(r2),a          ;       a = its last value
-    move y1,x:(r2)+
-    tst a
+    tst a y1,x:(r2)+
     bgt nohit               ;       Trig was high already
     tfr y1,a
     tst a
@@ -182,15 +178,15 @@ phd:
     move x:(r3+$2),x0
     cmp x0,b
     tgt x0,b                ;       at most 1
-    move b,x0
     move x:(r3+$3),y0             ;       the knob: what an accented strike adds
+    move b,x0
     mpy y0,x0,b
     move x:(r3+$4),y0           ;       the plain strike
     add y0,b
+    move x:(r3+$2),a
     move b,x0
     move x:(r3+$5),b
     asr #$2,b,b
-    move x:(r3+$2),a
     sub b,a
     move a,y0
     mpy y0,x0,a
@@ -204,14 +200,11 @@ nohit:
     clr b iflt
     asl #$2,b,b             ;       a full control level (1/4) is 1
     move x:(r3+$2),x0
-    cmp x0,b
+    cmp x0,b x:(r2)+,y0
     tgt x0,b                ;       at most 1
-    move b,x0
-    move x:(r2)+,y0
     move x:(r2)+,a
-    sub y0,a
-    move a,y1
-    tfr y0,a
+    sub y0,a b,x0
+    tfr y0,a a,y1
     mac x0,y1,a
     move a,x:(r2)+ a,y0
     move x:(r2),y1
@@ -223,27 +216,25 @@ nohit:
 pha:
     lua (r3+$21),r2
     move x:(r2)+,x0           ;       x / 64 (x = 4 v over 0, v / 10 under), from turn B
-    tfr x0,a
-    move #$2,y0             ;       1/64
+    tfr x0,a #$2,y0         ;       1/64
     tfr x0,b
     add y0,b                ;       (1 + x) / 64 (and the carry is clear for the division)
     move b,y0
     rep #<$e
     div y0,a
+    move x:(r2)+,b
     move a0,x0
     tfr x0,a
     asl #$a,a,a             ;       x / (1 + x)
-    move x:(r2)+,b
-    tst b
+    tst b x:(r2)+,x0
     neg a ifle              ;       with v's sign
-    move x:(r2)+,x0
     add x0,a
-    move a,x0
     move x:(r3+$20),y1
+    move a,x0
     mpy x0,y1,a             ;       by the envelope
     asr #$2,a,a
-    move a,x:(r2)+
     move #$f8,b             ;       -1/16: no square high
+    move a,x:(r2)+
     move x:(r2)+,y1
     move x:(r2)+,x0
     move x:(r2),a
