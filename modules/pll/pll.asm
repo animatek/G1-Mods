@@ -37,12 +37,17 @@
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
 
+; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
+; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
+; register just written, wherever another order computes the same: 62 -> 60 cycles on the chip's dearest way (50 as
+; G1-Emu counts). A comment's part about a word that moved may stand a line off.
+
     move x:$0,x0            ; @in0  x0 = In
-    move x:(r3+$6),x1       ;       x1 = H
+    tfr x0,a  y:(r4),b      ;       b = the first
 ; --- In through three one-pole low-passes at a third of the NCO's pitch (c = H); the edges are the
 ;     second's less the third's, the fundamental's, not a bright wave's or an FM spectrum's
-    tfr x0,a  y:(r4),b      ;       b = the first
     sub b,a
+    move x:(r3+$6),x1       ;       x1 = H
     move a,x0
     mac x1,x0,b  x:(r3),a   ;       a = the second
     sub a,b  b,y:(r4)+      ;       the first kept (b before the sub)
@@ -85,8 +90,8 @@ edge:
     asr #$2,b,b
     move b,x0
     mpy y0,x0,b  x:(r3)+,x0 y:(r4)+,y0  ;  (g^2 / 4) e; y0 = the least (r3 past the LED)
-    move b,x0
     tfr x1,a  x:(r3)+,y1    ;       y1 = the most
+    move b,x0
     mac -x1,x0,a
     cmp y0,a
     tlt y0,a
