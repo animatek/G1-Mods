@@ -5,6 +5,11 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-17
 
+- [Build] Claude: **the 3.03b builds again** (`patch_rom.py ... 1-clavia-303b-os.bin`, the R images' recipe): the
+  Micro's poll gate had TICK_READ go through `osa()`, which the 3.03b does not know ($1008B8 is at one place in the
+  rack's and the 3.03b's OS), and the build stopped. Now only the Micro's is moved. Checked: R25's recipe from this
+  tree gives R25 byte for byte (sha256 a315d5bd81b977f8...). The micro-midi check had built from the rack ROM only.
+
 - [Micro] zombieFredrik, Claude: **Note Out, Ctrl Send and KnobCV on the Micro Modular**, so the Micro has every
   module the rack has (56 types). Their hooks found in the Micro's OS by the code around them (the main loop's
   call `$100B38`, the MIDI parser `$10EB14`, the MIDI OUT queue `$1569C0`, the parameter apply `$106D40`; the
