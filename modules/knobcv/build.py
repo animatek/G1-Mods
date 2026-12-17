@@ -2,6 +2,7 @@
 with the type module.json gives it."""
 import os
 
+import g1rom
 from g1rom import Param, control_type
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +17,8 @@ def build(b, new_type):
     127ths (knobcv.asm); the 68k reads it from the OS's main loop and gives the parameter the panel's knob
     Knob is assigned to its own value and that share of its range, to the DSP only (knobcv_poll.s). The main
     loop's first call is shared with Note Out's and CtrlSend's polls: they chain."""
-    poll = open(POLL, "rb").read()
+    # the Micro's (--defsym MICRO=1: one DSP, one slot); the OS's addresses in both are the rack's, relocate_code moves them
+    poll = open(POLL.replace(".m68k", "-micro.m68k") if g1rom.TARGET == "micro" else POLL, "rb").read()
     # the routine was assembled for this type (cmpi.b #TYPE,($0E,a2) where a module is checked again,
     # ($0E,a0) where it is found)
     for reg in ("2a", "28"):

@@ -44,7 +44,13 @@
         .equ MAX,        16              | modules followed at once
         .equ RAM_LO,     0x100000        | the RAM a module record can be in
         .equ RAM_HI,     0x1FFF00
+        .ifdef MICRO                     | the Micro Modular: one DSP and one slot (--defsym MICRO=1)
+        .equ DSPS,       1
+        .equ CURSORS,    0xFF            | the section and the index
+        .else
         .equ DSPS,       4
+        .equ CURSORS,    0x3FF           | the slot, the section and the index
+        .endif
         .equ SCAN_STEP,  8               | module pointers looked at a turn (1024 in all)
 
 | an entry, 20 bytes
@@ -145,7 +151,7 @@ scan:   movem.l %d7/%a4,-(%sp)
 s_next: move.w  S_CURSOR(%a5),%d2
         move.w  %d2,%d0
         addq.w  #1,%d0
-        andi.w  #0x3FF,%d0
+        andi.w  #CURSORS,%d0
         move.w  %d0,S_CURSOR(%a5)
         move.w  %d2,%d3
         andi.w  #0x7F,%d3                | the index

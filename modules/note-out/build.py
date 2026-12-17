@@ -2,6 +2,7 @@
 with the type module.json gives it."""
 import os
 
+import g1rom
 from g1rom import Param, control_type
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,8 @@ def build(b, new_type):
     Vel. The DSP only packs the gate's edges and the note into a word (noteout.asm); the 68k
     reads it from the OS's main loop and queues the MIDI (noteout_poll.s), so the main loop's
     first call is pointed at that routine."""
-    poll = open(POLL, "rb").read()
+    # the Micro's (--defsym MICRO=1: one DSP, one slot); the OS's addresses in both are the rack's, relocate_code moves them
+    poll = open(POLL.replace(".m68k", "-micro.m68k") if g1rom.TARGET == "micro" else POLL, "rb").read()
     # the routine was assembled for this type (cmpi.b #TYPE,($0E,a0), twice)
     assert poll.count(bytes.fromhex("0c28 00") + bytes([new_type]) + bytes.fromhex("000e")) == 2, \
         "noteout_poll.m68k is not for this type: tools/m68kasm.sh it with --defsym TYPE=" + str(new_type)

@@ -1022,7 +1022,7 @@ Seen in g1boot (the digits are what G1-Emu's Micro box draws, `microDigit`): swe
 nothing else says the OS's version). Not on a real Micro.
 
 **Every module on the Micro** (2026-12-16, branch `micro-all`). All of our modules but three are on the Micro
-now, the frames' variants included: 53 types (15 with a number of their own, 38 internal), in one image of
+now (and those three since 2026-12-17, below), the frames' variants included: 53 types (15 with a number of their own, 38 internal), in one image of
 276 KB against Clavia's 354,016 bytes. Three things made it:
 - **The OS places**, read off the same alignment (`MICRO_ADDR_MORE` and `MICRO_RAM` in g1rom.py,
   `tools/micro_check.py` proves them; table below). Each code address was read in both disassemblies: the same
@@ -1051,8 +1051,31 @@ now, the frames' variants included: 53 types (15 with a number of their own, 38 
 | the timer's tick read `$1008B8` | `$100884` | 10/16, operand the tick |
 | RAM: slots `$1AB988`, DSP count `$1AB91C`, packets' mask `$160CB0`, tick `$1C57E0` | `$175F40`, `$175ED4`, `$159398`, `$17DD70` | 79, 14, 5, 6 uses agree, none against |
 
-Not on the Micro (`"micro": false`, with `micro_why`): **Note Out, Ctrl Send and KnobCV**: their poll chains on the
-OS main loop's first call (`$100E6E` 4/16, `$1156BE` 5/16: other code in the Micro's OS). Nor the rack's panel
+**Note Out, Ctrl Send and KnobCV on the Micro too** (2026-12-17, branch `micro-midi`; until then `"micro": false`).
+Their polls chain on the OS main loop's first call, where the alignment was wrong (`$100E6E` -> `$100E14`, 4/16). Found
+by the code around the call instead: the Micro's main loop moves the same three addresses of the MIDI parser into
+a3/a5/a4, calls the parser, one more routine, then `pea (-6,fp)` / `jsr $100208` and the same event dispatch. What the
+polls name, each read in both disassemblies:
+
+| What (rack 3.03 ROM) | Micro 3.03b | Proof |
+|---|---|---|
+| the main loop's first call `$100E6E`, the routine it calls (the MIDI IN parser) `$1156BE` | `$100B38`, `$10EB14` | the same code after the Micro's own `movea.l #,a5` |
+| the MIDI OUT's byte queue `$15E2D2` (RAM) | `$1569C0` | its writer (`$101F44`, the rack's `$103790`) the same code; `+$300-$30C` as on the rack; 4 of 4 uses |
+| a parameter's value to the DSP `$10D8D8` (KnobCV) | `$106D40` | instruction for instruction, branches the same, the slots the Micro's |
+| the slots' common module pointers `$1AB988 + $467A` | `$175F40 + $467A` | as SLOTS above; the knob table at `+$5C36` in both (7 uses in the Micro's OS) |
+
+The polls are assembled twice: `*_poll.m68k` for the rack (the bytes as before) and `*_poll-micro.m68k` with
+`--defsym MICRO=1`, one DSP and one slot (the scan's cursor `$FF`, not `$3FF`, so it never reads the slots the Micro
+does not have); two bytes differ. Their OS addresses stay the rack's in both, and `relocate_code` moves every one the
+Micro is known to have. The gate in front of the chain (once a millisecond on the tick) is on the Micro too: it read
+TICK_READ at the rack's address and so had been left out there. The rack's `all+panel` is byte for byte what it was.
+**Checked** in the Micro model (G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1, G1_BOOTMS=8000): the three modules' own checks
+(`check_micro_modules.py`; Ctrl Send's edges now counted over 8 s, as the Micro starts the patch later: 2 in 4 s,
+5 in 8 s on both, the same CC); `check_micro.py` OK with the polls' state and the gate's tick left out of "the package
+unchanged", and a patch that only sends MIDI judged by its messages (the same kinds on the same channels as the
+rack's); `check_unknown_type.py` (a Micro build without Ctrl Send refuses it, ours takes it). Not on a real Micro.
+
+Not on the Micro: the rack's panel
 functions (`$10219E` 0/16; the Micro has no LCD) nor the store's erases (9/16: the Micro's flash code is its own;
 not needed, above). Every module fits one DSP alone (the dearest, Source, declares 353 cycles; one DSP has about 780).
 
@@ -1107,8 +1130,6 @@ the same on the rack. What the checks did not know about the Micro, and what cha
   own cases (sample for sample against the model within 64 words) hold there.
 
 **Not done.**
-- **Note Out, Ctrl Send and KnobCV are not on the Micro** (above). NME offers every module to a synth that says 3.09,
-  a Micro too (no list by model): these three as well, which a Micro does not have.
 - **Nothing here has touched a real Micro**, and nobody has one to try: an update to a Micro's flash is the rack's
   procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does; Clavia's own
   354,016-byte image reaches into sector 5 too, so the same sectors if they are 64 KB). The Micro's flash routines

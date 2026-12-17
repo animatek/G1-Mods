@@ -248,6 +248,12 @@ MICRO_ADDR_MORE = {
     0x110666: 0x109ACA,     # a slot's base, and its section's table of modules (Lucy's)
     0x11067E: 0x109AE2,
     0x1008B8: 0x100884,     # TICK_READ: move.l TICK,d2 in the timer interrupt
+    # Note Out's, Ctrl Send's and KnobCV's (2026-12-17). The alignment put the main loop's call at $100E14 (4/16):
+    # wrong. Found by the code around it instead: the same moves of a3/a5/a4 into the MIDI parser's variables, then
+    # jsr parser, jsr, pea (-6,fp), jsr $100208 and the event dispatch (andi.l #$FF00,d0; cmpi.l #$400...).
+    0x100E6E: 0x100B38,     # MAIN_LOOP_CALL: jsr MAIN_LOOP_FIRST, the main loop's first call
+    0x1156BE: 0x10EB14,     # MAIN_LOOP_FIRST, the MIDI IN parser (the same code; the Micro sets a5 itself first)
+    0x10D8D8: 0x106D40,     # APPLY_P, a parameter's value to the DSP (instruction for instruction, the slots the Micro's)
 }
 # The OS's RAM the rack builds name, in the Micro. RAM has no code to line up: each is read off the code that uses
 # it, as the type table was (every long in the rack's OS that lies in the variable, at its place in the Micro's
@@ -257,6 +263,8 @@ MICRO_RAM = {
     0x1AB91C: 0x175ED4,     # DSP_COUNT, 15 of 15
     0x160CB0: 0x159398,     # ESC_PACKET_MASK, 8 of 8
     0x1C57E0: 0x17DD70,     # TICK, 6 of 6 (and TICK_READ reads it)
+    0x1AB988 + 0x467A: 0x175F40 + 0x467A,   # SLOTS + COMMON, as the polls name it (one immediate)
+    0x15E2D2: 0x1569C0,     # the MIDI OUT's byte queue: its writer ($101F44, the rack's $103790) the same code, 4 of 4
 }
 MICRO_ADDR.update(MICRO_ADDR_MORE)
 # The ones the Micro does not have where the rack has them: Note Out's, Ctrl Send's and KnobCV's main-loop hook
@@ -302,12 +310,14 @@ def relocate_code(code):
     code = bytearray(code)
     moves = [(c, c + RACK303B_SHIFT) for c in RACK303B_CODE_CONSTANTS] if TARGET == "rack303b" else []
     if TARGET == "micro":
-        # the Micro takes readx.s (its two constants are known there); a routine naming any other of the rack's
-        # constants (Note Out's, Ctrl Send's, the panel's) is not on the Micro, and stops the build here
-        moves = [(c, osa(c)) for c in (0x15BD68, 0x1C57E0)]
-        other = [c for c in RACK303B_CODE_CONSTANTS if c not in (0x15BD68, 0x1C57E0)
-                 and c not in TABLE_CODE_CONSTANTS and c.to_bytes(4, "big") in code]
+        # every constant the Micro's OS is known to have moves there (readx.s's, the polls'); a routine naming any
+        # other (the panel's) is not on the Micro, and stops the build here
+        named = [c for c in RACK303B_CODE_CONSTANTS if c not in TABLE_CODE_CONSTANTS and c.to_bytes(4, "big") in code]
+        other = [c for c in named if c not in MICRO_ADDR and c not in MICRO_RAM]
         assert not other, f"a routine names ${other[0]:06X}, not known in the Micro's OS"
+        moves = [(c, osa(c)) for c in named]
+        if not FRAMES:      # the Micro's own type table
+            moves += [(c, c - 0x1C3B00 + 0x17C09C) for c in TABLE_CODE_CONSTANTS]
     if FRAMES:      # the type table is elsewhere in a build with escape frames: a routine that reads it reads that one
         moves = [m for m in moves if m[0] not in TABLE_CODE_CONSTANTS]
         moves += [(c, c - 0x1C3B00 + TABLE_MOVED) for c in TABLE_CODE_CONSTANTS]
@@ -753,7 +763,7 @@ class Build:
                 self._hello()
             if LABEL:
                 self._label()
-        if not POLL_EVERY_TURN and TARGET != "micro" and osa(MAIN_LOOP_CALL) in self.calls:
+        if not POLL_EVERY_TURN and osa(MAIN_LOOP_CALL) in self.calls:
             self._poll_gate()
         if not READ_WAITS and not (READ_DIAG and TARGET == "micro"):   # (the diagnostic prints on an LCD)
             self._bounded_reads()
@@ -834,7 +844,7 @@ class Build:
     def _poll_gate(self):
         """The main loop's chain of polls at most once every POLL_TICKS of the OS's tick (see TICK)."""
         tick = osa(TICK)
-        o = ram_to_rom(TICK_READ)
+        o = ram_to_rom(osa(TICK_READ))
         assert bytes(self.rom[o:o + 2]) == bytes.fromhex("2439") and int.from_bytes(self.rom[o + 2:o + 6], "big") == tick, \
             "the timer interrupt does not read the tick where it is expected"
         at = osa(MAIN_LOOP_CALL)

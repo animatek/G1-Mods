@@ -3,6 +3,18 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-17
+
+- [Micro] zombieFredrik, Claude: **Note Out, Ctrl Send and KnobCV on the Micro Modular**, so the Micro has every
+  module the rack has (56 types). Their hooks found in the Micro's OS by the code around them (the main loop's
+  call `$100B38`, the MIDI parser `$10EB14`, the MIDI OUT queue `$1569C0`, the parameter apply `$106D40`; the
+  alignment had the call wrong); the polls assembled a second time for one DSP and one slot (`--defsym MICRO=1`,
+  `*_poll-micro.m68k`); the poll gate on the Micro too (TICK_READ is relocated now). check_micro leaves the polls'
+  state and the gate's tick out of "the package unchanged" and judges a MIDI-only patch by its messages;
+  check_ctrl_send counts Send's edges over 8 s; check_unknown_type uses a Micro build without Ctrl Send.
+  Checked: the rack's all+panel byte for byte as before; in the Micro model the three modules' checks, check_micro
+  (OK, rack reference `all`), check_unknown_type (6 of 6). Not on a real Micro.
+
 ## 2026-12-16
 
 - [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the

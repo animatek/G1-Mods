@@ -3,8 +3,8 @@
 
     tests/check_unknown_type.py
 
-A build does not hold every type there is: the Micro's leaves out Note Out, Ctrl Send and KnobCV, and a rack or
-Key build may be made of fewer modules than the patches its owner keeps. NME offers every module to a synth that
+A build does not hold every type there is: a rack, Key or Micro build may be made of fewer modules than the
+patches its owner keeps (and the Micro's left out Note Out, Ctrl Send and KnobCV until 2026-12-17). NME offers every module to a synth that
 says 3.09, so it can send such a patch. What the OS must do is what Clavia's own OS does with a type it lacks:
 answer the packet with error 5 ("Stream execute error"), slot unchanged, and take the next patch as usual.
 
@@ -13,14 +13,13 @@ the same patch without the Ctrl Send (an LFOA alone, stock), in one boot (g1patc
 
 - Clavia's plain Micro OS and plain rack ROM (the reference; neither has type 122): error 5, then the stock patch
   taken;
-- our Micro image (G1_MICRO_IMAGE, or built here): the same;
-- a rack build without Ctrl Send (patch_rom.py flipflop, built here): the same;
-- a rack build with it (G1_RACK_IMAGE, or patch_rom.py all built here): the Ctrl Send patch taken (it is the
-  absence that is refused, not the patch).
+- a Micro build and a rack build without Ctrl Send (patch_rom.py flipflop, built here): the same;
+- our Micro image and a rack build with it (G1_MICRO_IMAGE, G1_RACK_IMAGE, or patch_rom.py all built here): the
+  Ctrl Send patch taken (it is the absence that is refused, not the patch).
 
 "Taken" is the OS's ACK with a pid; "refused" is its answer 7E 05 and no pid. G1_EMU_BUILD picks the bench (it must
 have G1-Emu's Micro model); G1_MODULES_XML the modules' descriptions (default out/nme-data/modules.xml, from
-tools/make_nme_data.py). Measured 2026-12-16 (R25): all five as above; the "every later upload rejected" seen
+tools/make_nme_data.py). Measured 2026-12-16 (R25, when the Micro's all had no Ctrl Send): as above; the "every later upload rejected" seen
 in NME after the error was its status line, which keeps the last error (the next patch fetched back from the synth
 was the one sent).
 """
@@ -83,13 +82,17 @@ def main():
             rack_all = os.path.join(tmp, "rack-all.bin")
             subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "all", RACK_ROM,
                             rack_all], check=True, capture_output=True)
+        micro_few = os.path.join(tmp, "micro-flipflop.bin")
+        subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "--micro", "flipflop",
+                        MICRO_OS, micro_few], check=True, capture_output=True)
         rack_few = os.path.join(tmp, "rack-flipflop.bin")
         subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "patch_rom.py"), "flipflop", RACK_ROM,
                         rack_few], check=True, capture_output=True)
         boot = {"G1_BOOTMS": os.environ.get("G1_BOOTMS", "8000")}    # a packed OS starts late
         micro_env = lambda img: dict(boot, G1_MODEL="micro", G1_OS=img)
         cases = (("Clavia's Micro OS", RACK_ROM, micro_env(MICRO_OS), False),
-                 ("our Micro image", RACK_ROM, micro_env(micro), False),
+                 ("a Micro build without Ctrl Send", RACK_ROM, micro_env(micro_few), False),
+                 ("our Micro image, with Ctrl Send", RACK_ROM, micro_env(micro), True),
                  ("Clavia's rack ROM", RACK_ROM, boot, False),
                  ("a rack build without Ctrl Send", rack_few, boot, False),
                  ("a rack build with Ctrl Send", rack_all, boot, True))

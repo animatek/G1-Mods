@@ -36,10 +36,10 @@ LFO_TO_SEND = "0 2 1 0 1 1 1 \n"
 PARAMS = "2 122 4 7 32 0 100 \n"
 
 
-def midi_out(rom, xml, patch, tmp, name, *args):
+def midi_out(rom, xml, patch, tmp, name, *args, seconds=4):
     pch = os.path.join(tmp, name + ".pch")
     open(pch, "w").write(patch)
-    out = subprocess.run([BIN, rom, pch, "--note", "-1", "--seconds", "4", *args], check=True,
+    out = subprocess.run([BIN, rom, pch, "--note", "-1", "--seconds", str(seconds), *args], check=True,
                          capture_output=True, text=True, env=dict(os.environ, G1_MODULES_XML=xml)).stdout
     m = re.search(r"^MIDI OUT: \d+ bytes(.*)$", out, re.M)
     if not m:
@@ -88,7 +88,9 @@ def main():
                         "--param-at", "2:1:2:1:100")
         report("Level 50 %: Value 100 goes out as 50", msgs == [(0xB0, 7, 50)], msgs)
 
-        msgs = midi_out(rom, xml, base.replace(LFO_TO_IN, LFO_TO_SEND), tmp, "send")
+        # 8 s for the edges: in 4 s the Micro's packed OS, which starts the patch later, sees two (2026-12-17: five
+        # in 8 s on both, the same CC)
+        msgs = midi_out(rom, xml, base.replace(LFO_TO_IN, LFO_TO_SEND), tmp, "send", seconds=8)
         report("Send: the knob's value on each rising edge",
                len(msgs) >= 3 and all(m == (0xB0, 7, 32) for m in msgs), msgs)
 
@@ -100,7 +102,7 @@ def main():
                 .replace(LFO_TO_IN, LFO_TO_SEND + "0 3 1 0 1 1 1 \n")
                 .replace(PARAMS, PARAMS + "3 60 2 0 100 \n")
                 .replace("2 CCOut\n", "2 CCOut\n3 NoteOut\n"))
-        msgs = midi_out(rom, xml, both, tmp, "both")
+        msgs = midi_out(rom, xml, both, tmp, "both", seconds=8)
         notes = [m for m in msgs if m[0] in (0x90, 0x80)]
         report("with a Note Out too: notes and CCs",
                len(notes) >= 3 and len(ccs(msgs, 0xB0, 7)) >= 3 and len(msgs) == len(notes) + len(ccs(msgs, 0xB0, 7)), msgs)
