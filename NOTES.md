@@ -2802,7 +2802,7 @@ STORE_P and APPLY_P, the same path a variation's recall takes.
   as before.
 - **What stays put in a variant**: what the stock rules keep (a switch, a mode, Out, In...) and, for ours, what
   sets it up (`MODS_SETUP`), now also what picks the data a module plays (Wave's bank, Speak's phrase, Cartesian's
-  path), what it listens to (KnobCV's knob) and what changes what it is (Op4's algorithm). So Fold keeps Out and
+  path) and what it listens to (KnobCV's knob); Op4's algorithm and Byte's formula move (2026-12-17). So Fold keeps Out and
   Mode, Chip and Slope their mode, Wave its bank, Speak its phrase and loop, Divider and Cartesian their buttons,
   Lucy her steps and loop. `make_curves.py --list` shows every type.
 - **Checked in G1-Emu**: `check_panel_frames.py` (randoms 1-3 of `both.pch` move Fold's and TZFM's free

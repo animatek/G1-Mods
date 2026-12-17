@@ -29,9 +29,10 @@ NME_DATA = os.path.join(HERE, "..", "..", "..", "Nomad2026", "data")   # Clavia'
 LEFT_OUT = {"Mixer", "In/Out", "Morph", "Mixer (mods)", "MIDI (mods)"}
 # Our own modules: NME's rules are by Clavia's names, so their switches and what sets them up stay out
 # by hand: what sets a pattern up, what picks the data a module plays (a bank, a phrase, a path), what
-# it listens to (a panel knob) and what changes what it is (an algorithm). A mode is out by NME's rules.
+# it listens to (a panel knob). A mode is out by NME's rules. Op4's algorithm and Byte's formula move:
+# a random that changes what a voice is, is the point (Fredrik, 2026-12-17).
 MODS_SETUP = {"steps", "start", "length", "seed", "poly", "scale", "root", "octave", "type",
-              "bank", "phrase", "path", "knob", "algorithm"}
+              "bank", "phrase", "path", "knob"}
 FIXED, LINEAR, FINE_LOW, FINE_HIGH, CENTERED = range(5)
 NAMES = ["fixed", "linear", "finelow", "finehigh", "centered"]
 

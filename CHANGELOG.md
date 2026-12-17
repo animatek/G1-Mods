@@ -5,6 +5,9 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-17
 
+- [panel] zombieFredrik, Claude: **the random moves Op4's algorithm too** (Byte's formula moved already): a random
+  that changes what a voice is, is the point. `algorithm` out of `MODS_SETUP`; curves.bin and panel.m68k made
+  again (one byte differs). Checked: check_panel PANEL OK, check_panel_frames OK, check_web_bundle ALL OK.
 - [panel] zombieFredrik, Claude: **the panel's random moves the frames' variants too** (issue #24). Assign +
   Up/Down ("Random N") skipped every module of ours that is a frame's variant: `rand1` left a type of 128 or more
   alone because `curves.bin` had a bit for types 0-127 only. `curves.bin` is now 32 bytes of bits (types 0-255),
