@@ -844,7 +844,7 @@ class Build:
     def _poll_gate(self):
         """The main loop's chain of polls at most once every POLL_TICKS of the OS's tick (see TICK)."""
         tick = osa(TICK)
-        o = ram_to_rom(osa(TICK_READ))
+        o = ram_to_rom(osa(TICK_READ) if TARGET == "micro" else TICK_READ)   # the rack's and the 3.03b's at one place
         assert bytes(self.rom[o:o + 2]) == bytes.fromhex("2439") and int.from_bytes(self.rom[o + 2:o + 6], "big") == tick, \
             "the timer interrupt does not read the tick where it is expected"
         at = osa(MAIN_LOOP_CALL)
