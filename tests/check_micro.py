@@ -66,8 +66,17 @@ def ram_ok(ram, booted, image, package_len):
     run, table = g1rom.MICRO_RUN - 0x100000, g1rom.TABLE_AT_TOP - 0x100000
     pkg = image[g1rom.MICRO_PKG_FLASH - 0x300020:g1rom.MICRO_PKG_FLASH - 0x300020 + package_len]
     cache = pkg.find(READX)
+    # the polls' state, at the end of each (Note Out's, Ctrl Send's, KnobCV's), is theirs to write
+    kept = [(cache, cache + len(READX_FULL))] if cache >= 0 else []
+    for tail, state in POLLS:
+        at = pkg.find(tail)
+        if at >= 0:
+            kept.append((at + len(tail), at + len(tail) + state))
+    gate = pkg.find(GATE)       # the polls' gate (g1rom's _poll_gate): the tick it last let them run, at its end
+    if gate >= 0:
+        kept.append((gate - 10 + 36, gate - 10 + 40))
     bad = []
-    changed = [i for i in range(package_len) if ram[run + i] != pkg[i] and not (0 <= cache <= i < cache + len(READX_FULL))]
+    changed = [i for i in range(package_len) if ram[run + i] != pkg[i] and not any(lo <= i < hi for lo, hi in kept)]
     if changed:
         bad.append(f"the package changed at ${0x100000 + run + changed[0]:06X} ({len(changed)} bytes)")
     if ram[table:table + 256 * 0x30] != booted[table:table + 256 * 0x30]:
@@ -79,6 +88,22 @@ def ram_ok(ram, booted, image, package_len):
 
 
 READX_FULL = g1rom.relocate_code(open(os.path.join(ROOT, "tools", "readx.m68k"), "rb").read())
+
+
+def poll_state(source):
+    """The size of a poll's state (its .s: state: .fill S_ENTRIES+MAX*E_SIZE at the end)."""
+    equ = dict(re.findall(r"^\s+\.equ\s+(\w+),\s+(\w+)", open(source).read(), re.M))
+    return int(equ["S_ENTRIES"], 0) + int(equ["MAX"], 0) * int(equ["E_SIZE"], 0)
+
+
+# Each poll as the Micro's package holds it: the last 32 bytes of its code (no OS address there), then its state
+POLLS = []
+for _folder, _name in (("note-out", "noteout"), ("ctrl-send", "ctrlsend"), ("knobcv", "knobcv")):
+    _src = os.path.join(ROOT, "modules", _folder, f"{_name}_poll.s")
+    _code = g1rom.relocate_code(open(os.path.join(ROOT, "modules", _folder, f"{_name}_poll-micro.m68k"), "rb").read())
+    _state = poll_state(_src)
+    POLLS.append((_code[len(_code) - _state - 32:len(_code) - _state], _state))   # the code's last 32 bytes
+GATE = bytes.fromhex("2200 9290 0c81") + g1rom.POLL_TICKS.to_bytes(4, "big")
 READX = READX_FULL[:64]
 
 
@@ -93,7 +118,7 @@ SILENCE = -100.0       # dBFS: below this an output is silent
 
 def play(rom, pch, env, xml):
     """Each of the four outputs' (peak dBFS, Hz), None for silence, of a patch played 4 s with a note, whether the
-    OS took it, and a HANG line if the bench's G1_HANGCHECK saw one."""
+    OS took it, a HANG line if the bench's G1_HANGCHECK saw one, and the set of messages its MIDI OUT sent."""
     run = subprocess.run([PATCHTEST, rom, pch, "--note", "60", "--seconds", "4"], capture_output=True, text=True,
                          env=dict(os.environ, G1_MODULES_XML=xml, **env))
     out = run.stdout
@@ -102,11 +127,14 @@ def play(rom, pch, env, xml):
             and not any(w in out.lower() for w in ("reject", "unfinished", "error", "not confirmed")))
     if env.get("G1_MODEL") == "micro":     # the OS that answered is ours on a Micro: 3.09, and the IAm's last byte 02
         took &= bool(re.search(r"IAm -> f0 33 00 06 \w\w 03 09 (\w\w ){3}02 f7", out))   # (the rack's says 01)
+    m = re.search(r"^MIDI OUT: \d+ bytes(.*)$", out, re.M)
+    b = [int(x, 16) for x in m[1].split() if x != "..."] if m else []
+    midi = {tuple(b[i:i + 3]) for i in range(0, len(b) - len(b) % 3, 3)}
     outs = []
     for n in (1, 2, 3, 4):
         m = re.search(rf"output {n}: (silence|peak\s+(-?[\d.]+) dBFS.*?~([\d.]+) Hz)", out)
         outs.append((float(m.group(2)), float(m.group(3))) if m and m.group(2) and float(m.group(2)) >= SILENCE else None)
-    return took, outs, hang
+    return took, outs, hang, midi
 
 
 def as_on_rack(micro, rack):
@@ -238,9 +266,13 @@ def main():
             res = list(pool.map(lambda r: play(r[1], r[0], r[2], xml), runs))
         db = lambda v: "silence" if v is None else f"{v[0]:.1f} dB {v[1]:g} Hz"
         for i, pch in enumerate(pchs):
-            (took, mo, hang), (rtook, ro, rhang) = res[i], res[len(pchs) + i]
-            loud = mo[0] is not None or mo[1] is not None
-            same = as_on_rack(mo[0], (ro[0], ro[2])) and as_on_rack(mo[1], (ro[1], ro[3]))
+            (took, mo, hang, mmidi), (rtook, ro, rhang, rmidi) = res[i], res[len(pchs) + i]
+            # a patch that only sends MIDI (Note Out's, Ctrl Send's) says it there: the same messages as the rack's
+            # (how many in 4 s depends on when the patch starts, which the packed OS puts later)
+            loud = mo[0] is not None or mo[1] is not None or bool(mmidi)
+            # the same kinds of message on the same channels (a CC's value or a note follows an LFO's phase)
+            same = (as_on_rack(mo[0], (ro[0], ro[2])) and as_on_rack(mo[1], (ro[1], ro[3]))
+                    and {m[0] for m in mmidi} == {m[0] for m in rmidi})
             dump = os.path.join(tmp, f"p{i}.ram")
             rbad = ram_ok(open(dump, "rb").read(), built, img, package_len) if os.path.exists(dump) else ["no RAM dump"]
             note = ""

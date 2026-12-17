@@ -24,7 +24,5 @@
   "notes": "A CC is sent when the value changes, so a still In and knob send nothing. A sweep is sent as fast as the MIDI OUT takes it (a CC waits when its queue is half full). Not on the Micro (Note Out's hooks are not found there either).",
   "patch_notes": {
     "ctrlsend-lfo.pch": "An LFO's square into In, Value 32: CCs of 32 and 96 in turn out of the G1's MIDI OUT."
-  },
-  "micro": false,
-  "micro_why": "its hook in the OS main loop is at another place in the Micro's OS: not found yet"
+  }
 }
