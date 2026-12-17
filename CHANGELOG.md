@@ -3,6 +3,10 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-17
+
+- [Docs] zombieFredrik, Claude: README's credits name Fredrik beside Javier. Checked: text only.
+
 ## 2026-12-16
 
 - [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the
