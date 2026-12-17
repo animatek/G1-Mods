@@ -26,7 +26,7 @@ works well, it can be merged.
   copied from the ROM or from the G2 demo. Tools take the user's own ROM and write the result
   into `Roms/` (ignored; README, "Where the builds are"), or the scratchpad. `out/` is only
   the tools' working files.
-- **Clavia's code is studied, not copied.** The G2 demo (`../G2-Emu`) shows how Clavia wrote a
+- **Clavia's code is studied, not copied.** The G2 demo (`/mnt/SPEED/ARCHIVE/G2-Emu`) shows how Clavia wrote a
   module; ours is written new. Notes describe it in words.
 - **The emulator first.** A real G1 is only flashed when it all works in G1-Emu, and the ROM's
   MIDI boot mode is known to recover a bad OS. Before touching a real synth, check which device
