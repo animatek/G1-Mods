@@ -3,17 +3,17 @@
   "sub": 39,
   "name": "Lorenz",
   "fullname": "Lorenz attractor",
-  "summary": "Three chaotic signals that never repeat: the Lorenz attractor, from a slow wandering CV to a buzzing sound. In pushes it; X, Y, Z out; Rate, Rho, Sigma, Level.",
+  "summary": "Three chaotic signals that never repeat: the Lorenz attractor, from a slow wandering CV to a buzzing sound. In pushes it, Rst starts it again; X, Y, Z out; Rate, Rho, Sigma, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
   "based_on": "The Lorenz attractor",
   "licence": "MIT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "nme_after": 118,
   "tests": [
     "check_lorenz.py"
   ],
-  "real_g1": "Played on the Key on R3 (2026-12-14); Rho's glide, added after that, has not been played on one yet.",
+  "real_g1": "Played on the Key on R3 (2026-12-14); Rho's glide, added after that, has not been played on one yet. Rst (2026-12-17) has not been played on one yet.",
   "about": [
     "Three signals that move together and never repeat: the Lorenz attractor, the weather model in which chaos was first seen. The point it follows circles one of two centres, the wings, and every so often, never at the same time twice, crosses to the other.",
     "X and Y swing round the wing they are on and change sign when it changes wing; Z rises once a loop and is the same on both wings. Slow, they are a modulation that has phrases without a loop; fast, a sound that buzzes and hisses at once.",
@@ -22,7 +22,8 @@
   "usage": [
     "X to a filter's cutoff, Z to a VCA, Y to a pan or a pitch: three things that move together and never in a loop. Rate between 30 and 60.",
     "Rate up past 100: X into a filter is a sound of its own, a rough tone that never settles. Rho changes its grain.",
-    "Rho below 50 and an LFO or an envelope into In: it sits still until pushed, then rings back to rest."
+    "Rho below 50 and an LFO or an envelope into In: it sits still until pushed, then rings back to rest.",
+    "A clock or a sequencer's gate into Rst: the same chaotic phrase on every beat or bar."
   ],
   "controls": {
     "rate": "How fast it runs, 8 steps an octave over 16 octaves: at 0 a loop takes about 45 seconds, at 48 under a second, at 127 there are about 1,300 loops a second.",
@@ -31,7 +32,8 @@
     "level": "How loud all three outputs are, in proportion to the knob."
   },
   "inputs": {
-    "in": "Pushes the system: a quarter of it is added to X's change each sample. Still, it brings a resting Lorenz (Rho low) out of its rest; with chaos, it bends the path."
+    "in": "Pushes the system: a quarter of it is added to X's change each sample. Still, it brings a resting Lorenz (Rho low) out of its rest; with chaos, it bends the path.",
+    "rst": "A rising edge puts the system back where it starts: with In silent and the knobs where they were, the same path again, sample for sample. On a clock it repeats a chaotic phrase."
   },
   "outputs": {
     "x": "X: round a wing and over to the other, positive on one, negative on the other. Its LED is lit on the positive wing.",
