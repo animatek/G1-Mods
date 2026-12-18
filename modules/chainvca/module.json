@@ -1,0 +1,45 @@
+{
+  "frame": "frame8",
+  "sub": 46,
+  "name": "ChainVCA",
+  "fullname": "Chain VCA",
+  "summary": "A VCA as one link of a chain mixer: Out is Chain plus In times a gain that a CV, a gate or an envelope opens. Chained, a mixer with a VCA a channel, a VCA matrix, or with gates from a counter a sequential switch matrix.",
+  "kind": "audio",
+  "author": "zombieFredrik",
+  "based_on": "A wish in the Nord Modular Facebook group (2026-12-17): a sequential switch matrix (like WMD's SSM), a VCA matrix, a matrix mixer",
+  "licence": "MIT",
+  "version": "0.1.0",
+  "nme_after": 118,
+  "tests": [
+    "check_chainvca.py"
+  ],
+  "real_g1": "New (2026-12-17): tested in G1-Emu only, not played on a real G1 yet.",
+  "about": [
+    "One channel of a mixer whose level a voltage sets: In times the gain, added to what comes in at Chain. A gate opens it fully, an envelope as it goes, a negative CV closes it.",
+    "Small on purpose: chain four for a four-channel VCA mixer, build four such chains for a 4 x 4 VCA matrix, and let a Counter8, Bits or a Turing Machine open the links in turn for a sequential switch matrix."
+  ],
+  "usage": [
+    "Four ChainVCAs in a chain, each Out into the next one's Chain, a source in each In and an LFO or an envelope in each CV: a VCA mixer.",
+    "The same four inputs into four such chains: a 4 x 4 VCA matrix, each crossing with its own CV.",
+    "A Counter8 on a clock, its outputs 1-4 into the CVs of a chain: the clock steps through the inputs. Slew up for crossfades in place of cuts; Bits or a Turing Machine for several crossings at once.",
+    "No CV, Offset up: a plain mixer channel, as Mix1-1A. Put the Offsets in a morph group to sweep the routing with a knob or a pedal."
+  ],
+  "controls": {
+    "offset": "The gain with no CV: 0 closed, 127 open. The CV adds to it.",
+    "cv amount": "How much CV opens it: at 127 a gate or a full unipolar CV opens it fully.",
+    "slew": "How quickly the gain follows: 0 at once (a gate clicks), 40 about a third of a millisecond (the default), 127 about 0.6 s, a crossfade."
+  },
+  "inputs": {
+    "in": "The signal the link lets through.",
+    "cv": "Opens the link: a gate, an envelope, an LFO. Below 0 closes it.",
+    "chain": "The chain so far: another ChainVCA's or a mixer's Out. Passes to Out as it is."
+  },
+  "outputs": {
+    "out": "Chain plus In times the gain."
+  },
+  "notes": "Audio rate, 17 cycles, no stall. The gain g moves k of the way to its target each sample; the target is held to 0..1 by the data ALU's limiter and a test for below 0, so there is no branch. 3 X words, 1 Y word.",
+  "patch_notes": {
+    "chainvca.pch": "An OscA through a ChainVCA that the Keyboard's gate opens: a VCA, Slew 40 (no click).",
+    "chainvca-ssm.pch": "A sequential switch: a ClkGen (4 a beat) steps a Counter8, whose outputs 1-4 open four chained ChainVCAs in turn (four OscAs, C E G C), and output 4 also resets it (the reset takes at the next clock), so the loop is four steps. Slew 48 for soft steps."
+  }
+}

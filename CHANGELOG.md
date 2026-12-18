@@ -5,6 +5,12 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-17
 
+- [Modules] zombieFredrik, Claude: **ChainVCA** (frame8 46): a VCA as one link of a chain mixer, Out = Chain +
+  In g, g gliding (Slew) to Offset + 4 CV amt CV held to 0..1, so a gate or a full unipolar CV opens it and a CV
+  below 0 closes it. The block for a VCA mixer, a VCA matrix and a sequential switch matrix (a wish from the
+  Facebook group), with `chainvca-ssm.pch` as the switch matrix: a Counter8 stepping four links. 17 cycles, no
+  stall. Checked: check_chainvca (9 cases), the SSM patch's pitches in turn (262, 330, 392, 523 Hz, no gap).
+  Not on a real G1.
 - [Modules] zombieFredrik, Claude: **Lorenz gets Rst** (input 1, logic; version 0.2.0): a rising edge puts x, y, z and
   their low words back where they start (x 0.1, the rest 0), so with In silent and the knobs where they were the path
   is the same after every reset: a chaotic phrase that repeats on a clock. Rst's last value and x's start lie
