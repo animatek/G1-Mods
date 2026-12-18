@@ -3,6 +3,14 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-18
+
+- [Build] Claude: **the 3.03b builds again** after micro-midi (0e3c836): the poll gate translated `TICK_READ` with
+  `osa()` for every target, and the 3.03b's table does not hold it (it is at the same place in both racks' OS), so
+  `patch_rom.py all+panel` on the 3.03b stopped at "$1008B8 is not known in the 3.03b". Now only the Micro's is
+  translated. Checked: the 3.03b's and the 3.03's `all+panel` byte for byte as R25's; with the 3.03b at hand and
+  `G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1`, check_live_add, check_morph, check_panel_frames and check_panel OK.
+
 ## 2026-12-17
 
 - [Docs] zombieFredrik, Claude: README's credits name Fredrik beside Javier. Checked: text only.
