@@ -6,10 +6,10 @@
   "summary": "Bytebeat: a counter and sixteen one-line formulas, eight bits out. Formula, Rate, A and B; a CV for A, a Reset, and a Master that sets the tempo.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Bytebeat, viznut's 2011 formulas",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_byte.py"
   ],

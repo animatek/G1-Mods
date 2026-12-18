@@ -6,10 +6,10 @@
   "summary": "Sixteen tuned resonators that ring when struck: a string, a bar or a bell out of whatever goes into In. Pitch, Structure, Brightness, Damping, Position, Level, with CVs for three of them.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Mutable Instruments Rings (in its manner, not its code)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_circles.py"
   ],

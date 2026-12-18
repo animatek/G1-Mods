@@ -6,10 +6,10 @@
   "summary": "A voice of four operators, frequency modulation as the keyboards of the eighties made it: four sines that move each other's phase, wired by one of eight algorithms, each with a ratio, a level and an envelope of its own. Master, Gate, Vel, Bright and an input an operator in; Out and operator 3 alone.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Four-operator FM keyboards of the eighties",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_op4.py"
   ],

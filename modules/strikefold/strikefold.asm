@@ -12,8 +12,11 @@
 ; - Then an offset o is added, Symm's (0 to 4: a whole period of the fold) and Symm CV's by Symm amt (both
 ;   ways, up to 4 either way: an LFO's full swing at 127), so it moves the wave through every phase of the
 ;   fold and back, after the hold so that the flattened top moves with it.
-; A rising edge at Strike sets the envelope to 1, and it falls by Decay's gain every sample: a
-; struck note opens all the way and comes down through the folds and the VCA into silence.
+; A rising edge at Strike starts the attack: the envelope rises by r a sample, from where it is, to 1 (0 to 1 in 2 ms,
+; Strike's attack, a vactrol's few milliseconds; until 2026-12-16 it was 1 in one sample, a click on every strike),
+; then it falls by Decay's gain every sample: a struck note opens all the way and comes down through the folds and the
+; VCA into silence. One state S holds both, as Strike's (modules/strike/strike.asm): above 0 the attack, -1 at the
+; top, below 0 the fall, 0 at rest; E = |S|.
 ; Mode 1 wraps where it folds: what goes past the top comes back from the bottom, its jumps sharp.
 ; The fold, the rounding, the wrap, the DC blocker and the level are the library's (lib/foldcore.asm,
 ; fold_core and wrap_core), shared with Fold. Mode's word is the entry's address (build.py), so the
@@ -31,13 +34,13 @@
 ; move of an instruction that computes (a move of its own is a cycle, one beside an operation none), so
 ; the X words lie in the order the code meets them and the states in Y, where r4 can wait on a state
 ; while r3 goes on:
-; X (18 words): [0] Strike's last value (the LED's word), [1] 1 ($7FFFFF), [2] Decay's gain a sample,
+; X (18 words): [0] Strike's last value (the LED's word), [1] r, the attack's step, [2] Decay's gain a sample,
 ; [3] 1/512, [4] Fold's knob / 512, [5] CV amt, [6] -0.3, [7] 5/6 (t * 4 * 5/6 = t / 0.3), [8] 5/7
 ; ((t - 0.3) * 2 * 5/7 = (t - 0.3) / 0.7), [9] 3/8 (the top, 3, over 8), [10] Mode: the library's entry,
 ; [11] Symm amt, [12] Symm's knob / 512, [13] Out's knob, [14] 1, [15-17] the library's: -1, 1/3, the DC
 ; blocker's factor. Fold's knob, CV amt and Symm amt are fractions (value / 128), Symm o / 16 (value /
 ; 512), Out a fraction scaled to the stock oscillators' level (build.py).
-; Y (5 words): [0] the envelope, [1] Fold (gliding), [2] Symm (gliding), [3] Out (gliding), [4] the DC
+; Y (5 words): [0] S, the envelope's state, [1] Fold (gliding), [2] Symm (gliding), [3] Out (gliding), [4] the DC
 ; blocker's state.
 ; Word 0 runs in the previous module's nop slot (no a or b); no branch lands on the nop slot or
 ; after it.
@@ -45,21 +48,28 @@
 ; Stalls (2026-12-16, tools/dspspace.py; NOTES.md, "Pipeline stalls"): the instructions and their moves stand so that
 ; a move does not read an accumulator in the instruction after the one that computed it, nor an address form from a
 ; register just written, wherever another order computes the same: 88 -> 86 cycles on the chip's dearest way (71 as
-; G1-Emu counts). A comment's part about a word that moved may stand a line off.
+; G1-Emu counts). A comment's part about a word that moved may stand a line off. The attack (2026-12-16): 76, 90 on
+; the chip.
 
-    move x:$0,y1            ; @in2  y1 = Strike
-; --- a strike (Strike above 0, and not above 0 a sample ago) sets the envelope to 1
-    tfr y1,b x:(r3),a       ;       b = Strike; a = its last value
-    tst a y1,x:(r3)+        ;       Strike kept
-    clr b ifgt              ;       it was high already: no strike
-    tst b x:(r3)+,a y:(r4),y0       ;   a = 1; y0 = the envelope
-    tfr y0,a ifle           ;       no strike: a = the envelope
-    move x:$0,y1            ; @in0  y1 = CV
-; --- CV * 4, 0 for a CV below 0; the envelope, a sample later
-    tfr y1,b a,x0           ;       b = CV; x0 = the envelope this sample
-    abs b x:(r3)+,x1        ;       x1 = Decay's gain
-    mpy x1,x0,a x:(r3)+,x1  ;       the envelope, a sample later; x1 = 1/512
-    add y1,b a,y:(r4)+      ;       CV + |CV|; the envelope kept
+    move x:$0,x1                    ; @in2  x1 = Strike
+; --- a strike (Strike above 0, and not above 0 a sample ago) starts the attack: S, the envelope's state, above 0
+; rises by r a sample to 1, then it is -1 and falls by Decay's gain a sample (below 0); E = |S|
+    tfr x1,b x:(r3),a y:(r4),y0     ;       b = Strike; a = its last value; y0 = S
+    tst a x1,x:(r3)+ y:(r4),a       ;       Strike kept; a = S
+    clr b ifgt                      ;       it was high already: no strike
+    tst b x:(r3)+,x0                ;       a strike?; x0 = r
+    abs a ifgt                      ;       a strike: |S|, the envelope where it is
+    add x0,a ifgt                   ;       and r: S above 0, an attack
+    tst a x:(r3)+,x1                ;       S; x1 = Decay's gain
+    add x0,a ifgt.u                 ;       above 0, the attack: S + r
+    neg a ifes                      ;       past 1: -1, the top; the decay starts there
+    mpy x1,y0,a iflt                ;       below 0, the decay: S times Decay's gain
+    move x:$0,y1                    ; @in0  y1 = CV
+; --- CV * 4, 0 for a CV below 0; E
+    tfr y1,b a,y:(r4)+              ;       b = CV; S kept
+    abs a x:(r3)+,x1                ;       a = E; x1 = 1/512
+    abs b
+    add y1,b a,x0                   ;       CV + |CV|; x0 = E, at most 1 (the limiter)
     asl b x:(r3)+,a y:(r4),y0       ;   CV * 4, or 0; a = Fold's knob / 512; y0 = Fold
 ; --- Fold glides: g += (knob - g) / 512; t = Fold + CV amt * CV * 4 + the envelope, at most 1
     add y0,a b,y1           ;       y1 = CV * 4, at most 1 (the limiter)

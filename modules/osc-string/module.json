@@ -5,6 +5,7 @@
   "summary": "A plucked string (Karplus-Strong), the first audio-rate module.",
   "kind": "audio",
   "author": "Animatek",
+  "based_on": "Nord Modular G2's Osc String (Karplus-Strong)",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 55,

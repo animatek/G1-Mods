@@ -6,10 +6,10 @@
   "summary": "The TB-303's filter: a four-stage ladder with the 303's resonance and a highpass in its feedback. Cutoff, Reso, KBT and Drive; a pitch CV for the cutoff.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Roland TB-303 filter, after Open303's TeeBeeFilter",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_acid.py"
   ],

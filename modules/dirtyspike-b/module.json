@@ -6,10 +6,10 @@
   "summary": "DirtySpike's lighter alternative, to compare the two: the same waveshaper (a sine through a spike to a dirty triangle, Angle, Drive) at 135 cycles against 200; only the way a moved spike is kept from aliasing differs.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "DirtySpike (Make Noise DPO Shape, Angle), lighter",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_dirtyspike_b.py"
   ],
@@ -51,6 +51,5 @@
   "patch_notes": {
     "dirtyspike-b.pch": "An OscA's sine through DirtySpkB to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike (DirtySpike's demo with B in it).",
     "dirtyspike-b-ab.pch": "One OscA's sine into a DirtySpkB (Out 1) and a DirtySpike (Out 2), Shape 64, one LFO sweeping Angle on both (Angle 64, Angle amt 64): the two protections side by side."
-  },
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+  }
 }

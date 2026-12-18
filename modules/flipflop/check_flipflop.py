@@ -36,7 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 CLK_TO_CLK, LFO_TO_IN = "0 6 0 0 4 0 1 \n", "0 6 1 0 3 1 1 \n"
 LFO_TO_RST = "0 6 2 0 3 1 1 \n"
 
@@ -114,10 +114,21 @@ def main():
 
         q, d, c, nq = record(rom, xml, rs.replace(CLK_TO_CLK, ""), tmp, "s")
         first_high = next(i for i in range(len(d)) if d[i] > 0)
-        early = sum(1 for i in range(first_high) if q[i] > 0)
-        late = sum(1 for i in range(first_high + 2, len(q)) if q[i] <= 0)
+        # The LFO runs from wherever it stands when the patch arrives, and the patch runs a little before the recording
+        # starts: Q already high at the recording's first sample was set by In before it (the Micro's packed OS, which
+        # starts later, gives an LFO that is high then and low at the first sample; NOTES.md, "check_flipflop's set
+        # case"). Then it must stay high; else it must not go high before In does.
+        # (Only if the recording starts in In's low half: In's first rise comes sooner than a whole low half, as long as
+        # the LFO's lows last in the rest of the recording, so In was high less than that before it.)
+        falls = [i for i in range(first_high, len(d)) if d[i - 1] > 0 >= d[i]]
+        rises = [i for i in range(first_high + 1, len(d)) if d[i - 1] <= 0 < d[i]]
+        lows = [next(r for r in rises if r > f) - f for f in falls if any(r > f for r in rises)]
+        before = q[0] > 0 and bool(lows) and first_high < min(lows)
+        early = 0 if before else sum(1 for i in range(first_high) if q[i] > 0)
+        late = sum(1 for i in range(0 if before else first_high + 2, len(q)) if q[i] <= 0)
         report("RS, Clk unplugged (set)", early == 0 and late == 0,
-               f"In first high at sample {first_high}; Q high before it {early}, Q low after it {late}")
+               f"In first high at sample {first_high}; Q {'set before the recording, ' if before else ''}"
+               f"high before In {early}, Q low after it {late}")
 
         q, k, c, nq = record(rom, xml, open(os.path.join(HERE, "flipflop-neighbour.pch")).read(), tmp, "n")
         kch, ch, e = changes(k), changes(q), edges(c)

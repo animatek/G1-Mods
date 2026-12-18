@@ -980,16 +980,160 @@ is a *relocation*: the same things, somewhere else.
 
 **Checked** (`tests/check_micro.py`, in G1-Emu's Micro model): the image builds (393,184 bytes, as the rack's, since the
 bootstrap sits at the end of what an update erases); the loaded OS says 3.09; **the twelve types** have an entry in
-the type table and nothing else changed; every module's example patch is taken by the OS and plays. FlipFlop's LED
-(a value the OS reads from the DSP) moves, so its code runs. The module checks of the rack (`check_*.py`) read
-four outputs and do not apply as they are: **the Micro OS puts a patch's Out 3/4 on slots that G1-Emu now silences
-(G1-Emu's #83)**, so those tests would need patches on 1/2 only.
+the type table and nothing else changed; every example patch of a module on the Micro is taken and **sounds as on the
+rack** (the same patch in the rack build of the same tree: the Micro's Out 1 carries the rack's Out 1 and 3, its Out 2
+the rack's 2 and 4, summed: `seq5-ctrlseq.pch`'s Out 2 at 48 Hz and Out 4 at 9 Hz are the Micro's Out 2 at 6 dB over
+each). G1-Emu gives the Micro no Out 3/4 (G1-Emu's #83).
+
+**The check said ok for nothing, until 2026-12-16** (it said "type table: changed []" and "version WRONG" and still
+"taken, plays" for every patch). Three causes, none of them in the build:
+- **The bench had no Micro model.** `../G1-Emu/build` was built from a G1-Emu older than the Micro model (upstream
+  main of 2026-10-19): its g1boot reads neither `G1_MODEL=micro` nor `G1_OS`, so both boots ran the rack ROM's own
+  OS (4 DSPs, the rack's RAM at the Micro's version address). On a bench with the model (upstream main since
+  2026-10-29, e.g. the `bench-tools`/`hang-tools` branches) the same build gives the twelve types and 3.09. The check
+  now boots Clavia's plain Micro OS first and stops if 3.03 is not at the Micro's version address; `G1_EMU_BUILD`
+  picks the bench.
+- **The patches were written without our modules' descriptions.** g1patchtest writes a patch as NME does, from
+  module descriptions; without `G1_MODULES_XML` (ours, `make_nme_data.py`) our modules went with the wrong parameters
+  (`mux8.pch` was silent on the rack too, `string.pch` had no 2.5 kHz). The check now writes them and passes them.
+- **"Taken" was only "uploaded"**, never "sounds". A patch the OS does not confirm (`pid=-1`, Clavia's plain Micro OS
+  given one of ours) now counts as not taken, and one that is silent on the Micro, or not as on the rack, fails.
+
+**The note on the Micro:** g1patchtest's note is NME's keyboard message on the PC Port; the Micro's OS, Clavia's own
+3.03 too, plays nothing with it (an OscA on the Keyboard stays at the patch's E4, 329.5 Hz, for --note 60 and 72). Sent
+through the MIDI port on channel 1 (`G1_MIDINOTE=1`) it plays C4. Whether a real Micro ignores NME's keyboard message
+is not known (hypothesis: its one slot is addressed otherwise); the check sends the note through the MIDI port, on both.
+
+**The Micro's start, and ours** (2026-12-16). The Micro has no LCD and, in G1-Emu, no LEDs: two 7-segment digits
+(segments to `$201800`, then `$202000` = 1 or 2 says which digit; the OS multiplexes two bytes at `$1572F4`, left
+then right, a segment lit when its bit is low, and a copy at `$1572F6` for blinking; its font is plain ASCII at
+`$1572FA`, letters included). Clavia's start routine (`$1013F6`, called from the OS's init after the type
+registration, so after our package is in RAM) shows **"3.0"** (sprintf "%d0" of 3, the left dot lit), blinks the
+right dot three times (200/200 ms), waits 900, blanks for 100; then the program number (" 1"). G1-Emu's empty flash
+adds **"IF"** before it (the OS initialising its patch memory: `$11E1D6`, "IF" at `$13C15C`), which a Micro with
+patches does not show. Sampled in g1boot's Micro model, one boot a million instructions.
+`G1MODS_HELLO=1` and `G1MODS_LABEL` are one thing on the Micro (`system/hello/micro.s`, `_micro_start` in
+`g1rom.py`): the call that shows "30" (`jsr $102942` at `$10142E`) goes first to micro.s, which sweeps one lit segment
+around both digits (HELLO: two rounds of eight, 50 ms a step), scrolls **" G1-Mods R23 "** through them (the label
+if there is one, 250 ms a step) and goes on into the OS's call, so Clavia's "3.0" and the rest follow as before.
+Seen in g1boot (the digits are what G1-Emu's Micro box draws, `microDigit`): sweep, `G1`, `1-`, `-M`, `Mo`, `od`,
+`ds`, `s `, ` R`, `R2`, `23`, then "3.0" with its blinking dot; the routine's 28 draws counted at its `show`
+(16 sweep steps, 12 windows). The rack's label replaces "V3.03"; the Micro keeps its "3.0" after ours (two digits:
+nothing else says the OS's version). Not on a real Micro.
+
+**Every module on the Micro** (2026-12-16, branch `micro-all`). All of our modules but three are on the Micro
+now (and those three since 2026-12-17, below), the frames' variants included: 53 types (15 with a number of their own, 38 internal), in one image of
+276 KB against Clavia's 354,016 bytes. Three things made it:
+- **The OS places**, read off the same alignment (`MICRO_ADDR_MORE` and `MICRO_RAM` in g1rom.py,
+  `tools/micro_check.py` proves them; table below). Each code address was read in both disassemblies: the same
+  code, the bytes that differ in it operands that name another place of the OS, each where the alignment puts it.
+  A RAM variable has no code to line up: every long in the rack's OS that names it, read at its place in the
+  Micro's OS where that place is certain, names the Micro's (none against).
+- **Room**: the Micro's OS packed (tools/packos.py as for the rack, 354,016 -> 133,624 bytes) and the whole
+  package after it in the flash (`MICRO_PKG_FLASH` $322000, 137,120 bytes for `all`), copied at boot to
+  `MICRO_RUN` $180000. Nothing of ours is read from the Micro's flash after the boot (put_flash is put there), so
+  its store's erases, which are not the rack's, need no change. The moved type table at $1E5000 as on the rack.
+- **One slot**: the Micro's slot is the rack's slot A ($6000 bytes, its type table right after), so the frames'
+  scan stops at slot 0 there (`LAST_SLOT`).
+
+| What (rack 3.03 ROM) | Micro 3.03b | Proof |
+|---|---|---|
+| section 91 reader `$11D86A`, its handler's jsr `$11B00E` | `$115EC8`, `$1136DC` | 16/16; 13/16, the jsr's operand $115EC8 |
+| sub-command $42's end `$11B000` | `$1136CE` | 15/16, bra.w's target lines up |
+| instance initialiser's end `$103E78`, module dump writer `$11DD08` | `$10262C`, `$116366` | 16/16 each |
+| parameter dump writer's jsr `$11F23E`, its type routine `$112B6E` | `$11789C`, `$10BFD2` | 13/16, operands $10BFD2 and the slots |
+| live compile `$10B6AE` | `$104C94` | 13/16, operand $109ACA (the rack's $110666) |
+| morph laws `$115602`, `$1156B0`, `$11554C`; the Mixer (3)'s +$10 `$131B70`, its table `$156A3C` | `$10EA58`, `$10EB06`, `$10E9A2`, `$12A174`, `$14F142` | 16/16 (`$1156B0` 13/16: moveq/rts, then other code) |
+| master input `$124228`, an audio type's LED `$116874` | `$11C842`, `$10FA3E` | 16/16 |
+| the allocator's P checks `$12349A`, `$1237B6` (DSP libraries) | `$11BAB4`, `$11BDCE` | 16/16 |
+| the DSPs' host ports `$15BD68` | `$154468` | 16/16 (data) |
+| a slot's base `$110666`, its table of modules `$11067E` (Lucy) | `$109ACA`, `$109AE2` | 16/16 |
+| the timer's tick read `$1008B8` | `$100884` | 10/16, operand the tick |
+| RAM: slots `$1AB988`, DSP count `$1AB91C`, packets' mask `$160CB0`, tick `$1C57E0` | `$175F40`, `$175ED4`, `$159398`, `$17DD70` | 79, 14, 5, 6 uses agree, none against |
+
+**Note Out, Ctrl Send and KnobCV on the Micro too** (2026-12-17, branch `micro-midi`; until then `"micro": false`).
+Their polls chain on the OS main loop's first call, where the alignment was wrong (`$100E6E` -> `$100E14`, 4/16). Found
+by the code around the call instead: the Micro's main loop moves the same three addresses of the MIDI parser into
+a3/a5/a4, calls the parser, one more routine, then `pea (-6,fp)` / `jsr $100208` and the same event dispatch. What the
+polls name, each read in both disassemblies:
+
+| What (rack 3.03 ROM) | Micro 3.03b | Proof |
+|---|---|---|
+| the main loop's first call `$100E6E`, the routine it calls (the MIDI IN parser) `$1156BE` | `$100B38`, `$10EB14` | the same code after the Micro's own `movea.l #,a5` |
+| the MIDI OUT's byte queue `$15E2D2` (RAM) | `$1569C0` | its writer (`$101F44`, the rack's `$103790`) the same code; `+$300-$30C` as on the rack; 4 of 4 uses |
+| a parameter's value to the DSP `$10D8D8` (KnobCV) | `$106D40` | instruction for instruction, branches the same, the slots the Micro's |
+| the slots' common module pointers `$1AB988 + $467A` | `$175F40 + $467A` | as SLOTS above; the knob table at `+$5C36` in both (7 uses in the Micro's OS) |
+
+The polls are assembled twice: `*_poll.m68k` for the rack (the bytes as before) and `*_poll-micro.m68k` with
+`--defsym MICRO=1`, one DSP and one slot (the scan's cursor `$FF`, not `$3FF`, so it never reads the slots the Micro
+does not have); two bytes differ. Their OS addresses stay the rack's in both, and `relocate_code` moves every one the
+Micro is known to have. The gate in front of the chain (once a millisecond on the tick) is on the Micro too: it read
+TICK_READ at the rack's address and so had been left out there. The rack's `all+panel` is byte for byte what it was.
+**Checked** in the Micro model (G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1, G1_BOOTMS=8000): the three modules' own checks
+(`check_micro_modules.py`; Ctrl Send's edges now counted over 8 s, as the Micro starts the patch later: 2 in 4 s,
+5 in 8 s on both, the same CC); `check_micro.py` OK with the polls' state and the gate's tick left out of "the package
+unchanged", and a patch that only sends MIDI judged by its messages (the same kinds on the same channels as the
+rack's); `check_unknown_type.py` (a Micro build without Ctrl Send refuses it, ours takes it). Not on a real Micro.
+
+Not on the Micro: the rack's panel
+functions (`$10219E` 0/16; the Micro has no LCD) nor the store's erases (9/16: the Micro's flash code is its own;
+not needed, above). Every module fits one DSP alone (the dearest, Source, declares 353 cycles; one DSP has about 780).
+
+**Checked** in G1-Emu's Micro model (hang-tools' bench; G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1, G1_BOOTMS=8000), one
+image built once (`G1_MICRO_IMAGE`): `tests/check_micro.py`: the moved table has exactly the 53 types, 3.09, the RAM
+after the boot and after every demo patch as laid out (the package byte for byte the flash's but in readx.s's cache;
+$17DD76-$180000, the package's end to the table, $1E8000-$1EFEE4 untouched); every demo patch of a module on the
+Micro (64) taken, no hang, and as on the rack. Four (circles, lpg, quant, snare8) differ in the 4 s measure only: a
+packed OS starts later, so what runs from the OS's start (an LFO's phase, the noise) is elsewhere at the patch's
+start; the check then compares 8 s, pitch per quarter second at the best shift (quant.pch: the same sequence 1.25 s
+on), or for a patch driven by noise its loudness over time. Shown on quant.pch: Micro builds unpacked (the twelve
+types, plain or with these hooks) play it at the rack's phase, packed at the other. `tests/check_live_add.py` and
+`check_morph.py` (G1MODS_MORPH_ALL) take the Micro as a target (G1_MICRO_IMAGE): live adds of 16 modules in 3 patches
+(frames among them) give the whole patch's words; morphs on 45 parameters of 10 modules as by hand. Both need a bench
+whose g1patchtest turns the host trace on (G1_HPTRACE gave an empty file on hang-tools': the core keeps no trace
+unless asked since upstream's 381d11a; fixed in G1-Emu branch `hptrace-on`, local). The modules' own checks on the
+Micro: `tests/check_micro_modules.py` (below).
+
+**The modules' own checks on the Micro** (`tests/check_micro_modules.py IMAGE [names]`, 2026-12-16): every module on
+the Micro runs its own check in the Micro model against the one image (G1_OS; the checks take a prebuilt ROM,
+`G1MODS_PREBUILT`, and `G1_BENCH_BIN` names the bench), `G1_MICRO_JOBS` at once; `G1_MICRO_RACK=<rack image>` runs
+the same on the rack. What the checks did not know about the Micro, and what changed for it:
+- **Out 3/4.** The Micro adds a patch's Out 3/4 into 1/2 (its own OS does: a 2Output on 3/4 plays at -54.1 dB on
+  1/2), and the bench's channels 3/4 on the Micro are garbage. `tests/micro_bench.py` stands for g1patchtest on the
+  Micro: a patch that uses Out 3/4 runs twice, the same modules and cables both times (a 4Output becomes a 2Output
+  and one more 2Output takes its inputs 3/4; only mute and destination values differ, so the patch takes as long to
+  load and nothing moves in time), once with 1/2 sounding, once with 3/4 sent to 1/2; the wav and the "output n"
+  lines are put together as four channels. A first version that cut cables put counter8 96 samples off (a shorter
+  patch loads sooner). A 2Output to the area (destination 2) is left as it is.
+- **The note.** The Micro plays no note sent as the editor's keyboard message, so its checks run with G1_MIDINOTE;
+  the bench (G1-Emu branch `hptrace-on`, local) now sends a timed note (--note-at, --note-off-at, --events) through
+  MIDI as well (it went to the PC Port: lpg's, op4's, organ's percussion and slope's cases had no note), at
+  velocity 127 as the PC Port's note reaches the OS (with 100 a Keyboard's Velocity was 2.1 dB under its Gate).
+- **One DSP.** wave's sixteen voices: two on the Micro (eight on the rack, two a DSP). strikefold's library case
+  reads one DSP's dump. reverb's Organ voices: the Micro grants 3 with the Reverb, 4 without it (the same patch,
+  the Rotary to the outputs): the Reverb costs one voice on the one DSP; checked as that.
+- **A start that is not the rack's.** The Micro's note comes 0.9 ms after its time (MIDI), the rack's 4.4 ms, and a
+  packed OS starts later, so a check that reads one instant of a free-running thing reads another one: flipflop's
+  set case (Q already set by In before the recording; the case now takes that, with In's low half longer than the
+  time before its first rise); circles' level (a burst of noise strikes it: -18.7 to -27.4 dB over six strike times
+  on either model, so the loudest of six); organ's click (noise too, 0.0018-0.0027 rms in 4 ms over six key times
+  on either: the mean of three keys, the release's window from its first sound); reverb's Mix 0 (the second run's
+  burst may start a few samples off, so on the Micro each side and its input are recorded in one run on Out 1/2).
+- **reverb's "no key"**: on the Micro the PolyAreaIn gives the network something at the patch's start (with In cut
+  it stays 0) and the tail ends in a level of -63 of the bench's words (-102 dB) that never goes. The rack's Reverb
+  does the same after any sound (30 s after a key: -63 on every sample): the network's rounding, on both, not
+  fixed here. On the Micro the case takes that level and no more.
+- **strike's Strike -> Fold against StrikeFold**: on the Micro the two differ after 20 ms by up to 2 of the DSP's
+  least steps (127 of the bench's words, -78 dB) for 3 of 8 strike times, never on the rack (23 times, the note
+  through MIDI and the Micro shim's patch too). The three modules' code, their order in P and every X word but the
+  OscA's are the same before the strike (dumps). Cause not found; the case allows 128 words on the Micro. Strike's
+  own cases (sample for sample against the model within 64 words) hold there.
 
 **Not done.**
-- **Note Out (type 60) is not on the Micro** (`"micro": false`): its two hooks in the OS main loop (`$100E6E`, `$1156BE`)
-  are in code that is not the same in the Micro (the lined-up runs do not cover them).
 - **Nothing here has touched a real Micro**, and nobody has one to try: an update to a Micro's flash is the rack's
-  procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does). Treat it as
+  procedure, assumed to erase the same sectors 0-5 (the image ends in sector 5, as the rack's does; Clavia's own
+  354,016-byte image reaches into sector 5 too, so the same sectors if they are 64 KB). The Micro's flash routines
+  are not the rack's (the store's erases line up at 9/16): its flash chip and sector layout are not known. Treat it as
   emulator-only until someone with a Micro and a way back (its updater) has done it.
 - **The web builder takes the Micro too** (2026-10-29): the file is the rack's ROM or the Micro's OS (Clavia's updater `.exe`,
   a zip with it, or the extracted image), `patch_rom.identify()` says which, `g1rom.set_target()` switches the target
@@ -2594,3 +2738,66 @@ same words to the end too.
 
 The rule for the next module with a line: X and Y are a DSP's two halves, and a patch's common area is one
 DSP's. A Reverb leaves 577 words of X and 177 of Y there before any voice, so what goes beside it lives in X.
+
+## Strike: StrikeFold's law without its folder (2026-12-16, zombieFredrik)
+
+On the DPO, Strike is not part of the folder: a trigger strikes a gate, and the gate's level goes onto the
+modulation bus, which can open the VCA, drive the folder or move anything else. StrikeFold welded the two. Strike
+(frame8 45) is its strike and amount alone: t = Level + CV amt * CV * 4 + the envelope, held to 0..1, StrikeFold's t
+with Level in Fold's place, its strike's five lines and its envelope as they were. Out = In * min(t / 0.3, 1),
+StrikeFold's VCA; Env = (t - 0.3) K, 0 below, for a shaper's CV. The drive (1 + 15 f, f = (t - 0.3) / 0.7) cannot
+pass a cable (a stock oscillator at 1/4 driven by 16 is 4, a cable holds 1): it happens in the shaper, Env only
+says how much.
+
+**Env's level, and why it cannot be exact.** Fold's CV law is f = Fold + CV amt * min(4 CV, 1), CV amt a fraction
+whose 127 is 127/128. K = 32 / (127 * 0.7) makes CV amt 127 give back (t - 0.3) / 0.7, to within 4 of f's last bits:
+not to the bit, as f passes through Env's word (/4, two bits gone) and a product cut to 24 bits. And not at the very
+top: 4 Env is held to 1 before CV amt takes it, so Fold's f stops at 127/128, and while t is within 0.55 % of 1 (the
+first ~180 samples of a strike at Decay 96) the drive is 15.875 where StrikeFold's reaches 16. Fold's CV amt with
+127 = 1 would take that away, and it is a change to Fold's law for every patch; left as it is.
+
+**Measured** (check_strike.py, pair_patch: one OscA, one gate, Strike -> Fold beside StrikeFold, Fold 0, CV amt 127,
+both Out 110, Decay 96, G1-Emu's bench): with In at 0.177 (an Amplifier at 48, below StrikeFold's hold) the
+two are the same words before the strike and in the VCA range (a held Level 30: 0 samples differ); after a strike
+191 samples differ in the first 2 ms by up to -40 dB under the peak (the 127/128 top), 1,716 in 2-20 ms up to
+-57 dB (the DC blocker remembering it, 30 Hz), and after 20 ms one sample in a few hundred, by 64 of the bench's
+words (-84 dB): f's last bits. With the OscA at full level they part where StrikeFold holds the driven wave at 3
+and Fold folds on: up to the whole peak (0 dB) for as long as t stays above 0.81, about 0.1 s at Decay 96: in the first 20 ms Strike -> Fold is 12 dB quieter (rms) and its sample-to-sample steps 0.39 of StrikeFold's against its level (the wave folded on past 3 passes 0 where StrikeFold's sat flat at its peak), 20-60 ms 1.7 dB quieter and 1.6x brighter, the same from 60 ms on. That is not a
+difference of bits: StrikeFold's hold is part of its law, not of the strike's, and Fold has none. So StrikeFold and
+the folders' library stay; Strike is a module beside them. Ways out, each a decision: a hold in Fold (changes Fold
+above about Fold 94 with a full oscillator), a Hold switch in Fold, or Strike -> Fold accepted as another sound.
+
+**Decay CV**, which StrikeFold had not: the envelope is multiplied by m = d + u * 4L each sample, held to 1, u = Decay
+amt * Decay CV, L = 1 - d. The CV scales the loss by 1 - 4u: a full unipolar CV at Decay amt 127 holds the strike,
+half of it doubles the time, a full negative one halves it, and at most m >= d - 4L >= 0.375. Decay's knob writes
+two words, d and 4L (build.py, a routine of several words as Hat8's): the DSP has no shift to do and no limit to
+keep on u, and with no CV m is d to the bit, so the envelope is StrikeFold's. Measured: the time from a strike
+until Env is 0 within 5 samples of the model's in 15,000-44,000 (x1.97 at +1/8, x0.67 at -1/8).
+
+**33 cycles, no stall** (tools/dspstall.py; 39 since the attack, below): StrikeFold's strike, then two chains side by side in a and b (the
+envelope's next value; CV * 4 then Level), every word but three constants read in a parallel move of an
+instruction that computes; the three fill the places where a move would wait. What it took: the glide's 1/512 is
+`mac -s,#$9` (no word, no register; the product by 2^-9 is the same bits as by the word $004000), the envelope in
+Y0 written before Level's Y1 is read (Y is a stream too), 4L from the 68k. Without Decay CV it would be about 28.
+
+**The attack (2026-12-16).** A strike set the envelope to 1 in one sample, and so did StrikeFold's: the VCA went
+from silence to In's level and Env from 0 to its top between two samples. In Fredrik's patch (a Clock into two
+Lucys, their gates into two Strikes, Env into Fold's CV and Symm CV, an OscA through Fold and Strike 1) that was a
+click on every strike, 15 one-sample jumps above a quarter of the peak in 5 s. A vactrol's LED lights at once but its
+resistance follows in a few ms, and that is why a low-pass gate's strike is percussive without a click. Now the
+envelope rises by r a sample from where it is to 1 (0 to 1 in 2 ms) and falls from there as before. One Y word holds
+it, its sign the phase: above 0 the attack (S + r; past 1 the extension bit is set, and `neg b ifes` makes it -1, the
+top, limited to $800000 when kept), below 0 the fall (S m), 0 at rest; E = |S|. A strike makes S |S| + r, above 0
+whatever it was, so a strike during the attack or the fall goes on up from where the envelope is. The phase is chosen
+by three conditional instructions on the flags of one `tst`: `add r ifgt.u` (the attack; .u so that the flags then
+say whether it passed 1), `neg ifes`, `mpy iflt` (the fall): no branch, one way through. Linear rather than a
+vactrol's exponential: for the same rise it starts gentlest, and only its first 0.3 is heard as the VCA opening
+(0.6 ms); after that it drives the shaper. Measured on the stall bench: 1 ms left corners at the onset of 5 % of the
+peak in the second difference, 2 ms 2-4 %, 3 ms 2 %, and the first 20 ms of a strike within 0.3, 0.6 and 0.8 dB of
+the instant strike's, the peak the same: 2 ms, `ATTACK_MS` in both build.py. 39 cycles (m is now computed first, in b
+while a finds the strike); StrikeFold 76, 90 with its stalls (86).
+
+**Strike or the LPG**: they overlap as a struck VCA. The LPG is a vactrol: a lowpass and a VCA that close together,
+slowly, darker at the end, with a filter Ping rings by itself (99 cycles). Strike is a plain VCA with an exact
+exponential fall and no filter, and what it adds is Env, the strike as a control signal for whatever shapes the
+sound.

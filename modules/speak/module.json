@@ -6,10 +6,10 @@
   "summary": "Speech from LPC frames, as the talking chips of the seventies made it: a pulse or noise through a lattice of ten stages at 8 kHz. A phrase of two seconds is chosen with a knob and sent to the instance. Trig and Pitch CV in; Phrase, Speed, Pitch, Loop, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "LPC talking chips of the seventies",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_speak.py"
   ],

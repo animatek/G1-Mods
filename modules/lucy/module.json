@@ -6,10 +6,10 @@
   "summary": "A lane off a clock: a rate of its own against the clock (a sixteenth of a beat to forty-eight a beat), a shape, swing, a Euclidean pattern, dice and chaos, which Loop makes the same every round. Clk and Rst in, one output with its LED, ten controls. As many lanes as you want go on one clock. A prototype.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "ALM Pamela's Workout and clock modules like it",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_lucy.py"
   ],
@@ -31,7 +31,7 @@
     "Wave Chaos at x4 with Steps 8 and Loop 1 into a pitch: an eight-note line that is the same every bar; turn Width for another line, Loop for another start."
   ],
   "controls": {
-    "rate": "How many steps the lane takes a beat. From 0 to 19: /16, /12, /8, /6, /4, /3, /2, /1.5, x1, x1.5, x2, x3, x4, x6, x8, x12, x16, x24, x32, x48. A slow rate makes the shapes LFOs in time with the rest.",
+    "rate": "How fast the lane steps, counted against sixteenths as a step sequencer counts: x1 is a step a sixteenth (the default), /2 an eighth, /4 a quarter, /16 a bar, /64 four bars; x2 to x12 faster; 3:8, 3:4 and 3:2 are dotted and triplet values. From 0 to 19: /64, /48, /32, /24, /16, /12, /8, /6, /4, 3:8, /2, 3:4, x1, 3:2, x2, x3, x4, x6, x8, x12. A slow rate makes the shapes LFOs in time with the rest.",
     "wave": "The shape of each step of the lane. From 0 to 7: Gate, Down (a ramp from the top), Up, Tri, Sine, Rnd (a new random value each step, held), Chaos (a value that never settles, held) and Glide (the chaos, going straight from one value to the next).",
     "width": "With Gate, how much of each of the lane's steps is high: 64 is half. With Chaos and Glide, how wild the values are: two in turn at 0, chaos from 55, nearly the whole range at 127.",
     "phase": "Moves the lane later by up to a step: at 0 it is in line with the others, at 64 half a step behind them.",

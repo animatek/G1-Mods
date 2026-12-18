@@ -6,10 +6,10 @@
   "summary": "Casio's phase distortion: a sine read through a bent phase. Seven waves, two of them taking turns, six windows, and DCW as the brightness. A slave oscillator.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Casio CZ phase distortion (the uPD933, as MAME has it)",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_cz.py"
   ],

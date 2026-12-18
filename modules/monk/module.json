@@ -6,10 +6,10 @@
   "summary": "A voice that sings vowels, in the manner of the plug-in monks: three formants and some breath rung at every period of the note. A slave oscillator. Vowel, Vowel CV, Head, Breath, Pitch, Fine, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "MonkSynth (Jonathan Taylor), after the Delay Lama plug-in",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_monk.py"
   ],

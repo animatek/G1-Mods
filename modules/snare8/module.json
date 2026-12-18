@@ -6,10 +6,10 @@
   "summary": "A snare drum after the TR-808's circuit: two struck modes, an octave apart, and enveloped noise through a band-pass. Trig, an Accent and a Pitch input; Tune, Decay, Tone, Snappy, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Roland TR-808 snare drum, after Mutable Instruments Plaits",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_snare8.py"
   ],

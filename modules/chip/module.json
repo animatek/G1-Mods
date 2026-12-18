@@ -6,10 +6,10 @@
   "summary": "The NES's, the Game Boy's and the SID's waves in one oscillator: duty pulses, 4-bit wavetables, shift-register noise, the stepped triangle, PWM and the SID's hollow combined waves. A slave oscillator.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "NES, Game Boy and SID sound chips",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_chip.py"
   ],

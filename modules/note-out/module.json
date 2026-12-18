@@ -5,6 +5,7 @@
   "summary": "A gate and a note out of the G1's MIDI OUT, as the G2's NoteSend: Chan, Vel, Mute, Gate thru.",
   "kind": "control",
   "author": "Animatek",
+  "based_on": "Nord Modular G2's NoteSend",
   "licence": "GPL-3.0-only",
   "version": "0.1.0",
   "nme_after": 56,
@@ -22,7 +23,5 @@
   "notes": "The note is the nearest semitone, kept to 0-127, with 0 units as note 64 (an E, the keyboard's Note out). **One Note Out a patch:** two in one patch hang a real G1 when it loads (issue #9; G1-Emu does not show it).",
   "patch_notes": {
     "noteout-lfo.pch": "An LFO's square gates the Note Out, which sends notes out of the G1's MIDI OUT."
-  },
-  "micro": false,
-  "micro_why": "its two hooks in the OS main loop are at other places in the Micro's OS: not found yet"
+  }
 }

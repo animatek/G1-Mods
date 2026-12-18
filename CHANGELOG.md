@@ -6,6 +6,15 @@ line here, in the same commit (see `CLAUDE.md`).
 ## 2026-12-17
 
 - [Docs] zombieFredrik, Claude: README's credits name Fredrik beside Javier. Checked: text only.
+- [Micro] zombieFredrik, Claude: **Note Out, Ctrl Send and KnobCV on the Micro Modular**, so the Micro has every
+  module the rack has (56 types). Their hooks found in the Micro's OS by the code around them (the main loop's
+  call `$100B38`, the MIDI parser `$10EB14`, the MIDI OUT queue `$1569C0`, the parameter apply `$106D40`; the
+  alignment had the call wrong); the polls assembled a second time for one DSP and one slot (`--defsym MICRO=1`,
+  `*_poll-micro.m68k`); the poll gate on the Micro too (TICK_READ is relocated now). check_micro leaves the polls'
+  state and the gate's tick out of "the package unchanged" and judges a MIDI-only patch by its messages;
+  check_ctrl_send counts Send's edges over 8 s; check_unknown_type uses a Micro build without Ctrl Send.
+  Checked: the rack's all+panel byte for byte as before; in the Micro model the three modules' checks, check_micro
+  (OK, rack reference `all`), check_unknown_type (6 of 6). Not on a real Micro.
 
 ## 2026-12-16
 
@@ -18,6 +27,135 @@ line here, in the same commit (see `CLAUDE.md`).
   maintainers agree, numbered R1, R2… by the project (following Fredrik's Key images) and tagged `R<n>`, with
   `G1-Mods R<n>` on the start screen, and only after the full suite with `G1_REGPOISON`/`G1_HANGCHECK` and a
   real G1. The same rule is in the project board's README. Documentation only.
+- [docs] zombieFredrik, Claude: **CLAUDE.md: the hard rules**, one line each with the section that holds the
+  reason: r0; control-rate code only r2-r5; r3/r4 left exactly past a module's data, r2 the scratch register;
+  a `lua` moves r3 at most 15 words; a module charged its dearest way (787 of 864 cycles a DSP); stalls
+  declared, no margin; moves free in an instruction that computes; host commands waited on; the size the
+  OS defines; knob laws on the 68k; a frame's subtype; the scales; measuring with the same bytes and the
+  synth's own answer; the suite's flags; the Micro; R numbers and `real_g1` for real G1s. Checked: every
+  rule against the NOTES section or CHANGELOG entry it names.
+- [docs] zombieFredrik, Claude: **the real-G1 marks brought up to date.** Cartesian, Slope, PLL, Follow, DirtySpike,
+  DirtySpkB and TZFM's Sync have played on Fredrik's Key with R21 (every module of R21, his word), so their
+  `real_g1` notes go; Strike, new in R25 and played in G1-Emu only, gets one. Checked: check_web_bundle ALL OK.
+- [tests] zombieFredrik, Claude: **a type the build lacks is refused, and the next patch taken**
+  (`tests/check_unknown_type.py`). Reported: on the Micro (R25) a patch with Ctrl Send (122, not on the Micro) gave
+  NME "code 5: Stream execute error" and every later upload seemed refused until a restart. Measured: NME's own bytes
+  (G1-Emu's pcport-in.bin) replayed in g1patchtest get the same answer, `7E 05`, from Clavia's plain Micro OS and rack
+  ROM and from ours, and the next patch an ACK with a pid on all of them; in NME the next patch fetched back from the
+  synth is the one sent. "Every later upload" was NME's status line, which keeps the last error; "Clavia's OS takes
+  it" was NME not sending that patch to a synth that says 3.03. No OS change: the fault is NME offering a Micro
+  every 3.09 module. The check runs the Ctrl Send patch then a stock one on Clavia's Micro OS and rack ROM, our
+  Micro image, a rack build without Ctrl Send (refused, then taken) and one with it (taken): all ok on R25.
+- [micro, tests] zombieFredrik, Claude: **every module on the Micro but Note Out, Ctrl Send and KnobCV** ("micro":
+  false gone from 43 module.json; KnobCV gets its micro_why: its poll chains on the OS main loop's first call, other
+  code in the Micro's OS). `tests/check_micro.py` takes one prebuilt image (G1_MICRO_IMAGE, G1_RACK_IMAGE): the moved
+  table, the three left out, the RAM after boot and after each demo patch, and every demo patch as on the rack (a
+  patch whose 4 s differ is compared over 8 s by pitch at the best shift or, driven by noise, by loudness).
+  `tests/check_micro_modules.py`: each module's own check in the Micro model against that one image, in parallel
+  (G1_MICRO_JOBS), or on the rack (G1_MICRO_RACK); `tests/micro_bench.py` stands for the bench on the Micro (Out
+  3/4 in a second run of the same patch). Checks: their bench may be named (G1_BENCH_BIN, G1_EMU_BUILD); wave,
+  strikefold and reverb count one DSP on the Micro; flipflop's set case, circles' level, organ's click and reverb's
+  Mix 0 no longer hang on one instant of a free-running thing; reverb's "no key" and strike's pair case take what
+  the Micro gives, with the reasons (NOTES.md, "The modules' own checks on the Micro"). check_live_add.py and
+  check_morph.py take the Micro (G1_MICRO_IMAGE). patch_rom.py: G1MODS_PREBUILT copies a built image instead of
+  building; make_nme_data.py writes its files whole (parallel checks). Checked: all 51 module checks pass on the
+  Micro model and on the rack (same bench), check_micro 64 demo patches, live adds of 16 modules and morphs on 45
+  parameters on the Micro; rack builds byte for byte as before.
+
+- [micro, build] zombieFredrik, Claude: **the Micro's OS packed, and room for every module.** A Micro build packs its
+  OS as the rack's does (tools/packos.py, the same head, tail and unpacker: Clavia's 354,016 bytes -> 133,624) and
+  stores the whole package after it in the flash (`MICRO_PKG_FLASH` $322000), copied at boot to `MICRO_RUN` $180000,
+  data and all: nothing of ours is read from the Micro's flash after the boot (put_flash is put there), so its store's
+  erases (not the rack's) need no change. The moved type table at $1E5000 as on the rack; $180000-$1E5000 is 413 KB.
+  copy_routine's default destination is read when it is called (RUN depends on the target now). The knobs' LED bar
+  while unpacking is the rack's only. Checked in the Micro model (hang-tools' bench, G1_REGPOISON=a5a5a5a5,
+  G1_HANGCHECK=1): the packed plain Micro OS boots with its RAM image $100000-$1566E0 byte for byte the unpacked
+  one's, 3.03 at its version address; the `all` build (frames included, next commit) boots with 3.09, 15 types and
+  38 internal ones in the moved table; after boot and after a stock patch, frame8's both.pch, lucy.pch, speak.pch
+  and cartesian.pch the RAM $17DD76-$180000, from the package's end to the table, and $1E8000-$1EFEE4 are untouched,
+  the table unchanged since the boot, and the package byte for byte the flash's but in readx.s's cache (its answers
+  kept). Plain Clavia Micro OS with a stock patch: $17DD76-$1EFEE4 untouched. Rack builds byte for byte as before.
+- [micro, build] zombieFredrik, Claude: **the OS places the frames and the rest of the rack builds use, found in the
+  Micro's OS.** `MICRO_ADDR_MORE` (g1rom.py): the escape frames' seven places, the morph laws ($115602, $1156B0,
+  $11554C, the Mixer (3)'s +$10 and table), the master input ($124228), an audio type's LED ($116874), the allocator's
+  two P checks (DSP libraries), the DSPs' host ports, a slot's base and section table (Lucy), the timer's tick read;
+  `MICRO_RAM`: the slots ($175F40; the Micro has one, so the frames' scan stops at slot 0), the DSPs' count, the
+  packets' change mask, the tick ($17DD70). osa() knows both; escape frames, DSP libraries, morph laws and the bounded
+  X read (readx.s, its two constants relocated) are no longer refused on the Micro. `tools/micro_check.py` proves each:
+  the same code at both places, every byte that differs an operand naming another place that lines up (16 bytes);
+  each RAM variable by every use in the rack's OS whose place in the Micro is certain (79 of 79 for the slots, 31 of
+  31 for the type table's base, none against). Note Out's, Ctrl Send's and KnobCV's main-loop hook, the rack's panel
+  and the store's erases are not there (unchanged). Checked: micro_check exits 0; the twelve old types build and boot
+  in the Micro model with 3.09 (hang-tools' bench, G1_REGPOISON, G1_HANGCHECK); the rack builds (all+panel on the ROM
+  and on the 3.03b, all, HELLO+label) byte for byte as before. No real Micro.
+- [micro, build] zombieFredrik, Claude: **G1MODS_HELLO=1 and G1MODS_LABEL on the Micro**, in its own way (its two
+  7-segment digits, no LCD): `system/hello/micro.s` runs before the OS's "3.0" at start (the jsr at `$10142E`, the
+  Micro's start routine `$1013F6`): HELLO sweeps one lit segment around both digits (two rounds, 50 ms a step), then
+  " G1-Mods <label> " scrolls through them (250 ms a step), then Clavia's "3.0" with its blinking dot as before. The
+  delay, the OS's call, its font (`$1572FA`, ASCII) and the display bytes (`$1572F4`) are read off the image and
+  checked. The label at most 8 characters, as the rack's. Checked in g1boot's Micro model (hang-tools' bench,
+  G1_REGPOISON=a5a5a5a5, G1_HANGCHECK=1): the digits sampled each million instructions read the sweep, G1, 1-, -M,
+  Mo, od, ds, s , R, R2, 23, then 3.0; the routine draws 28 times (16 + 12); no hang; check_micro.py OK on the
+  HELLO+R23 build (14 of 14 patches). The rack builds and the plain Micro build are byte for byte as before.
+  NOTES.md "The Micro Modular". Not on a real Micro.
+- [micro, tests] zombieFredrik, Claude: **check_micro.py said ok for nothing; now it checks.** Its bench
+  (`../G1-Emu/build`) was older than G1-Emu's Micro model and booted the rack's own OS for both images (type table
+  changed [], version WRONG, every patch "taken, plays"); on a bench with the model (hang-tools' build) the same
+  `--micro all` image gives the twelve types and 3.09. The check now boots Clavia's plain Micro OS first and stops
+  when the bench has no Micro model (`G1_EMU_BUILD` picks one); writes the patches with our module descriptions
+  (`G1_MODULES_XML`, without them our modules' parameters were left out: mux8.pch silent on the rack too); counts a
+  patch as taken only if the OS confirms it and its IAm says 3.09 on the Micro; sends the note through the MIDI port
+  (the Micro's OS, Clavia's too, ignores NME's keyboard message: an OscA stays at E4); and compares each patch with
+  the rack build of the same tree, the Micro's Out 1 against the rack's 1 and 3, Out 2 against 2 and 4. Only module
+  folders with micro true play; frame variants have no type. `tools/micro_check.py --more` reads off the rack-only
+  OS addresses in the Micro (the escape frames' are there). Checked: 14 of 14 patches ok on hang-tools' bench
+  (G1_REGPOISON=a5a5a5a5); on the old bench the check stops with FAILED. NOTES.md "The Micro Modular". No real Micro.
+- [site] zombieFredrik, Claude: the footer says product names are trademarks of their owners, used only to say what a module is modelled after (Based on); no affiliation or endorsement.
+- [strike, strikefold] zombieFredrik, Claude: **a strike rises in 2 ms instead of one sample**, a vactrol's attack:
+  Fredrik's patch with Lucy's gates into two Strikes (Env into Fold's CV and Symm CV) clicked on every strike, the
+  VCA and Env stepping from 0 to the top in one sample (15 one-sample jumps above 25 % of the peak in 5 s). The
+  envelope now rises linearly by r a sample from where it is (so a strike on a strike does not jump) to 1, 0 to 1 in
+  2 ms, and falls from there as before (Decay's law, Decay CV, the top unchanged). One state does both, its sign the
+  phase (above 0 the attack, -1 at the top, below 0 the fall, 0 at rest), chosen by `ifgt.u` / `ifes` / `iflt`, no
+  branch. Linear and not exponential: for a given rise it has the gentlest start, and the VCA, in t's first 0.3, opens
+  over 0.6 ms of it. **Strike 33 -> 39 cycles on the chip, no stall; StrikeFold 71 -> 76 plain, 86 -> 90 with stalls.**
+  The time is `ATTACK_MS` in each build.py (G1MODS_STRIKE_ATTACK_MS builds another to measure): 1 ms left onset
+  corners of 5 % of the peak in the second difference, 2 ms 2-4 %, 3 ms 2 %; the strike's first 20 ms within 0.6 dB
+  of the instant strike's at 2 ms (0.3 at 1 ms, 0.8 at 3 ms), the peak the same. Checked on the stall-counting bench,
+  all+panel on the 3.03b: the click patch 15 jumps -> 0; StrikeFold's demo a 100 % step at the strike -> none, its
+  first 0.5 ms 0.998 -> 0.012 of the peak a sample; check_strike (the model now has the attack: t sample for sample;
+  new: the attack's length 190 samples as the model's, t's 10-90 % 1.6 ms, the VCA open after 0.58 ms, Env's top the
+  model's 1; the strike's Env tolerance 64 -> 72 bench words: on next it was already 63.98, the bench's own droop over
+  the 0.4 s fall); check_strikefold (new: Attack; G1_BENCH_BIN and G1MODS_NOBUILD as check_strike's), check_leds
+  (strike, strikefold, lpg), check_panel_lights, check_web_bundle, check_nme_data against the NME layer written from
+  this tree, check_morph (G1MODS_MORPH_ALL, the patches with Strike and StrikeFold, rack and 3.03b: 0 words differ),
+  check_live_add (patches 3 and 10: 0 words differ), check_panel_frames ok; strike.pch, strike-fold.pch,
+  strikefold.pch and the click patch with 120 knob moves each on the 3.03b as `os =`, poison a5a5a5a5 and 0: no
+  HANG, all sound. Not played on a real G1.
+- [Lucy] zombieFredrik, Claude: the panel's Wave buttons got Rate's new names by mistake in the previous entry (a replace that did not stay inside Rate's button); Wave's Gate .. Gld are back, and Rate's first eight read /64 .. /6 as meant.
+- [Modules, NME, site] zombieFredrik, Claude: **`based_on` in every module.json**: one line, plain words, what the module comes from (an instrument, a paper, another module), taken from its own text (`""` where it names nothing: Divider, FlipFlop, PLL, TZFM, the frames); Lucy's line ("ALM Pamela's Workout and clock modules like it") is from Fredrik's brief in the work repo's docs/total-proposal.md, not from its module.json. `credits` stays the longer note. `tools/make_nme_data.py` writes `author` and `based_on` into each module's NME entry (`<attribute name="author" type="string" ...>`, `based_on` left out when empty), which NME's Inspector shows as By and Based on (NME branch `credits`); the site's data sheet shows Based on under Author (`web/make_bundle.py`, `web/app.js`, Spanish "Basado en"). Checked: check_nme_data against the NME layer written by --layer (ok), check_web_bundle (ALL OK), make_bundle (56 modules, based_on in the bundle).
+- [Lucy] zombieFredrik, Claude: **Rate counts against sixteenths**: x1 is a step a sixteenth, as a step sequencer counts, and the default (was a step a beat, so /2 was a step every two beats); the same twenty rates, named four times lower (/64 .. x12), so saved patches play as before and only the knob's names move. Checked: check_lucy, panel lights.
+- [strike] zombieFredrik, Claude: **Strike (frame8's variant 45), a VCA struck by a trigger with an Env output for a
+  shaper's CV** (Fredrik's design: on the DPO Strike is not part of the folder; StrikeFold's law as a module of its own,
+  so a strike can drive Fold, DirtySpike, TZFM's Index or anything else). In, Trig, CV, Decay CV; Out, Env; Decay,
+  Level, CV amt, Decay amt; the Trig LED. t = Level + CV amt * CV * 4 + the envelope (StrikeFold's t, Level in Fold's
+  place); Out = In * min(t / 0.3, 1), StrikeFold's VCA; Env = (t - 0.3) * 32 / (127 * 0.7), so Fold's CV at CV amt
+  127 (127/128) and Fold 0 drives In by StrikeFold's 1 + 15 f. Decay CV (new): the loss scaled by 1 - 4 Decay amt *
+  CV, from Decay's second word 4L (a full unipolar CV holds a strike). **33 cycles on the chip, no stall** (the
+  glide by `mac -s,#$9`, two chains side by side). **Strike -> Fold against StrikeFold** (check_strike.py, one OscA
+  and one gate into both): below StrikeFold's hold (In at 0.177) the same words before the strike and in the VCA
+  range, -40 dB for the first 2 ms of a strike (Fold's f stops at 127/128 while t is within 0.55 % of 1), -57 dB to
+  20 ms (the DC blocker), -84 dB after (f's last bits); **with an oscillator at full level they part** where
+  StrikeFold holds the driven wave at 3 and Fold folds on: up to the whole peak for ~0.1 s at Decay 96 (0-20 ms 12 dB
+  quieter and 0.39x as bright, 20-60 ms 1.6x as bright). That is audible, so StrikeFold and the folders' library stay
+  and Strike stands beside them (NOTES.md, "Strike"). Overlap with the LPG: both strike a VCA; the LPG is a vactrol
+  with a filter and Ping, Strike a plain exponential VCA whose point is Env. Checked: check_strike.py all ok (the
+  laws against strike.asm's arithmetic in integers within 64 of the bench's words, the strike sample for sample for
+  105,000 samples, Decay CV times within 5 samples of the model's, the glide, knobs moving); check_leds (strike,
+  strikefold, lpg), check_panel_lights, check_panel_frames, check_web_bundle, check_nme_data against the NME layer,
+  check_morph (G1MODS_MORPH_ALL, the patch with Strike, rack and 3.03b) and check_live_add (patch 10, 0 words
+  differ) ok; check_strikefold and check_fold unchanged; strike.pch and strike-fold.pch with 60 and 120 knob moves
+  on the 3.03b as `os =`, poison a5a5a5a5 and 0: no HANG. Not played on a real G1.
 - [Tests] zombieFredrik, Claude: **check_dirtyspike's first-DirtySpike case looks 600 samples each way for the lag** (was 64): with the other modules' code reordered the two ROMs start the demo further apart, and its LFO needs the one lag that fits both oscillators (the demo read 74,584 samples different on the merged tree, 0 with the wider search; the six Shape runs were 0 both times).
 - [tests] zombieFredrik, Claude: **the 5-Step Seq's and the FlipFlop's checks and `tests/check_leds.py` read whole
   light and meter messages only**, as `check_cartesian.py` does since the entry below (a message the OS broke off

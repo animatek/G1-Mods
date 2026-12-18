@@ -28,7 +28,7 @@ import tempfile
 import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "..", "G1-Emu", "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(ROOT, "..", "G1-Emu", "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 XML = os.environ.get("G1_MODULES_XML", os.path.join(ROOT, "out", "nme-data", "modules.xml"))
 FS = 96000
 

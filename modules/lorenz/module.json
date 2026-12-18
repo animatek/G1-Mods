@@ -6,10 +6,10 @@
   "summary": "Three chaotic signals that never repeat: the Lorenz attractor, from a slow wandering CV to a buzzing sound. In pushes it; X, Y, Z out; Rate, Rho, Sigma, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "The Lorenz attractor",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_lorenz.py"
   ],

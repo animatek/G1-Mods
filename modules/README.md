@@ -24,6 +24,7 @@ modules/<name>/
 | `name`, `fullname` | as NME shows them. |
 | `kind` | `control` or `audio`: which DSP rate its code runs at. |
 | `author`, `licence`, `version` | who wrote it, under what (GPL-compatible), and which release. |
+| `based_on` | one line, plain words: what the module comes from (an instrument, a paper, another module), as its own text says; `""` when nothing. NME's Inspector shows it as Based on, under By (`author`), and the page in its data sheet; `credits` is the longer note. |
 | `nme_after` | the type its entries follow in NME's files, so the rest stays byte for byte. |
 | `about`, `usage`, `notes`, `credits`, `status` | optional text for the module's web page: paragraphs, or a list of steps for `usage`. Ports, controls, lights and load come from `nme-modules.xml`. |
 | `real_g1` | only for a module that has not played on a real G1 as it is now: why (never put on one, or rewritten since). Without it the site counts the module as played on a real G1. |

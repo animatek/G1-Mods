@@ -6,6 +6,7 @@
   "summary": "A Serge-style wavefolder, or a wrapper: Fold, Symm, a CV input for each, Out, and Mode.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Serge wavefolder",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
@@ -42,6 +43,5 @@
   "notes": "Written first for another build of the G1 (github.com/zombiefredrik, NM 3.03 Dirty) and written again here in G1-Mods' own way: its data in X, one-word instructions. 43 words of code and 33 of the library (lib/foldcore.asm), shared with StrikeFold; Fold, Symm and Out glide to a new value in about 5 ms, so turning them does not tick (2026-12-14). Symm CV and Symm's whole turn (2026-12-15): 93 cycles on its dearest way. Cycles (2026-12-15): 49, the same words out (24 words of code now, 28 of the library): its words read in parallel moves, its states in Y, Mode's word the library's entry.",
   "patch_notes": {
     "fold.pch": "An OscA through the Fold to both outputs."
-  },
-  "micro": false
+  }
 }

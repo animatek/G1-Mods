@@ -6,11 +6,10 @@
   "summary": "A grid of four by four values walked by two clocks, chosen with one control, Path: at XY one clock moves along a row and the other down a column; at any of the sixteen paths one clock follows the path through the grid and the other picks the next path. A switch on each cell skips it or, with Off at Wait, makes it a rest. Clk X, Clk Y, Rst; Out, Gate, X, Y; sixteen values and switches, Path, Range, Off; a light by each cell.",
   "kind": "control",
   "author": "zombieFredrik",
+  "based_on": "Make Noise René (Cartesian sequencer)",
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 118,
-  "micro": false,
-  "real_g1": "New on 2026-12-14: in the emulator only, never put on a real G1.",
   "tests": [
     "check_cartesian.py"
   ],

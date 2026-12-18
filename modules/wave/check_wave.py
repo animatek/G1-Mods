@@ -21,7 +21,7 @@ the model's largest.
 - Bank changed while the note sounds: the wave is the new bank's from then on, how many samples
   the change takes, and the note is not interrupted.
 - Sixteen voices asked for: the synth gives eight, two a DSP (a voice's 714 X words are half of what
-  a DSP has), counted by the words each DSP was sent.
+  a DSP has), counted by the words each DSP was sent; the Micro (G1_MODEL=micro, one DSP) two.
 Exit code 0 when all hold.
 """
 import json
@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 BASE = "2 109 8 64 64 0 0 0 100 0 0 "
 C4 = 440 * 2 ** (-9 / 12)
 HALF = 0.5          # g1patchtest's samples are half the DSP's word
@@ -205,8 +205,10 @@ def main():
                          tmp, whole=True, verbose=True)        # the same patch without the Wave
         empty = [int(m) for m in re.findall(r"^DSP\d  vectors:.*?\$64=(\d+)", said, re.M)]
         voices = [(a - b) / 714 for a, b in zip(sent, empty)]
-        report("Sixteen voices asked for", len(voices) == 4 and all(abs(v - 2) < 0.05 for v in voices) and peak(y[48000:]) > 0.05,
-               "a voice's words sent to each DSP " + ", ".join(f"{v:.2f}" for v in voices) + f" times: eight voices, two a DSP (peak {peak(y[48000:]):.4f})")
+        dsps = 1 if os.environ.get("G1_MODEL") == "micro" else 4     # the Micro Modular has one DSP
+        report("Sixteen voices asked for", len(voices) == dsps and all(abs(v - 2) < 0.05 for v in voices) and peak(y[48000:]) > 0.05,
+               "a voice's words sent to each DSP " + ", ".join(f"{v:.2f}" for v in voices) +
+               f" times: {2 * dsps} voices, two a DSP (peak {peak(y[48000:]):.4f})")
 
     print("OK" if ok else "FAILED")
     sys.exit(0 if ok else 1)

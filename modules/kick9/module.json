@@ -6,10 +6,10 @@
   "summary": "A bass drum of the TR-909's kind: an oscillator whose pitch an envelope pulls down, through a one-sided VCA, with a click at the strike. Trig, an Accent and a Pitch input; Tune, Decay, Tone, Punch, Bend, Dirt, Accent, Level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "TR-909-ish bass drum, after Mutable Instruments Plaits",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_kick9.py"
   ],

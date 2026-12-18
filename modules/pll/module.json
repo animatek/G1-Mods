@@ -6,11 +6,10 @@
   "summary": "A master oscillator that chases the pitch of any sound: In and a CV for Rate in, Mst out to slave oscillators; Rate; a lock LED.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "",
   "licence": "MIT",
   "version": "0.1.1",
   "nme_after": 118,
-  "micro": false,
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only.",
   "tests": [
     "check_pll.py"
   ],

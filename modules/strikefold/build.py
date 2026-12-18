@@ -24,6 +24,12 @@ def entry_word(b):
     return f"2002 c0fc {wrap - fold:04x} 0680 {fold:08x}", fold     # move.l d2,d0 / mulu.w #wrap - fold,d0 / addi.l #fold,d0
 
 
+# The attack, Strike's (modules/strike/build.py): a strike raises the envelope by R a sample, from where it is to 1,
+# 0 to 1 in ATTACK_MS at 96 kHz (a vactrol's few ms, so the VCA and the drive do not step), and it decays from there.
+ATTACK_MS = float(os.environ.get("G1MODS_STRIKE_ATTACK_MS", "2"))
+R = round(2 ** 23 / (96 * ATTACK_MS))
+
+
 def build(b, new_type):
     """StrikeFold: a wavefolder with a VCA below the folds and a Strike input. CV, In, Strike and Symm CV,
     Out; Fold, Symm, CV amt, Out, Decay, Mode (0 fold, 1 wrap), Symm amt."""
@@ -38,13 +44,13 @@ def build(b, new_type):
     # OscA's sine peaks at -18.1 dBFS, a struck StrikeFold at Out 110 now too; it was 10.7 dB above)
     out = f"2002 c0fc {OUT_SCALE:04x}"     # move.l d2,d0 / mulu.w #OUT_SCALE,d0
     mode, fold_core = entry_word(b)
-    # strikefold.asm's X words, in the order the code meets them: Strike's last value, 1, Decay's gain, 1/512,
+    # strikefold.asm's X words, in the order the code meets them: Strike's last value, r (the attack's step), Decay's gain, 1/512,
     # Fold's knob / 512, CV amt, -0.3, 5/6, 5/7, 3/8, Mode's entry, Symm amt, Symm's knob / 512, Out's knob, 1,
     # the library's three (-1, 1/3, the DC blocker's factor); its Y words: the envelope, Fold, Symm and Out (gliding
     # to their knobs), the DC blocker's state
     out_init = 110 * OUT_SCALE
     audio_type(b, new_type, ASM,
-               (0, 0x7FFFFF, 0x7FF800, 1 << 14, 0, 0, -fr(0.3) & 0xFFFFFF, fr(5 / 6), fr(5 / 7), fr(3 / 8),
+               (0, R, 0x7FF800, 1 << 14, 0, 0, -fr(0.3) & 0xFFFFFF, fr(5 / 6), fr(5 / 7), fr(3 / 8),
                 fold_core, 0, 0, out_init, 0x7FFFFF, 0x800001, 0x2AAAAB, 0x00418A),
                [Param("Fold", 127, 4, FOLD), Param("Symm", 127, 12, SYMM), Param("CV amt", 127, 5, frac),
                 Param("Out", 127, 13, out), Param("Decay", 127, 2, decay),

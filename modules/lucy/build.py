@@ -7,10 +7,11 @@ from g1rom import Param, control_type, m68k
 ASM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lucy.asm")
 W = lambda v: min(round(v * 2 ** 23), 0x7FFFFF) & 0xFFFFFF       # a fraction as a 24-bit word
 # Rate: the lane's steps a beat, as 48 times it (a whole number, so lanes' steps are whole multiples of one
-# another's and they never drift apart), and what the knob shows: the steps against the beats
-RATES = [("1:16", 3), ("1:12", 4), ("1:8", 6), ("1:6", 8), ("1:4", 12), ("1:3", 16), ("1:2", 24), ("2:3", 32), ("1:1", 48),
-         ("3:2", 72), ("2:1", 96), ("3:1", 144), ("4:1", 192), ("6:1", 288), ("8:1", 384), ("12:1", 576), ("16:1", 768),
-         ("24:1", 1152), ("32:1", 1536), ("48:1", 2304)]
+# another's and they never drift apart), and what the knob shows: the steps against sixteenths (x1 = a step a
+# sixteenth, as a step sequencer counts; until 2026-12-16 x1 was a step a beat, the same rates named 4x higher)
+RATES = [("/64", 3), ("/48", 4), ("/32", 6), ("/24", 8), ("/16", 12), ("/12", 16), ("/8", 24), ("/6", 32), ("/4", 48),
+         ("3:8", 72), ("/2", 96), ("3:4", 144), ("x1", 192), ("3:2", 288), ("x2", 384), ("x3", 576), ("x4", 768),
+         ("x6", 1152), ("x8", 1536), ("x12", 2304)]
 PULSES = 24     # Clk's pulses a beat: the ClkGen's first output and a MIDI clock as they are
 # the guess of a pulse's length the patch starts with: 64 / its ticks, for 120 beats a minute
 GUESS = 64 / 500
@@ -27,7 +28,7 @@ def advance(rate, n=PULSES):
 SWING = [v * 0.75 / 63 for v in range(64)]
 VALUE = 0x27                                     # a parameter's value in use, the morph's included: +$24 + 8 a parameter, + 3
 #           Rate Wave Width Phase Swing Steps Fill Rot Prob Loop     (Steps is the knob + 1)
-DEFAULTS = (8, 0, 64, 0, 0, 15, 16, 0, 127, 0)
+DEFAULTS = (12, 0, 64, 0, 0, 15, 16, 0, 127, 0)
 SEED = 0x1F3A5                                  # the lane's own part of a looped round's first dice
 # Chaos and Glide: the logistic map, z = r z (1 - z), a step on at every step. Width is r, 3.25 (two values in
 # turn) to 3.99 (chaos from about 3.57, with its islands of order: three values at 99 and 100); the word is r / 4.

@@ -6,10 +6,10 @@
   "summary": "A large reverb for the common area: four diffusers and a loop of two tanks whose delays are read at places that move. In L, In R, Mod 1, Mod 2; Size, Decay, Bright, Diff, Mix, Mod.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Mutable Instruments Clouds' reverb",
   "licence": "MIT",
   "version": "0.1.0",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_reverb.py"
   ],

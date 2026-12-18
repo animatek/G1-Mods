@@ -38,9 +38,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.environ.get("G1MODS_BUILD", "all")   # which modules the ROM has (patch_rom.py)
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 FS = 96000
 TOP = 0x7F / 128 * 0x7F / 128 * 0.25 * 0.4951   # a sounding step's top at the synth's output
+# keys: steps a BEAT (the knob shows them against sixteenths since 2026-12-16: x4 here is the knob's x1)
 RATES = {"/2": 6, "x1": 8, "x2": 10, "x3": 11, "x4": 12, "x8": 14, "x16": 16, "x24": 17, "x48": 19}
 PER_BEAT = {"/2": 0.5, "x1": 1, "x2": 2, "x3": 3, "x4": 4, "x8": 8, "x16": 16, "x24": 24, "x48": 48}
 

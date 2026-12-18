@@ -6,10 +6,10 @@
   "summary": "A waveshaper for a sine: Shape turns it into a thin spike and on into a dirty, notched triangle; Angle moves the spikes along the wave, and Drive fits it to any input level.",
   "kind": "audio",
   "author": "zombieFredrik",
+  "based_on": "Make Noise DPO (Shape, Angle)",
   "licence": "MIT",
   "version": "0.4.1",
   "nme_after": 118,
-  "micro": false,
   "tests": [
     "check_dirtyspike.py"
   ],
@@ -49,6 +49,5 @@
     "dirtyspike.pch": "An OscA's sine through DirtySpike to both outputs, Shape at 32 and an LFO moving it from the sine to past the spike.",
     "dirtyspike-strikefold.pch": "DirtySpike's spike into StrikeFold, an LFO on StrikeFold's Symm CV (Symm amt 64: a whole turn of the fold each way).",
     "dirtyspike-angle.pch": "One LFO on the Angle CV of two DirtySpikes at Shape 64: an OscA's sine on the left, where the spikes slide apart in pairs and back, and an OscA's saw on the right, where they travel the whole cycle."
-  },
-  "real_g1": "Not played on a real G1 yet: tested in G1-Emu only."
+  }
 }
