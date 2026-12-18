@@ -261,4 +261,4 @@ G1-Mods stands on [Gearmulator](https://github.com/dsp56300/gearmulator): G1-Emu
 bench, is built on Gearmulator's emulation core and its DSP56300. Thanks to its authors, and to
 joelanders for the fork that started G1-Emu.
 
-Made by Animatek (Javier), with Claude.
+Made by Animatek (Javier) and zombieFredrik: two G1 fans whose modifications grew into one set, with massive help from Claude.
