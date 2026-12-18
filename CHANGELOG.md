@@ -5,6 +5,16 @@ line here, in the same commit (see `CLAUDE.md`).
 
 ## 2026-12-17
 
+- [Modules] zombieFredrik, Claude: **Lorenz gets Rst** (input 1, logic; version 0.2.0): a rising edge puts x, y, z and
+  their low words back where they start (x 0.1, the rest 0), so with In silent and the knobs where they were the path
+  is the same after every reset: a chaotic phrase that repeats on a clock. Rst's last value and x's start lie
+  right before y, so r2 reads and keeps them in the parallel moves of the edge test (Strike's); the six writes
+  behind one branch. 80 -> 100 cycles on the dearest way (the edge's; a first version with displaced reads and
+  writes took 108), two X words more (19), Rho, Sigma and Level's words two on. Leaving the low words out would
+  save 6, but the path then parts after about a second (0.36 at Rate 90): kept. NME's layer has the new jack (NME branch `lorenz-reset`). Checked: check_lorenz (every case as
+  before; Rst from an LFOA's sine: X after each edge the same as after the first, 0.0 apart over 0.2 s; without Rst
+  0.28), check_web_bundle, check_nme_data against the NME branch's layer. Not on a real G1.
+
 - [Build] Claude: **the 3.03b builds again** (`patch_rom.py ... 1-clavia-303b-os.bin`, the R images' recipe): the
   Micro's poll gate had TICK_READ go through `osa()`, which the 3.03b does not know ($1008B8 is at one place in the
   rack's and the 3.03b's OS), and the build stopped. Now only the Micro's is moved. Checked: R25's recipe from this
