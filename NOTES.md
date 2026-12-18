@@ -2801,3 +2801,25 @@ while a finds the strike); StrikeFold 76, 90 with its stalls (86).
 slowly, darker at the end, with a filter Ping rings by itself (99 cycles). Strike is a plain VCA with an exact
 exponential fall and no filter, and what it adds is Env, the strike as a control signal for whatever shapes the
 sound.
+
+## ChainVCA: a VCA as a link of a chain (2026-12-17, zombieFredrik)
+
+*(A wish in the Nord Modular Facebook group: a sequential switch matrix like WMD's SSM, a VCA matrix, a matrix
+mixer. Fredrik: think modular, build it from smaller blocks.)* What the G1 and we already had: Mix1-1A (a chain
+link with a knob), Counter8, Bits and Turing (gates by step), Clavia's Gain Control (a VCA) and mixers. What was
+missing is one block: a chain link whose level a voltage sets. With it all three wishes are patches, not modules.
+
+frame8's variant 46. Out = Chain + In g, where g glides to t = Offset + 4 CV amt CV, held to 0..1. The 4 makes the
+G1's logic high and a full unipolar control signal (both 0.25, `$200000`) open it fully at CV amt 127, so a gate
+and an envelope need no mode; a CV below 0 closes it (a test and `clr a iflt`, no branch), the limiter holds it to
+1 when it is moved to x1. g moves k of the way to t each sample; Slew's k = 2^-(value / 8) from a table of eight
+mantissas shifted by the value's high bits on the 68k (1 at 0, 2^-15.9 at 127, about 0.6 s), 40 by default (a
+third of a millisecond: a gate does not click). Audio rate, 17 cycles, no stall: every X word read in a parallel
+move, g in Y. 3 X words, 1 Y word; the package grows 540 bytes.
+
+**Checked** (`check_chainvca.py`, patches made by the check): Offset 127 gives In within 0.1 dB (127/128); Offset 0
+with no CV silence; a Constant at 127 unipolar opens it (-0.1 dB), at 64 -6.1 dB; a Constant below 0 closes it;
+Chain alone passes as it is; In and Chain add; the Keyboard's gate at Slew 0 is full in the first 5 ms, at Slew
+127 a hundredth of its level 2 s on. `chainvca-ssm.pch`: a ClkGen steps a Counter8 whose outputs 1-4 open four
+links of four OscAs; output 4 resets it too (Counter8 takes a reset at the next clock, so output 5 would leave a
+silent step): measured, 262, 330, 392, 523 Hz in turn, no gap. Not on a real G1.
