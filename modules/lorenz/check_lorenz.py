@@ -15,6 +15,9 @@ last second.
 - Rho 127 and Sigma 127, the most: still chaotic and inside the word.
 - Level 64 against 100: 0.64 of the peak, within 5 %; Level 0 silence.
 - Z out about its centre: its mean less than a quarter of its peak. Y (output 1 moved to it): both signs.
+- Rst: an LFO (LFOA's sine, its rising crossings of 0 the edges) into Rst and to output 2, X at Rate 90 to output 1:
+  after each edge X is the same, sample for sample (at the best of a few samples' shift), for 0.2 s; without
+  the reset two such stretches differ.
 Exit code 0 when all hold.
 """
 import math
@@ -33,10 +36,10 @@ BASE = "1 109 8 90 56 80 100 0 0 0 0 "
 GAIN = 4 * 0.5                  # Out is four times the state at Level 128; the bench reads 6 dB down
 
 
-def record(rom, xml, patch, tmp):
+def record(rom, xml, patch, tmp, seconds=2):
     pch, wav = (os.path.join(tmp, "l." + e) for e in ("pch", "wav"))
     open(pch, "w", newline="").write(patch)
-    subprocess.run([BIN, rom, pch, "--note", "60", "--seconds", "2", "--wav", wav], check=True,
+    subprocess.run([BIN, rom, pch, "--note", "60", "--seconds", str(seconds), "--wav", wav], check=True,
                    capture_output=True, env=dict(os.environ, G1_MODULES_XML=xml))
     w = wave.open(wav)
     n, ch = w.getnframes(), w.getnchannels()
@@ -47,6 +50,34 @@ def record(rom, xml, patch, tmp):
 
 def switches(x):
     return [i for i in range(1, len(x)) if (x[i - 1] < 0) != (x[i] < 0)]
+
+
+def rises(v):
+    return [i for i in range(1, len(v)) if v[i - 1] <= 0 < v[i]]
+
+
+def same_after(x, edges, n):
+    """The largest difference between X's n samples after each edge and after the first one, at the best shift
+    of -8..8 samples (an LFO at control rate, recorded through the bench)."""
+    first = edges[0]
+    worst = 0.0
+    for e in edges[1:]:
+        if e + n + 8 >= len(x):
+            break
+        worst = max(worst, min(max(abs(x[first + i] - x[e + d + i]) for i in range(n)) for d in range(-8, 9)))
+    return worst
+
+
+def with_reset(base, rst=True):
+    """lorenz.pch with an LFOA (module 3, its sine at its Out, connector 1; 0 is Slv) to output 2 and, when rst, into the Lorenz's Rst."""
+    p = base.replace("1 109 0 1 \n2 4 0 5 \n", "1 109 0 1 \n2 4 0 5 \n3 24 0 9 \n")
+    p = p.replace("[CableDump]\n1 \n0 2 0 0 1 0 1 \n0 2 1 0 1 2 1 \n",
+                  "[CableDump]\n1 \n0 2 0 0 1 0 1 \n0 2 1 0 3 1 1 \n" + ("0 1 1 0 3 1 1 \n" if rst else ""))
+    p = p.replace("[ParameterDump]\n1 \n1 109 8 90 56 80 100 0 0 0 0 \n2 4 3 127 0 0 \n",
+                  "[ParameterDump]\n1 \n1 109 8 90 56 80 100 0 0 0 0 \n2 4 3 127 0 0 \n3 24 8 64 1 0 0 0 0 64 0 \n")
+    p = p.replace("[NameDump]\n1 \n1 Lorenz\n2 2Output\n", "[NameDump]\n1 \n1 Lorenz\n2 2Output\n3 LFOA\n")
+    assert p.count("3 24 ") == 2 and "3 LFOA" in p, "lorenz.pch is not what with_reset expects"
+    return p
 
 
 def loops(z):
@@ -108,6 +139,16 @@ def main():
         check("Level 0: silence", max(map(abs, x + z)) == 0)
         _, y = play(y=True)
         check(f"Y: {min(y):.3f} .. {max(y):.3f}", min(y) < -0.1 and max(y) > 0.1)
+        n = 19200      # 0.2 s at 96 kHz
+        for rst in (True, False):
+            x, lfo = record(rom, xml, with_reset(base, rst), tmp, seconds=8)
+            edges = rises(lfo)
+            worst = same_after(x, edges, n) if len(edges) >= 2 else None
+            if rst:
+                check(f"Rst: {len(edges)} edges in 4 s; X after each as after the first, within {worst}",
+                      len(edges) >= 2 and worst is not None and worst < 1e-6)
+            else:
+                check(f"no Rst: X after the edges differs by up to {worst}", worst is not None and worst > 0.01)
     print("OK" if ok else "FAILED")
     return 0 if ok else 1
 

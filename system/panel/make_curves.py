@@ -3,12 +3,17 @@
 moves each parameter, as NME's Patch Mutator does (Nomad2026, source/model/MutationCategories.cpp,
 getMutationCurve: the same rules, by name). On top of them whole categories stay out: the mixers,
 In/Out, the Morph, and our MIDI modules (no random CC or note goes out to other gear); in our
-other modules, their switches and what sets a pattern up (MODS_SETUP).
+other modules, their switches and what sets them up (MODS_SETUP).
 
-    system/panel/make_curves.py [../Nomad2026/data]     # writes system/panel/curves.bin
+    system/panel/make_curves.py [<NME's data>]          # writes system/panel/curves.bin
     system/panel/make_curves.py --list                  # what moves, type by type
 
-curves.bin goes into panel.s (.incbin): 16 bytes, a bit a type (the first type in the first
+Clavia's types come from NME's modules.xml (only that file is read from the data folder); ours from
+their own folders here (modules/<name>/nme-modules.xml, the source NME's layer is written from), each
+under the type the OS knows it by: a frame's variant under its internal type (128-255), with its own
+parameters only, so the frame's padding never moves.
+
+curves.bin goes into panel.s (.incbin): 32 bytes, a bit a type 0-255 (the first type in the first
 byte's top bit) set when something of it moves, then an entry for each of those types in order:
 the number of parameters (up to the last that moves), then a nibble a parameter, the first in the high nibble: 0 never moved, 1 Linear, 2 FineLow, 3 FineHigh, 4 Centered.
 Only needed when NME's modules.xml or these rules change; tests check it is up to date.
@@ -20,11 +25,14 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "curves.bin")
-NME_DATA = os.path.join(HERE, "..", "..", "..", "Nomad2026", "data")
+NME_DATA = os.path.join(HERE, "..", "..", "..", "Nomad2026", "data")   # Clavia's modules.xml in it
 LEFT_OUT = {"Mixer", "In/Out", "Morph", "Mixer (mods)", "MIDI (mods)"}
-# Our own modules: NME's rules are by Clavia's names, so their switches and what sets a pattern up
-# stay out by hand.
-MODS_SETUP = {"steps", "start", "length", "seed", "poly", "scale", "root", "octave", "type"}
+# Our own modules: NME's rules are by Clavia's names, so their switches and what sets them up stay out
+# by hand: what sets a pattern up, what picks the data a module plays (a bank, a phrase, a path), what
+# it listens to (a panel knob). A mode is out by NME's rules. Op4's algorithm and Byte's formula move:
+# a random that changes what a voice is, is the point (Fredrik, 2026-12-17).
+MODS_SETUP = {"steps", "start", "length", "seed", "poly", "scale", "root", "octave", "type",
+              "bank", "phrase", "path", "knob"}
 FIXED, LINEAR, FINE_LOW, FINE_HIGH, CENTERED = range(5)
 NAMES = ["fixed", "linear", "finelow", "finehigh", "centered"]
 
@@ -66,40 +74,46 @@ def curve(module_name, name, span):
     return LINEAR
 
 
+def entry(m, data_file=None):
+    """(index, name, category, [(parameter name, curve)] by index) of one <module> element."""
+    params = {}
+    for p in m:
+        if p.tag.rsplit("}", 1)[-1] != "parameter" or p.get("class") != "parameter":
+            continue
+        span = int(p.get("maxValue", 127)) - int(p.get("minValue", 0))
+        c = FIXED if m.get("category") in LEFT_OUT else curve(m.get("name"), p.get("name"), span)
+        if m.get("category").endswith("(mods)") and (span <= 1 or p.get("name").lower() in MODS_SETUP):
+            c = FIXED
+        params[int(p.get("index"))] = (p.get("name"), c)
+    assert sorted(params) == list(range(len(params))), m.get("name")
+    return m.get("name"), m.get("category"), [params[i] for i in sorted(params)]
+
+
 def types(data):
-    """{type: (name, category, [(parameter name, curve)] by index)} from NME's modules.xml and our layer."""
+    """{type: (name, category, [(parameter name, curve)] by index)}: Clavia's from NME's modules.xml,
+    ours from their folders. An escape frame (modules/registry.json, "frames") is a type no module runs
+    as: nothing of it moves; its variants are their internal types."""
     out = {}
-    # An escape frame (modules/registry.json, "frames") is a type no module runs as: its variants are internal
-    # types (128-255), which the random leaves alone (panel.s, rand1). Nothing of the frame itself moves.
-    registry = os.path.join(HERE, "..", "..", "modules", "registry.json")
-    frames = {int(t) for t in json.load(open(registry)).get("frames", {})} if os.path.exists(registry) else set()
-    for f in ("modules.xml", "mods-modules.xml"):
-        for m in ET.parse(os.path.join(data, f)).getroot().iter():
-            if m.tag.rsplit("}", 1)[-1] != "module":
-                continue
-            if m.get("index") is None or m.get("category") is None:
-                continue
-            params = {}
-            for p in m:
-                if p.tag.rsplit("}", 1)[-1] != "parameter":
-                    continue
-                if p.get("class") != "parameter":
-                    continue
-                span = int(p.get("maxValue", 127)) - int(p.get("minValue", 0))
-                c = FIXED if m.get("category") in LEFT_OUT else curve(m.get("name"), p.get("name"), span)
-                if m.get("category").endswith("(mods)") and (span <= 1 or p.get("name").lower() in MODS_SETUP):
-                    c = FIXED
-                if int(m.get("index")) in frames:
-                    c = FIXED
-                params[int(p.get("index"))] = (p.get("name"), c)
-            assert sorted(params) == list(range(len(params))), m.get("name")
-            out[int(m.get("index"))] = (m.get("name"), m.get("category"), [params[i] for i in sorted(params)])
+    for m in ET.parse(os.path.join(data, "modules.xml")).getroot().iter():
+        if m.tag.rsplit("}", 1)[-1] == "module" and m.get("index") is not None and m.get("category") is not None:
+            out[int(m.get("index"))] = entry(m)
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
+    import patch_rom
+    frames = set(patch_rom.registry().get("frames", {}).values())
+    for folder in patch_rom.registry()["nme"]:
+        mod = patch_rom.Module(folder)
+        xml = open(os.path.join(mod.dir, "nme-modules.xml"), encoding="utf-8").read()
+        name, category, params = entry(ET.fromstring(xml))
+        if folder in frames:
+            params = [(n, FIXED) for n, _ in params]
+        assert mod.type not in out, f"{folder}: type {mod.type} twice"
+        out[mod.type] = (name, category, params)
     return out
 
 
 def table(ts):
-    bits, body = bytearray(16), bytearray()
-    for t in range(128):
+    bits, body = bytearray(32), bytearray()
+    for t in range(256):
         if t not in ts or not any(c for _, c in ts[t][2]):
             continue
         bits[t >> 3] |= 0x80 >> (t & 7)

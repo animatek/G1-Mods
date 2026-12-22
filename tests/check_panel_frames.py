@@ -10,8 +10,10 @@ modules:
   moved table (no pointer into the OS's own table is left in it).
 - A variation stored: the variants are in it as their internal types (128, 129) with the frame's
   eight parameters, and both still play as without the panel's keys.
-- Three randoms: Clavia's modules move, the variants' values do not (curves.bin has no bit for an
-  internal type), both still play, and three steps down are the patch again.
+- Randoms 1, 2 and 3 (issue #24): Clavia's modules move, and so do the variants, under their internal
+  types: over the three, each variant moves some of the parameters curves.bin lets move and never one it
+  keeps (Fold's Out and Mode) nor the frame's padding past its own parameters, every value within its
+  maximum (NME's maxValue); both still play, and three steps down are the patch again.
 - The moved type table is the same before and after all of it.
 - A variation recalled: the display says so.
 Exit code 0 when all hold.
@@ -110,13 +112,38 @@ def main():
                f"{len(mods)} modules, the variants {sorted((v[0], len(v[1])) for v in variants.values())} "
                f"(type, parameters); peaks {l:.4f} and {r:.4f} (untouched: {l0:.4f}, {r0:.4f})")
 
-        l, r, rnd, table2, _ = play("0.2", UP, UP, UP, STORE_A)
-        after = entries(rnd) if rnd[:4] == b"G1MV" else {}
-        moved_mods = sorted(k for k in mods if after.get(k) != mods[k])
-        report("three randoms", bool(moved_mods) and all(mods[k][0] < 128 for k in moved_mods)
-               and all(after.get(k) == v for k, v in variants.items()) and l > l0 / 10 and r > r0 / 10,
-               f"{len(moved_mods)} of Clavia's modules moved, of the variants "
-               f"{sum(after.get(k) != v for k, v in variants.items())}; peaks {l:.4f} and {r:.4f}")
+        # what each variant may move: its own parameters by curves.bin's rules (make_curves.py), the rest
+        # (setup ones, the frame's padding) never
+        sys.path.insert(0, os.path.join(ROOT, "system", "panel"))
+        import make_curves
+        import xml.etree.ElementTree as ET
+        rules = {t: make_curves.types(os.path.join(ROOT, "..", "Nomad2026", "data"))[t][2] for t in (128, 129)}
+        maxima = {}
+        for t, folder in ((128, "fold"), (129, "tzfm")):
+            m = ET.parse(os.path.join(ROOT, "modules", folder, "nme-modules.xml")).getroot()
+            maxima[t] = [int(p.get("maxValue", 127)) for p in m if p.tag == "parameter" and p.get("class") == "parameter"]
+        moved, wrong, clavia = {t: set() for t in rules}, [], set()
+        for k in (1, 2, 3):
+            l, r, rnd, table2, _ = play("0.2", *[UP] * k, STORE_A)
+            after = entries(rnd) if rnd[:4] == b"G1MV" else {}
+            clavia |= {key for key in mods if mods[key][0] < 128 and after.get(key) != mods[key]}
+            for key, (t, values) in variants.items():
+                new_t, new_values = after.get(key, (None, b""))
+                for i, (a, b) in enumerate(zip(values, new_values)):
+                    free = i < len(rules[t]) and rules[t][i][1]
+                    if a != b and free and b <= maxima[t][i]:
+                        moved[t].add(rules[t][i][0])
+                    elif a != b:
+                        wrong.append((k, t, i, a, b))
+                if new_t != t or len(new_values) != len(values):
+                    wrong.append((k, t, "entry", new_t, len(new_values)))
+            if k == 3:
+                l3, r3 = l, r
+        report("randoms 1-3", bool(clavia) and all(moved.values()) and not wrong and l3 > l0 / 10 and r3 > r0 / 10,
+               f"{len(clavia)} of Clavia's modules moved; Fold moved {sorted(moved[128])}, TZFM {sorted(moved[129])}; "
+               f"kept: Fold's {[n for n, c in rules[128] if not c]} and the padding"
+               + (f"; WRONG moves (random, type, parameter, from, to): {wrong}" if wrong else "")
+               + f"; peaks after 3 {l3:.4f} and {r3:.4f}")
         _, _, back, table3, _ = play("0.2", UP, UP, UP, DOWN, DOWN, DOWN, STORE_A)
         report("and down again", back == var, "the patch as it was" if back == var else "not the patch as it was")
         report("the moved type table", table0 == table1 == table2 == table3 and table0[128 * 0x30 + 0x18] == 8,

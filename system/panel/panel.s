@@ -22,7 +22,8 @@
 | (each parameter that may move does so one time in two, by up to 60 % of its range, drawn evenly
 | in the shape of its curve: bolder than NME's default, one in five by 40 %, which Javier found
 | too discreet on the real G1). Which parameters move and in what shape is curves.bin (make_curves.py,
-| from NME's modules.xml): no mixer, In/Out, morph or MIDI module ever does.
+| from NME's modules.xml and our modules' own data): no mixer, In/Out, morph or MIDI module ever does.
+| A frame's variant is its internal type (128-255) here, as in the type table, and moves as any.
 |
 | Every OS address below is the factory OS's (rack 3.03); tools/g1rom.py moves them $20 up for the
 | 3.03b (RACK303B_CODE_CONSTANTS). NOTES.md, "The panel's buttons" and "Parameters, from the
@@ -417,11 +418,9 @@ apply1:                                 | one module: every parameter that diffe
 | d4/d5 its index and section, d6 the slot. Each parameter its curve lets move does so one time
 | in five. Z set: the walk goes on.
 rand1:
-        cmpi.w  #128,%d3                | an escape frame's variant (an internal type, 128-255): curves.bin
-        bcc     10f                     | has a bit for each of the 128 types a patch carries, none for these
         movem.l %d2-%d7/%a1-%a5,-(%sp)
-        lea     curves(%pc),%a0         | a bit a type, then the entries of those whose bit is set
-        lea     16(%a0),%a5
+        lea     curves(%pc),%a0         | a bit a type, 0-255 (a frame's variant is its internal type,
+        lea     32(%a0),%a5             | 128-255), then the entries of those whose bit is set
         moveq   #0,%d1                  | d1: the type the entry at a5 would be
 1:      move.w  %d1,%d0
         lsr.w   #3,%d0
@@ -481,7 +480,7 @@ rand1:
 8:      cmp.w   %d7,%d3
         bcs.s   2b
 9:      movem.l (%sp)+,%d2-%d7/%a1-%a5
-10:     moveq   #0,%d0
+        moveq   #0,%d0
         rts
 
 | d0 the value (0-d1), d1 the maximum, d2 the curve (1-4): the new value, as NME's mutateValue

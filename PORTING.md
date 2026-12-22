@@ -175,6 +175,7 @@ input and output is for. "Type" is the frame's type number and the variant's sub
 | DirtySpike | 109 (frame8) · 42 | audio | 🟡 new | A waveshaper: a sine to a spike to a dirty triangle, with Angle moving the spikes along the wave (a moved spike widened as far as the wave moves in a sample: no aliasing), a Drive and CVs. (`modules/dirtyspike/`, `check_dirtyspike.py`) |
 | DirtySpkB | 109 (frame8) · 44 | audio | 🟡 new | DirtySpike with a lighter protection for a moved spike (a rounded tip, no widening), 135 cycles against 200, to compare the two. (`modules/dirtyspike-b/`, `check_dirtyspike_b.py`) |
 | Strike | 109 (frame8) · 45 | audio | 🟡 new | A VCA struck by a trigger with an Env output for a shaper's CV: StrikeFold's law without its folder, so a strike can drive Fold, DirtySpike, TZFM or anything else. (`modules/strike/`, `check_strike.py`) |
+| ChainVCA | 109 (frame8) · 46 | audio | 🟡 new | A VCA as a link of a chain mixer, for VCA mixers, VCA matrices and sequential switch matrices built from small blocks (a wish from the Facebook group). (`modules/chainvca/`, `check_chainvca.py`) |
 | Organ | 116 (frame16) · 2 | audio | ✅ | A tonewheel organ's voice: nine drawbars, percussion and a key click. (`modules/organ/`, `check_organ.py`) |
 | Divider | 119 (frame40) · 1 | control | ✅ | A rotating clock divider with two rows of sixteen buttons. (`modules/divider/`, `check_divider.py`) |
 | Op4 | 119 (frame40) · 2 | audio | ✅ | A voice of four FM operators, eight algorithms, an envelope each. (`modules/op4/`, `check_op4.py`) |
