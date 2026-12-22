@@ -38,4 +38,4 @@ def build(b, new_type):
     audio_type(b, new_type, ASM, x,
                [Param("Rate", 127, 0, routine=rate_routine), Param("Rho", 127, 18, half),
                 Param("Sigma", 127, 6, frac), Param("Level", 127, 16, frac)],
-               led=3)
+               led=5)     # x, whose sign lights it

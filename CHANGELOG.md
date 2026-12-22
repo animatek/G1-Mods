@@ -3,6 +3,22 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-22
+
+- [Merge] Claude: **four of Fredrik's branches into `main`**: `next` (ChainVCA, Lorenz's Rst), `module-texts` (#25,
+  part of #26), `panel-random` (#24) and `click-scan` (#43). Conflicts only in CHANGELOG, NOTES and the comment of the
+  3.03b's `TICK_READ` line, which both sides had fixed the same way. `curves.bin` made again with ChainVCA in the tree:
+  the same bytes (a mixer stays out of the random). Checked: the whole suite with
+  `G1_REGPOISON=a5a5a5a5 G1_HANGCHECK=1` passes on the rack (68 checks, run in parallel copies), `panel.m68k` assembled
+  again gives the same bytes, NME's tests pass with the layer. On the Micro (emulator only) what failed before still
+  does: `circles.pch` and one of Reverb's cases. Not on a real G1.
+- [Fix] Claude: **Lorenz's LED follows X again**. Rst put two words before x (version 0.2.0) and the LED still read word 3,
+  now x's start, a constant above 0: always lit. It reads word 5. Found by check_leds, which passes now, as does
+  check_lorenz.
+- [Tests] Claude: **check_micro's "$1E8000-$1EFEE5 written" can be a false alarm**: it is the OS's stack, which goes some
+  30 bytes lower (to $1EFEC5) when an interrupt falls on the upload. Which run sees it depends on `G1_BOOTMS`: this tree
+  at 4000 and 4333, `main` before this merge at 4333, neither at 4100. The test is unchanged; run with 4100 here.
+
 ## 2026-12-18
 
 - [Build] Claude: **the 3.03b builds again** after micro-midi (0e3c836): the poll gate translated `TICK_READ` with
@@ -29,12 +45,10 @@ line here, in the same commit (see `CLAUDE.md`).
   save 6, but the path then parts after about a second (0.36 at Rate 90): kept. NME's layer has the new jack (NME branch `lorenz-reset`). Checked: check_lorenz (every case as
   before; Rst from an LFOA's sine: X after each edge the same as after the first, 0.0 apart over 0.2 s; without Rst
   0.28), check_web_bundle, check_nme_data against the NME branch's layer. Not on a real G1.
-
 - [Build] Claude: **the 3.03b builds again** (`patch_rom.py ... 1-clavia-303b-os.bin`, the R images' recipe): the
   Micro's poll gate had TICK_READ go through `osa()`, which the 3.03b does not know ($1008B8 is at one place in the
   rack's and the 3.03b's OS), and the build stopped. Now only the Micro's is moved. Checked: R25's recipe from this
   tree gives R25 byte for byte (sha256 a315d5bd81b977f8...). The micro-midi check had built from the rack ROM only.
-
 - [Micro] zombieFredrik, Claude: **Note Out, Ctrl Send and KnobCV on the Micro Modular**, so the Micro has every
   module the rack has (56 types). Their hooks found in the Micro's OS by the code around them (the main loop's
   call `$100B38`, the MIDI parser `$10EB14`, the MIDI OUT queue `$1569C0`, the parameter apply `$106D40`; the
@@ -44,16 +58,12 @@ line here, in the same commit (see `CLAUDE.md`).
   check_ctrl_send counts Send's edges over 8 s; check_unknown_type uses a Micro build without Ctrl Send.
   Checked: the rack's all+panel byte for byte as before; in the Micro model the three modules' checks, check_micro
   (OK, rack reference `all`), check_unknown_type (6 of 6). Not on a real Micro.
-## 2026-12-17
-
 - [docs] zombieFredrik, Claude: **Monk's Head and Op4's Bright say what they do** (#25, #26). Monk: Head 0 puts the
   formants at three quarters (monk.asm multiplies each formant's angle by it), which sounds like a bigger head, so
   the tip is now "Head up for a child or a mouse, down for a giant", and the about and the knob's text say which way
   is bigger. Op4: Bright scales the algorithm's six ways between the operators (op4.asm, [11] and on), not operator
   4's Feedback nor In 1-4; the about and the knob's text say so. Text only; the DSP question in #26 is apart.
   Checked: both module.json parse.
-## 2026-12-17
-
 - [panel] zombieFredrik, Claude: **the random moves Op4's algorithm too** (Byte's formula moved already): a random
   that changes what a voice is, is the point. `algorithm` out of `MODS_SETUP`; curves.bin and panel.m68k made
   again (one byte differs). Checked: check_panel PANEL OK, check_panel_frames OK, check_web_bundle ALL OK.
@@ -72,8 +82,6 @@ line here, in the same commit (see `CLAUDE.md`).
   the hptrace bench has no G1_PREPRESS 'e' step and does not say so, so its "morph taken off" cases fail there);
   random 3 of `both.pch` and a patch file with its values play the same (RMS 0.0699 both); randoms 1, 2, 3 and 5
   of SimpleOSC and the Random's patch are the same bytes as before. NOTES, "The random and the frames' variants".
-## 2026-12-17
-
 - [tools] zombieFredrik, Claude: **`tools/click_scan.py`**, from Fredrik's work repo (#43): renders patches in G1-Emu
   (or reads WAVs) and reports per output the one-sample jumps above a quarter of the peak and the second-difference
   outliers, isolated (a click) or dense (the wave's own shape); exit 0 clean, 1 clicks, 2 a render failed. The bench
