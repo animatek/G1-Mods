@@ -44,6 +44,14 @@ line here, in the same commit (see `CLAUDE.md`).
   check_ctrl_send counts Send's edges over 8 s; check_unknown_type uses a Micro build without Ctrl Send.
   Checked: the rack's all+panel byte for byte as before; in the Micro model the three modules' checks, check_micro
   (OK, rack reference `all`), check_unknown_type (6 of 6). Not on a real Micro.
+## 2026-12-17
+
+- [docs] zombieFredrik, Claude: **Monk's Head and Op4's Bright say what they do** (#25, #26). Monk: Head 0 puts the
+  formants at three quarters (monk.asm multiplies each formant's angle by it), which sounds like a bigger head, so
+  the tip is now "Head up for a child or a mouse, down for a giant", and the about and the knob's text say which way
+  is bigger. Op4: Bright scales the algorithm's six ways between the operators (op4.asm, [11] and on), not operator
+  4's Feedback nor In 1-4; the about and the knob's text say so. Text only; the DSP question in #26 is apart.
+  Checked: both module.json parse.
 
 ## 2026-12-16
 
