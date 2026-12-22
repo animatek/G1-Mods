@@ -6,7 +6,8 @@ recalled: the note is back at its pitch and the editor is told; the morph values
 empty variation and one of another patch (a module added since) are refused. Phase 3: the randoms
 as a row (Assign + Up and Down): the first that moves the oscillator's pitch, then one up and back
 down to it gives the same pitch, and down to 0 the patch's own; another patch starts again at 0; Shift + Assign jumps to one; curves.bin is what make_curves.py makes of
-NME's data now (when ../Nomad2026 is there). Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
+NME's modules.xml (when ../Nomad2026 is there) and our modules' folders now. The frames' variants under the random:
+tests/check_panel_frames.py. Builds `all+panel` on the 3.03b (Roms/clavia-original/clavia-3.03b-os.bin, the
 user's own: skipped if it is not there).
 
     system/panel/check_panel.py
@@ -19,7 +20,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 EMU = os.path.join(ROOT, "..", "G1-Emu")
-BIN = os.path.join(EMU, "build", "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
+BIN = os.environ.get("G1_BENCH_BIN") or os.path.join(os.environ.get("G1_EMU_BUILD") or os.path.join(EMU, "build"), "tools", "patchtest", "g1patchtest_artefacts", "Release", "g1patchtest")
 ROM = os.path.join(EMU, "Roms", "NORD-MODULAR-RACK-VER-3.03.BIN")
 CLAVIA = os.path.join(ROOT, "Roms", "clavia-original", "clavia-3.03b-os.bin")
 PATCH = os.path.join(ROOT, "modules", "random", "random.pch")

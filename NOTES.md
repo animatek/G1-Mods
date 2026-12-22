@@ -1765,7 +1765,8 @@ two alone:
   entries. `rand1` leaves a type of 128 or more alone (`panel.s`, two instructions, 8 bytes; `panel.m68k`
   again through `tools/m68kasm.sh`, and Homebrew's `m68k-elf-as` gives the same bytes; before the change
   both gave main's `panel.m68k`). So a variant is stored and recalled with a variation, and no random
-  moves it: curves for the variants are not there (a second bitmap, for the internal types, would do).
+  moves it: curves for the variants are not there (a second bitmap, for the internal types, would do). (Since 2026-12-17 the
+  random moves them: "The random and the frames' variants" below.)
 
 ## A control-rate module as a frame's variant (2026-12-09, zombieFredrik)
 
@@ -2823,3 +2824,34 @@ Chain alone passes as it is; In and Chain add; the Keyboard's gate at Slew 0 is 
 127 a hundredth of its level 2 s on. `chainvca-ssm.pch`: a ClkGen steps a Counter8 whose outputs 1-4 open four
 links of four OscAs; output 4 resets it too (Counter8 takes a reset at the next clock, so output 5 would leave a
 silent step): measured, 262, 330, 392, 523 Hz in turn, no gap. Not on a real G1.
+
+## The random and the frames' variants (2026-12-17, zombieFredrik, issue #24)
+
+The panel's random (Assign + Up/Down, "Random N") left every module of ours that is a frame's variant alone:
+`rand1` skipped a type of 128 or more, because `curves.bin` had a bit for types 0-127 only. Nothing else was in
+the way. The walk reads a module's type from the instance's `+$0E`, which for a frame's module is the internal
+type once its subtype has arrived (a variation stores Fold and TZFM as 128 and 129, `check_panel_frames.py`); the
+parameter count and the names and maximums come from that type's entry in the moved table (the frame's count,
+the variant's own parameters first, then `-` up to it); and a parameter is set through `setparam`, the OS's
+STORE_P and APPLY_P, the same path a variation's recall takes.
+
+- **`curves.bin` is 32 bytes of bits, types 0-255**, then the entries as before. `rand1` lost its two
+  instructions and reads the entries at `curves+32`; the scan up the bitmap is the same code.
+- **`make_curves.py` reads ours from their own folders** (`modules/<name>/nme-modules.xml`, each under the type
+  the OS knows it by, `patch_rom.Module.type`) and only Clavia's `modules.xml` from NME's data. It used to read
+  NME's layer file, which is written from those folders but may be stale where NME's data is. A variant's entry
+  has its own parameters only, so the frame's padding never moves. Types 0-127 came out the same bits and entries
+  as before.
+- **What stays put in a variant**: what the stock rules keep (a switch, a mode, Out, In...) and, for ours, what
+  sets it up (`MODS_SETUP`), now also what picks the data a module plays (Wave's bank, Speak's phrase, Cartesian's
+  path) and what it listens to (KnobCV's knob); Op4's algorithm and Byte's formula move (2026-12-17). So Fold keeps Out and
+  Mode, Chip and Slope their mode, Wave its bank, Speak its phrase and loop, Divider and Cartesian their buttons,
+  Lucy her steps and loop. `make_curves.py --list` shows every type.
+- **Checked in G1-Emu**: `check_panel_frames.py` (randoms 1-3 of `both.pch` move Fold's and TZFM's free
+  parameters, never Fold's Out and Mode nor the padding, every value within NME's maximum); random 3 of it and a
+  patch file with the same values play the same (RMS 0.0699 both, 8,277 and 8,276 zero crossings, against 0.0706
+  and 1,662 untouched); and randoms 1, 2, 3 and 5 of two patches without a variant (SimpleOSC, the Random's) give
+  the same variation bytes as before the change. A patch with a variant gets other randoms than before: the
+  generator is drawn for its parameters too.
+- **Size**: the package 214 bytes more (52,548 in `all+panel`); `panel.m68k` again through `tools/m68kasm.sh`
+  (Homebrew's `m68k-elf-as` the same bytes). Rack only, as the panel is.
