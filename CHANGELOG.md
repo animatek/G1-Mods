@@ -72,6 +72,14 @@ line here, in the same commit (see `CLAUDE.md`).
   the hptrace bench has no G1_PREPRESS 'e' step and does not say so, so its "morph taken off" cases fail there);
   random 3 of `both.pch` and a patch file with its values play the same (RMS 0.0699 both); randoms 1, 2, 3 and 5
   of SimpleOSC and the Random's patch are the same bytes as before. NOTES, "The random and the frames' variants".
+## 2026-12-17
+
+- [tools] zombieFredrik, Claude: **`tools/click_scan.py`**, from Fredrik's work repo (#43): renders patches in G1-Emu
+  (or reads WAVs) and reports per output the one-sample jumps above a quarter of the peak and the second-difference
+  outliers, isolated (a click) or dense (the wave's own shape); exit 0 clean, 1 clicks, 2 a render failed. The bench
+  and the ROM are found as the modules' checks find them (G1_BENCH_BIN, G1_EMU_BUILD, ../G1-Emu), the NME data
+  defaults to out/nme-data/modules.xml. Checked: on R25 it finds the String's plucks (isolated) and calls Strike's
+  wave dense, as in the work repo.
 
 ## 2026-12-16
 
