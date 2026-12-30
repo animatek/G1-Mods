@@ -107,14 +107,7 @@ the section named after each rule.
 - **When a module plays on a real G1, update its `real_g1` the same day**; a new module gets its note
   (not yet played) when it is made.
 
-## Changelog
+## When you finish
 
-Every change that goes into the repo gets its line in `CHANGELOG.md`, in the same commit:
-newest first, under the date, with who did it, what changes and how it was checked.
-
-In the maintainer's workspace, every change also goes into the global changelog
-`/mnt/SPEED/CODE/CHANGELOG.md` (rule in `/mnt/SPEED/CODE/AGENTS.md`, section Global Changelog;
-that one is written in Spanish). It is a link to an Obsidian note: edit its target, never
-replace it.
-
-**Write entries with `cambios apuntar "<project>" "<what changed, verification, commit>" -a <agent>`**, not by editing the file: it files them under the date and project without rewriting anything or breaking the symlink (`cambios proyectos` lists the names; if the link is already broken, `cambios reparar`). Never `sed -i`, `>` or a whole-file write on it: that is how the symlink broke three times.
+Every change that goes into the repo gets its line in `CHANGELOG.md`, in the same commit: newest first, who, what changes and how it was checked.
+In the maintainer's workspace, one line in the shared log (in Spanish), not one per step: `cambios apuntar "G1-Mods" "<what changed, verification, commit>" -a <agent>`. Never edit `/mnt/SPEED/CODE/CHANGELOG.md` by hand (it is a link).

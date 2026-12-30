@@ -3,6 +3,10 @@
 Everything that changes in G1-Mods, newest first. Every change that goes into the repo gets its
 line here, in the same commit (see `CLAUDE.md`).
 
+## 2026-12-30
+
+- [Repo] Claude, requested by Javier: the shared-log rule in `CLAUDE.md` cut to one line. Text only.
+
 ## 2026-12-22
 
 - [Merge] Claude: **four of Fredrik's branches into `main`**: `next` (ChainVCA, Lorenz's Rst), `module-texts` (#25,
